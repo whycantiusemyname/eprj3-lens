@@ -215,6 +215,27 @@ class Component:
 
 
 @dataclass
+class DesignRules:
+    """Parsed `.epcb2` PCB RULE records (all dimensions normalized from mil -> mm)."""
+
+    # SOLDER rule (`["RULE","SOLDER",...]`)
+    solder_pad_top_expan_mm: Optional[float] = None
+    solder_pad_bot_expan_mm: Optional[float] = None
+    solder_via_top_expan_mm: Optional[float] = None
+    solder_via_bot_expan_mm: Optional[float] = None
+    # PASTE rule (`["RULE","PASTE",...]`)
+    paste_pad_top_expan_mm: Optional[float] = None
+    paste_pad_bot_expan_mm: Optional[float] = None
+    # TRACK / VIA / CLEARANCE rules
+    min_track_width_mm: Optional[float] = None
+    min_via_outer_radius_mm: Optional[float] = None
+    min_via_hole_radius_mm: Optional[float] = None
+    min_safe_spacing_mm: Optional[float] = None
+    hole_clearance_mm: Optional[float] = None
+    raw_rules: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
 class BoardModel:
     """Unified semantic & geometric representation of an EasyEDA Pro project."""
     title: str
@@ -235,6 +256,7 @@ class BoardModel:
     esch_footprints: Dict[str, FootprintDef] = field(default_factory=dict)
     board_outline: List[List[Point2D]] = field(default_factory=list)
     stiffener_outlines: List[List[Point2D]] = field(default_factory=list)
+    design_rules: DesignRules = field(default_factory=DesignRules)
     bbox: BBox = (0.0, 0.0, 50.0, 50.0)
 
 

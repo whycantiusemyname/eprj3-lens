@@ -19,6 +19,7 @@ from ..models import (
     BBox,
     BoardModel,
     Component,
+    DesignRules,
     FillPolygon,
     FootprintDef,
     KeepoutRegion,
@@ -1330,6 +1331,68 @@ def parse_eprj3(
                     points=pts,
                 )
             )
+
+    # 13b. RULE -> DesignRules (inherited solder/paste expansions, min track/via/clearance)
+    dr = DesignRules()
+    for head, body in by_type.get("RULE", []):
+        if not isinstance(body, dict):
+            continue
+        parsed_id = _parse_json_id(str(head.get("id", "")))
+        rule_kind = str(parsed_id[1]).upper() if (parsed_id and len(parsed_id) >= 2) else ""
+        rule_name = str(parsed_id[2]) if (parsed_id and len(parsed_id) >= 3) else str(head.get("id", ""))
+        ctx = body.get("ruleContext") if isinstance(body.get("ruleContext"), dict) else {}
+        dr.raw_rules[f"{rule_kind}:{rule_name}"] = ctx
+
+        def _rule_mil_to_mm(val: Any) -> Optional[float]:
+            if val is None or isinstance(val, bool):
+                return None
+            try:
+                return float(val) * MIL_TO_MM
+            except (TypeError, ValueError):
+                return None
+
+        if rule_kind == "SOLDER":
+            if dr.solder_pad_top_expan_mm is None:
+                dr.solder_pad_top_expan_mm = _rule_mil_to_mm(ctx.get("padTopExpan"))
+            if dr.solder_pad_bot_expan_mm is None:
+                dr.solder_pad_bot_expan_mm = _rule_mil_to_mm(ctx.get("padBotExpan"))
+            if dr.solder_via_top_expan_mm is None:
+                dr.solder_via_top_expan_mm = _rule_mil_to_mm(ctx.get("viaTopExpan"))
+            if dr.solder_via_bot_expan_mm is None:
+                dr.solder_via_bot_expan_mm = _rule_mil_to_mm(ctx.get("viaBotExpan"))
+        elif rule_kind == "PASTE":
+            if dr.paste_pad_top_expan_mm is None:
+                dr.paste_pad_top_expan_mm = _rule_mil_to_mm(ctx.get("padTopExpan"))
+            if dr.paste_pad_bot_expan_mm is None:
+                dr.paste_pad_bot_expan_mm = _rule_mil_to_mm(ctx.get("padBotExpan"))
+        elif rule_kind == "TRACK":
+            trk_obj = ctx.get("track") if isinstance(ctx.get("track"), dict) else {}
+            for row in trk_obj.get("content") or []:
+                if isinstance(row, dict):
+                    mv = _rule_mil_to_mm(row.get("stroMin"))
+                    if mv is not None and mv > 0:
+                        dr.min_track_width_mm = mv if dr.min_track_width_mm is None else min(dr.min_track_width_mm, mv)
+        elif rule_kind == "RADIUS":
+            mr = _rule_mil_to_mm(ctx.get("minRadius"))
+            mi = _rule_mil_to_mm(ctx.get("minInner"))
+            if mr is not None and mr > 0:
+                dr.min_via_outer_radius_mm = mr
+            if mi is not None and mi > 0:
+                dr.min_via_hole_radius_mm = mi
+        elif rule_kind == "OTHER":
+            hc = _rule_mil_to_mm(ctx.get("holeClearance"))
+            if hc is not None and hc > 0:
+                dr.hole_clearance_mm = hc
+        elif rule_kind == "SAFE":
+            for entry in ctx.get("safeSpacing") or []:
+                if isinstance(entry, dict):
+                    for row in entry.get("content") or []:
+                        if isinstance(row, list):
+                            for val in row:
+                                mv = _rule_mil_to_mm(val)
+                                if mv is not None and mv > 0:
+                                    dr.min_safe_spacing_mm = mv if dr.min_safe_spacing_mm is None else min(dr.min_safe_spacing_mm, mv)
+    board.design_rules = dr
 
     board.nets = sorted(net_set)
 

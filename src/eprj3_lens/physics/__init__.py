@@ -1,6 +1,5 @@
-"""Unified 2D quasi-static physics engine for eprj3-lens (DC IR-Drop, IPC-2152 thermal, return-path, decoupling, autofix)."""
+"""Unified 2D read-only quasi-static physics engine for eprj3-lens (DC IR-Drop, IPC-2152 thermal, return-path, decoupling)."""
 
-from .autofix import apply_physics_autofix
 from .decoupling import (
     auto_discover_decoupling_specs,
     evaluate_all_decoupling_loops,
@@ -25,7 +24,6 @@ from .ir_solver import (
     sweep_copper_weights,
 )
 from .models import (
-    AutofixAction,
     DecouplingLoopResult,
     DecouplingSpec,
     PortSpec,
@@ -45,7 +43,6 @@ from .rasterizer import RasterGrid, detect_copper_layers, rasterize_net_from_boa
 from .return_path import analyze_return_path, auto_detect_signal_and_ref_layers
 
 __all__ = [
-    "AutofixAction",
     "DecouplingLoopResult",
     "DecouplingSpec",
     "PortSpec",
@@ -82,5 +79,4 @@ __all__ = [
     "auto_discover_decoupling_specs",
     "evaluate_decoupling_loop",
     "evaluate_all_decoupling_loops",
-    "apply_physics_autofix",
 ]

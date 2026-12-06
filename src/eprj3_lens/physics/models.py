@@ -345,23 +345,3 @@ class DecouplingLoopResult:
             "cap_pwr_mm": [round(self.cap_pwr_mm[0], 3), round(self.cap_pwr_mm[1], 3)],
             "recommendation": self.recommendation,
         }
-
-
-@dataclass
-class AutofixAction:
-    action_type: Literal["widen_trace", "add_parallel_via", "add_gnd_bridge"]
-    target_id: str
-    net_name: str
-    layer_id: Optional[int]
-    description: str
-    details: Dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "action_type": self.action_type,
-            "target_id": self.target_id,
-            "net_name": self.net_name,
-            "layer_id": self.layer_id,
-            "description": self.description,
-            "details": self.details,
-        }
