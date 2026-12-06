@@ -1,8 +1,12 @@
-"""Lightweight native stdio MCP server for eprj3-lens (7 high-level engineer tools).
+"""Lightweight 100% read-only native stdio MCP server for eprj3-lens (6 high-level tools).
 
-Exposes only 7 concise, high-level tools covering visual microscopy, spatial slicing,
-source-vs-Gerber cross-verification, 2D quasi-static physics (IR-drop / thermal / return-path /
-decoupling), and safe surgical physics autofix.
+Zero destructive/write-back operations — exposes only 6 clean, composable primitives:
+  1. inspect_board_summary  — compact high-level board IR + RULE overview
+  2. slice_region           — on-demand spatial semantic slice (component / net / bbox)
+  3. render_view            — composable visual microscope (free layers, flip, Gerber source, compare diff, minimap, halo, annotations, physics overlays)
+  4. run_checks             — ESLint/pytest-style deterministic rule engine (profiles, select/ignore, params, external rule plugins)
+  5. generate_workbench     — offline single-file HTML5 CAD + physics + diff workbench
+  6. analyze_physics        — pure read-only 2D IR-drop, IPC-2152 thermal, copper sweep, return-path geodesic & decoupling loops
 """
 
 from __future__ import annotations
@@ -17,7 +21,6 @@ from .physics import (
     ReturnPathSpec,
     StackupConfig,
     analyze_return_path,
-    apply_physics_autofix,
     auto_detect_signal_and_ref_layers,
     evaluate_all_decoupling_loops,
     infer_rail_ports,
@@ -25,8 +28,8 @@ from .physics import (
     sweep_copper_weights,
 )
 from .renderer import RenderOptions, generate_workbench_html, render_board_view
+from .rules import parse_param_overrides, run_checks as execute_rule_checks
 from .spatial import board_summary, slice_board
-from .verifier import verify_board_and_fab
 
 
 def create_mcp_server():
@@ -65,11 +68,23 @@ def create_mcp_server():
         project_path: str,
         output_path: str,
         preset: str = "all",
+        layers: Optional[str] = None,
+        flip: bool = False,
+        source_mode: str = "eprj3",
+        gerber_path: Optional[str] = None,
+        cpl_path: Optional[str] = None,
+        compare_path: Optional[str] = None,
+        compare_mode: Optional[str] = None,
+        compare_layer: str = "GTL",
         focus_component: Optional[str] = None,
         focus_net: Optional[str] = None,
         focus_bbox_mm: Optional[List[float]] = None,
         margin_mm: float = 2.0,
         scale_px_per_mm: Optional[float] = None,
+        grid_step_mm: Optional[float] = None,
+        minimap: bool = False,
+        halo: Optional[str] = None,
+        annotate: Optional[str] = None,
         highlight_nets: Optional[List[str]] = None,
         dim_others: float = 0.15,
         color_by_island: Optional[str] = None,
@@ -84,17 +99,35 @@ def create_mcp_server():
         substrate: str = "FR4",
         ref_net: str = "GND",
     ) -> str:
-        """Render offline engineer microscope or physics overlay PNG (presets, net highlight, GND islands, Gerber XOR, ir_drop, return_path)."""
+        """Render offline composable engineer microscope, Gerber view, dual-source diff, or 2D physics overlay PNG."""
         board = parse_eprj3(project_path)
-        fab = load_fab_pack(diff_gerber_path) if diff_gerber_path else None
+        fab_src = gerber_path or diff_gerber_path
+        fab = load_fab_pack(fab_src, cpl_path=cpl_path) if fab_src else None
+        compare_board = None
+        compare_fab = None
+        if compare_path:
+            cp = Path(compare_path)
+            if cp.is_file() and cp.suffix.lower() == ".zip":
+                compare_fab = load_fab_pack(cp)
+            else:
+                compare_board = parse_eprj3(cp)
         bb = tuple(focus_bbox_mm) if (focus_bbox_mm and len(focus_bbox_mm) == 4) else None
         opts = RenderOptions(
             preset=preset,
+            layers_spec=layers,
+            flip_x=flip,
+            source_mode=source_mode,
+            compare_mode=(compare_mode or "side_by_side") if compare_path else None,
+            compare_layer=compare_layer,
             focus_component=focus_component,
             focus_net=focus_net,
             focus_bbox=bb,  # type: ignore[arg-type]
             margin_mm=margin_mm,
             scale_px_per_mm=scale_px_per_mm,
+            grid_step_mm=grid_step_mm,
+            show_minimap=minimap,
+            halo_spec=halo,
+            annotate_spec=annotate,
             highlight_nets=list(highlight_nets or []),
             dim_others=dim_others,
             color_by_island=color_by_island,
@@ -108,7 +141,14 @@ def create_mcp_server():
             overlay_substrate=substrate,
             overlay_ref_net=ref_net,
         )
-        res = render_board_view(board, opts, output_path=output_path, fab_pack=fab)
+        res = render_board_view(
+            board,
+            opts,
+            output_path=output_path,
+            fab_pack=fab,
+            compare_board=compare_board,
+            compare_fab=compare_fab,
+        )
         return json.dumps(
             {
                 "output_path": res.output_path,
@@ -126,22 +166,33 @@ def create_mcp_server():
         )
 
     @mcp.tool()
-    def verify_production_pack(
+    def run_checks(
         project_path: str,
         gerber_path: Optional[str] = None,
         bom_path: Optional[str] = None,
         cpl_path: Optional[str] = None,
+        profile: str = "universal",
+        select: Optional[List[str]] = None,
+        ignore: Optional[List[str]] = None,
+        params: Optional[List[str]] = None,
+        external_rules: Optional[List[str]] = None,
         out_dir: Optional[str] = None,
         run_format_validate: bool = True,
     ) -> str:
-        """Run full cross-equivalence audit (.esch2/.epcb2 vs Gerber/DRL/BOM/CPL) and auto-render defect hotspot PNGs."""
+        """Run 100% deterministic read-only checks (profiles: universal, jlc-2l-std, jlc-4l-std, jlc-fpc, or external Python rule plugins)."""
         board = parse_eprj3(project_path)
         fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if gerber_path else None
-        report = verify_board_and_fab(
-            board,
-            fab_pack=fab,
-            out_dir=out_dir,
+        param_map = parse_param_overrides(params or [])
+        report = execute_rule_checks(
+            board=board,
+            fab=fab,
+            profile=profile,
+            select=select,
+            ignore=ignore,
+            param_overrides=param_map,
+            external_rule_files=external_rules,
             run_format_validate=run_format_validate,
+            out_dir=out_dir,
         )
         return json.dumps(report, ensure_ascii=False, indent=2)
 
@@ -152,6 +203,8 @@ def create_mcp_server():
         gerber_path: Optional[str] = None,
         bom_path: Optional[str] = None,
         cpl_path: Optional[str] = None,
+        compare_path: Optional[str] = None,
+        profile: str = "universal",
         ir_net: Optional[str] = None,
         current_a: float = 1.5,
         voltage_v: float = 5.0,
@@ -160,10 +213,11 @@ def create_mcp_server():
         return_signal: Optional[str] = None,
         ref_net: str = "GND",
     ) -> str:
-        """Generate an interactive offline single-file HTML5 CAD microscope + physics workbench."""
+        """Generate an interactive offline single-file HTML5 CAD microscope + physics + diff workbench."""
         board = parse_eprj3(project_path)
         fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if gerber_path else None
-        report = verify_board_and_fab(board, fab_pack=fab, out_dir=None, run_format_validate=False)
+        compare_board = parse_eprj3(compare_path) if compare_path else None
+        report = execute_rule_checks(board=board, fab=fab, profile=profile, out_dir=None, run_format_validate=False)
         ir_res = None
         if ir_net:
             stackup = StackupConfig.from_copper(copper=copper, substrate=substrate)  # type: ignore[arg-type]
@@ -173,7 +227,15 @@ def create_mcp_server():
         if return_signal:
             sl, rl = auto_detect_signal_and_ref_layers(board, return_signal, ref_net)
             rp_res = analyze_return_path(board, ReturnPathSpec(signal_net=return_signal, reference_net=ref_net, signal_layer=sl, reference_layer=rl))
-        out = generate_workbench_html(board, output_path, fab_pack=fab, verify_report=report, ir_result=ir_res, return_path_result=rp_res)
+        out = generate_workbench_html(
+            board,
+            output_path,
+            fab_pack=fab,
+            verify_report=report,
+            ir_result=ir_res,
+            return_path_result=rp_res,
+            compare_board=compare_board,
+        )
         return json.dumps({"workbench_html": out, "findings_embedded": len(report["findings"])}, ensure_ascii=False)
 
     @mcp.tool()
@@ -192,7 +254,7 @@ def create_mcp_server():
         sweep_coppers: bool = False,
         out_dir: Optional[str] = None,
     ) -> str:
-        """Run 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis."""
+        """Run 100% read-only 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis."""
         board = parse_eprj3(project_path)
         stackup = StackupConfig.from_copper(copper=copper, substrate=substrate)  # type: ignore[arg-type]
         out: Dict[str, Any] = {"board_title": board.title}
@@ -225,63 +287,6 @@ def create_mcp_server():
             out["decoupling_loops"] = [d.to_summary_dict() for d in dcs]
 
         return json.dumps(out, ensure_ascii=False, indent=2)
-
-    @mcp.tool()
-    def autofix_physics(
-        project_path: str,
-        output_epcb2_path: str,
-        power_net: Optional[str] = None,
-        current_a: float = 1.5,
-        voltage_v: float = 5.0,
-        copper: str = "1oz",
-        substrate: str = "FR4",
-        signal_net: Optional[str] = None,
-        ref_net: str = "GND",
-        target_delta_t_c: float = 8.0,
-        run_format_validate: bool = True,
-    ) -> str:
-        """Surgically patch .epcb2 (widen hot traces, add parallel vias, bridge GND splits), validate via lceda-pro, and return before/after physics metrics."""
-        board_before = parse_eprj3(project_path)
-        stackup = StackupConfig.from_copper(copper=copper, substrate=substrate)  # type: ignore[arg-type]
-        rail = None
-        ir_before = None
-        if power_net:
-            ports = infer_rail_ports(board_before, power_net, nominal_voltage_v=voltage_v, current_a=current_a)
-            rail = RailConfig(net_name=power_net, nominal_voltage_v=voltage_v, ports=ports)
-            ir_before = solve_rail_ir_drop(board_before, rail, stackup)
-        rp_spec = None
-        rp_before = None
-        if signal_net:
-            sl, rl = auto_detect_signal_and_ref_layers(board_before, signal_net, ref_net)
-            rp_spec = ReturnPathSpec(signal_net=signal_net, reference_net=ref_net, signal_layer=sl, reference_layer=rl)
-            rp_before = analyze_return_path(board_before, rp_spec)
-
-        fix_res = apply_physics_autofix(
-            board_before,
-            output_epcb2_path=output_epcb2_path,
-            stackup=stackup,
-            rail_results=[ir_before] if ir_before else None,
-            return_path_results=[rp_before] if rp_before else None,
-            target_delta_t_c=target_delta_t_c,
-            run_validate=run_format_validate,
-        )
-        board_after = parse_eprj3(output_epcb2_path)
-        ir_after = solve_rail_ir_drop(board_after, rail, stackup) if rail else None
-        rp_after = analyze_return_path(board_after, rp_spec) if rp_spec else None
-
-        return json.dumps(
-            {
-                "fixed_epcb2_path": fix_res["fixed_epcb2_path"],
-                "validation": fix_res["validation"],
-                "actions": fix_res["actions"],
-                "before_ir": ir_before.to_summary_dict() if ir_before else None,
-                "after_ir": ir_after.to_summary_dict() if ir_after else None,
-                "before_return_path": rp_before.to_summary_dict() if rp_before else None,
-                "after_return_path": rp_after.to_summary_dict() if rp_after else None,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
 
     return mcp
 

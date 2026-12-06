@@ -1,4 +1,4 @@
-"""CLI entrypoint for eprj3-lens: summary, slice, view, verify, workbench, physics, and --mcp stdio."""
+"""100% Read-Only CLI for eprj3-lens: summary, slice, view, check (verify), workbench, physics, --mcp stdio."""
 
 from __future__ import annotations
 
@@ -6,16 +6,15 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from .models import BBox
+from .models import BBox, BoardModel, FabPack
 from .parsers import load_fab_pack, parse_eprj3
 from .physics import (
     RailConfig,
     ReturnPathSpec,
     StackupConfig,
     analyze_return_path,
-    apply_physics_autofix,
     auto_detect_signal_and_ref_layers,
     evaluate_all_decoupling_loops,
     infer_rail_ports,
@@ -23,8 +22,8 @@ from .physics import (
     sweep_copper_weights,
 )
 from .renderer import PRESETS, RenderOptions, generate_workbench_html, render_board_view
+from .rules import DEFAULT_REGISTRY, list_builtin_profiles, parse_param_overrides, run_checks
 from .spatial import board_summary, slice_board
-from .verifier import verify_board_and_fab
 
 
 def _parse_bbox(raw: Optional[str]) -> Optional[BBox]:
@@ -34,6 +33,33 @@ def _parse_bbox(raw: Optional[str]) -> Optional[BBox]:
     if len(parts) != 4:
         raise ValueError(f"--bbox expects 'x1,y1,x2,y2' in mm, got: {raw}")
     return (min(parts[0], parts[2]), min(parts[1], parts[3]), max(parts[0], parts[2]), max(parts[1], parts[3]))
+
+
+def _split_csv_args(raw_list: Optional[List[str]]) -> List[str]:
+    out: List[str] = []
+    for item in raw_list or []:
+        for tok in item.split(","):
+            t = tok.strip()
+            if t:
+                out.append(t)
+    return out
+
+
+def _load_compare_target(path_str: str) -> Tuple[Optional[BoardModel], Optional[FabPack]]:
+    """Auto-detect whether --compare points to another .eprj3/.epcb2 project OR a Gerber zip/dir."""
+    p = Path(path_str)
+    if p.is_file() and p.suffix.lower() == ".zip":
+        return None, load_fab_pack(p)
+    if p.is_dir():
+        has_epcb = any(p.rglob("*.epcb2"))
+        has_gerber = any(
+            f.suffix.lower() in (".gtl", ".gbl", ".gtp", ".gts", ".gbs", ".gto", ".gko", ".drl")
+            for f in p.iterdir()
+            if f.is_file()
+        )
+        if has_gerber and not has_epcb:
+            return None, load_fab_pack(p)
+    return parse_eprj3(p), None
 
 
 def _cmd_summary(args: argparse.Namespace) -> int:
@@ -65,10 +91,28 @@ def _cmd_slice(args: argparse.Namespace) -> int:
 
 def _cmd_view(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
-    fab = load_fab_pack(args.diff_gerber) if args.diff_gerber else None
+    fab_src = args.gerber or args.diff_gerber
+    fab = load_fab_pack(fab_src, cpl_path=args.cpl) if fab_src else None
+
+    compare_board: Optional[BoardModel] = None
+    compare_fab: Optional[FabPack] = None
+    if args.compare:
+        compare_board, compare_fab = _load_compare_target(args.compare)
+        if compare_fab is not None and fab is None:
+            fab = compare_fab
+
     hl = [n.strip() for n in (args.highlight_nets or "").split(",") if n.strip()]
+    compare_mode = args.compare_mode if args.compare else None
+    if args.compare and not compare_mode:
+        compare_mode = "side_by_side"
+
     opts = RenderOptions(
         preset=args.preset,
+        layers_spec=args.layers,
+        flip_x=args.flip,
+        source_mode=args.source_mode,
+        compare_mode=compare_mode,
+        compare_layer=args.compare_layer,
         focus_component=args.focus,
         focus_net=args.net,
         focus_bbox=_parse_bbox(args.bbox),
@@ -85,18 +129,29 @@ def _cmd_view(args: argparse.Namespace) -> int:
         overlay_voltage_v=args.voltage,
         overlay_copper=args.copper,
         overlay_substrate=args.substrate,
-        overlay_source=args.source,
-        overlay_sink=args.sink,
+        overlay_source=args.source_port,
+        overlay_sink=args.sink_port,
         overlay_ref_net=args.ref_net,
         overlay_signal_layer=args.signal_layer,
         overlay_ref_layer=args.ref_layer,
         overlay_grid_pitch_mm=args.pitch,
+        grid_step_mm=args.grid,
+        show_minimap=args.minimap,
+        halo_spec=args.halo,
+        annotate_spec=args.annotate,
         show_grid=not args.no_grid,
         show_labels=not args.no_labels,
         show_legend=not args.no_legend,
         title_override=args.title,
     )
-    res = render_board_view(board, opts, output_path=args.output, fab_pack=fab)
+    res = render_board_view(
+        board,
+        opts,
+        output_path=args.output,
+        fab_pack=fab,
+        compare_board=compare_board,
+        compare_fab=compare_fab,
+    )
     payload: Dict[str, Any] = {
         "ok": True,
         "output_path": res.output_path,
@@ -106,6 +161,8 @@ def _cmd_view(args: argparse.Namespace) -> int:
         "render_time_ms": res.render_time_ms,
         "focus": res.focus_label,
         "preset": res.preset,
+        "flipped": args.flip,
+        "source_mode": args.source_mode,
     }
     if res.island_report is not None:
         payload["island_report"] = res.island_report
@@ -117,18 +174,52 @@ def _cmd_view(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_verify(args: argparse.Namespace) -> int:
+def _cmd_check(args: argparse.Namespace) -> int:
+    if getattr(args, "list_rules", False):
+        rules_info = [
+            {
+                "id": spec.rule_id,
+                "category": spec.category,
+                "tags": list(spec.tags),
+                "default_severity": spec.default_severity,
+                "default_params": spec.default_params,
+                "description": spec.description,
+            }
+            for spec in sorted(DEFAULT_REGISTRY.all_rules(), key=lambda s: s.rule_id)
+        ]
+        print(
+            json.dumps(
+                {"builtin_profiles": list_builtin_profiles(), "rule_count": len(rules_info), "rules": rules_info},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    if not args.project:
+        print("Error: project path is required unless --list-rules is given.", file=sys.stderr)
+        return 1
+
     board = parse_eprj3(args.project)
     fab = (
         load_fab_pack(args.gerber, bom_path=args.bom, cpl_path=args.cpl)
         if args.gerber
         else None
     )
-    report = verify_board_and_fab(
-        board,
-        fab_pack=fab,
-        out_dir=args.out_dir,
+    select = _split_csv_args(args.select) or None
+    ignore = _split_csv_args(args.ignore) or None
+    params = parse_param_overrides(args.param or [])
+
+    report = run_checks(
+        board=board,
+        fab=fab,
+        profile=args.profile,
+        select=select,
+        ignore=ignore,
+        param_overrides=params,
+        external_rule_files=args.rules or None,
         run_format_validate=not args.no_format_validate,
+        out_dir=args.out_dir,
         max_hotspot_pngs=args.max_snapshots,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -142,11 +233,14 @@ def _cmd_workbench(args: argparse.Namespace) -> int:
         if args.gerber
         else None
     )
+    compare_board = parse_eprj3(args.compare) if args.compare else None
+
     report = None
     if not args.no_verify:
-        report = verify_board_and_fab(
-            board,
-            fab_pack=fab,
+        report = run_checks(
+            board=board,
+            fab=fab,
+            profile=args.profile,
             out_dir=None,
             run_format_validate=False,
         )
@@ -168,6 +262,7 @@ def _cmd_workbench(args: argparse.Namespace) -> int:
         verify_report=report,
         ir_result=ir_res,
         return_path_result=rp_res,
+        compare_board=compare_board,
     )
     print(
         json.dumps(
@@ -177,6 +272,7 @@ def _cmd_workbench(args: argparse.Namespace) -> int:
                 "findings_embedded": len(report["findings"]) if report else 0,
                 "ir_embedded": ir_res.net_name if ir_res else None,
                 "return_path_embedded": rp_res.signal_net if rp_res else None,
+                "compare_embedded": compare_board.title if compare_board else None,
             },
             ensure_ascii=False,
         )
@@ -185,7 +281,7 @@ def _cmd_workbench(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Physics subcommands: ir-drop / return-path / decoupling / sweep-copper / autofix
+# Pure Read-Only Physics subcommands: ir-drop / return-path / decoupling / sweep-copper
 # ---------------------------------------------------------------------------
 
 def _cmd_physics_ir_drop(args: argparse.Namespace) -> int:
@@ -314,96 +410,33 @@ def _cmd_physics_sweep_copper(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_physics_autofix(args: argparse.Namespace) -> int:
-    board_before = parse_eprj3(args.project)
-    stackup = StackupConfig.from_copper(
-        copper=args.copper,
-        substrate=args.substrate,
-        board_thickness_mm=args.board_thickness,
-        grid_pitch_mm=args.pitch,
-    )
-    ir_before = None
-    rail = None
-    if args.net:
-        ports = infer_rail_ports(
-            board_before,
-            net_name=args.net,
-            nominal_voltage_v=args.voltage,
-            current_a=args.current,
-            source_spec=args.source,
-            sink_spec=args.sink,
-        )
-        rail = RailConfig(net_name=args.net, nominal_voltage_v=args.voltage, ports=ports)
-        ir_before = solve_rail_ir_drop(board_before, rail, stackup)
-
-    rp_before = None
-    rp_spec = None
-    if args.signal:
-        auto_sl, auto_rl = auto_detect_signal_and_ref_layers(board_before, args.signal, args.ref)
-        sl = args.signal_layer if args.signal_layer is not None else auto_sl
-        rl = args.ref_layer if args.ref_layer is not None else auto_rl
-        rp_spec = ReturnPathSpec(signal_net=args.signal, reference_net=args.ref, signal_layer=sl, reference_layer=rl)
-        rp_before = analyze_return_path(board_before, rp_spec, pitch_mm=max(args.pitch, 0.20))
-
-    out_dir = Path(args.out_dir) if args.out_dir else Path(board_before.epcb_path).parent / "_autofix_out"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    fixed_epcb = Path(args.out_epcb2) if args.out_epcb2 else (out_dir / f"{Path(board_before.epcb_path).stem}_fixed.epcb2")
-
-    fix_res = apply_physics_autofix(
-        board_before,
-        output_epcb2_path=fixed_epcb,
-        stackup=stackup,
-        rail_results=[ir_before] if ir_before else None,
-        return_path_results=[rp_before] if rp_before else None,
-        target_delta_t_c=args.target_dt,
-        run_validate=not args.no_format_validate,
-    )
-
-    # Re-solve on fixed .epcb2 to quantify before/after improvement!
-    board_after = parse_eprj3(fixed_epcb)
-    ir_after = solve_rail_ir_drop(board_after, rail, stackup) if rail is not None else None
-    rp_after = analyze_return_path(board_after, rp_spec, pitch_mm=max(args.pitch, 0.20)) if rp_spec is not None else None
-
-    artifacts: List[str] = [str(fixed_epcb)]
-    if ir_before and ir_after:
-        p1 = out_dir / f"before_ir_{args.net}.png"
-        p2 = out_dir / f"after_ir_{args.net}.png"
-        render_board_view(board_before, RenderOptions(overlay="ir_drop", margin_mm=1.8, title_override=f"BEFORE Autofix — {args.net}"), output_path=p1, ir_result=ir_before)
-        render_board_view(board_after, RenderOptions(overlay="ir_drop", margin_mm=1.8, title_override=f"AFTER Autofix — {args.net}"), output_path=p2, ir_result=ir_after)
-        artifacts.extend([str(p1), str(p2)])
-    if rp_before and rp_after:
-        p1 = out_dir / f"before_return_{args.signal}.png"
-        p2 = out_dir / f"after_return_{args.signal}.png"
-        render_board_view(board_before, RenderOptions(overlay="return_path", margin_mm=1.8, title_override=f"BEFORE Autofix Return — {args.signal}"), output_path=p1, return_path_result=rp_before)
-        render_board_view(board_after, RenderOptions(overlay="return_path", margin_mm=1.8, title_override=f"AFTER Autofix Return — {args.signal}"), output_path=p2, return_path_result=rp_after)
-        artifacts.extend([str(p1), str(p2)])
-
-    payload = {
-        "fixed_epcb2_path": fix_res["fixed_epcb2_path"],
-        "validation": fix_res["validation"],
-        "action_count": fix_res["action_count"],
-        "actions": fix_res["actions"],
-        "before_ir": ir_before.to_summary_dict() if ir_before else None,
-        "after_ir": ir_after.to_summary_dict() if ir_after else None,
-        "before_return_path": rp_before.to_summary_dict() if rp_before else None,
-        "after_return_path": rp_after.to_summary_dict() if rp_after else None,
-        "artifacts": artifacts,
-    }
-    (out_dir / "autofix_summary.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(payload, ensure_ascii=False, indent=2))
-    return 0
+def _add_check_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("project", nargs="?", help="Path to .epcb2, .eprj3, or project directory")
+    p.add_argument("--gerber", help="Path to exported Gerber .zip or directory")
+    p.add_argument("--bom", help="Path to BOM CSV")
+    p.add_argument("--cpl", help="Path to CPL (pick-and-place) CSV")
+    p.add_argument("--profile", default="universal", help="Rule profile: universal, jlc-2l-std, jlc-4l-std, jlc-fpc, or path to .yaml")
+    p.add_argument("--select", action="append", help="Select specific rule IDs, prefixes, or tags (comma-separated or repeatable)")
+    p.add_argument("--ignore", action="append", help="Ignore specific rule IDs, prefixes, or tags (comma-separated or repeatable)")
+    p.add_argument("--param", action="append", help="Override rule parameter: rule_id.key=val (repeatable)")
+    p.add_argument("--rules", action="append", help="Path to external Python rule plugin file (e.g. ./my_checks.py)")
+    p.add_argument("--out-dir", help="Directory to write check_report.json and hotspot PNG slices")
+    p.add_argument("--no-format-validate", action="store_true", help="Skip lceda-pro format validate gate")
+    p.add_argument("--max-snapshots", type=int, default=8, help="Max hotspot microscope PNGs to render")
+    p.add_argument("--list-rules", action="store_true", help="List all built-in rules and profiles as JSON")
+    p.set_defaults(func=_cmd_check)
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="eprj3-lens",
-        description="Engineer-grade visual microscope, spatial slicer, source-vs-Gerber verifier & 2D physics thermal camera for EasyEDA Pro (.eprj3)",
+        description="100% read-only composable visual microscope, ESLint/pytest-style deterministic rule engine & 2D physics camera for EasyEDA Pro (.eprj3)",
     )
     p.add_argument(
         "--mcp",
         choices=["stdio"],
         default=None,
-        help="Run as a lightweight Model Context Protocol (MCP) server over stdio",
+        help="Run as a lightweight read-only Model Context Protocol (MCP) server over stdio",
     )
     sub = p.add_subparsers(dest="cmd")
 
@@ -422,51 +455,58 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("-o", "--output", help="Optional output JSON path")
     p_sl.set_defaults(func=_cmd_slice)
 
-    # view
-    p_v = sub.add_parser("view", help="Render offline engineer microscope & physics overlay PNG (no GUI)")
+    # view (unified composable visual microscope)
+    p_v = sub.add_parser("view", help="Render offline composable engineer microscope, Gerber, diff, or physics PNG (no GUI)")
     p_v.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_v.add_argument("-o", "--output", required=True, help="Output PNG file path")
-    p_v.add_argument("--preset", choices=sorted(PRESETS.keys()), default="all", help="Engineer layer preset")
+    p_v.add_argument("--preset", choices=sorted(PRESETS.keys()), default="all", help="Shortcut layer preset")
+    p_v.add_argument("--layers", help="Free layer composition with opacities, e.g. 'GTL:0.85,GBL:0.35,GTS:0.55,GBS:0.55,GTO:1.0,DRL:1.0,GME:0.4'")
+    p_v.add_argument("--flip", action="store_true", help="Horizontal mirror flip for bottom-side inspection (adds BOTTOM VIEW MIRRORED badge)")
+    p_v.add_argument("--source", dest="source_mode", choices=["eprj3", "gerber"], default="eprj3", help="Render source: eprj3 (default) or real gerber")
+    p_v.add_argument("--gerber", help="Path to Gerber .zip or directory (required for --source gerber or --annotate gto_strokes)")
+    p_v.add_argument("--cpl", help="Optional CPL CSV for exact pick-and-place rotation arrows (--annotate cpl_arrow)")
+    p_v.add_argument("--compare", help="Second .eprj3 project or Gerber zip/dir for side_by_side or onion_diff comparison")
+    p_v.add_argument("--compare-mode", choices=["side_by_side", "onion_diff"], default=None, help="Dual-source compare mode")
+    p_v.add_argument("--compare-layer", default="GTL", help="Layer role for onion_diff (GTL, GBL, GTP, GTS, GBS, GTO)")
     p_v.add_argument("--focus", help="Component designator to microscope-focus (e.g. U1)")
     p_v.add_argument("--net", help="Net name to focus on")
     p_v.add_argument("--bbox", help="Explicit mm bbox: x1,y1,x2,y2")
     p_v.add_argument("--margin", type=float, default=2.0, help="Focus margin in mm (default: 2.0)")
     p_v.add_argument("--scale", type=float, default=None, help="Magnification in px/mm (e.g. 140)")
+    p_v.add_argument("--grid", type=float, default=None, help="Explicit fine physical grid spacing in mm (e.g. 0.5 or 1.0)")
+    p_v.add_argument("--minimap", action="store_true", help="Show full-board outline minimap with red viewport indicator")
+    p_v.add_argument("--halo", help="Pure-fact geometric offset reference halos, e.g. 'pad:0.15,outline:0.35,stiffener:0.80'")
+    p_v.add_argument("--annotate", help="Pure-fact annotations: pin1,pin_num,net,refdes,cpl_arrow,gto_strokes")
     p_v.add_argument("--highlight-nets", help="Comma-separated nets to highlight (e.g. GND,VBUS,SPI_CLK)")
     p_v.add_argument("--dim-others", type=float, default=0.15, help="Opacity factor for dimmed copper (default: 0.15)")
     p_v.add_argument("--color-by-island", help="Net name for fluorescent copper island analysis (e.g. GND)")
     p_v.add_argument("--island-layer", type=int, default=2, help="Copper layer for island analysis (1=TOP, 2=BOT)")
     p_v.add_argument("--diff-gerber", help="Path to Gerber .zip or directory for Source-vs-Gerber XOR diff")
-    p_v.add_argument("--diff-layer", default="GTP", help="Gerber layer role to XOR diff (GTP, GTS, GTL, GBL, GTO)")
-    # Physics overlays directly on `view`
+    p_v.add_argument("--diff-layer", default="GTP", help="Gerber layer role to XOR diff (GTP, GTS, GBS, GTL, GBL, GTO)")
     p_v.add_argument("--overlay", choices=["ir_drop", "return_path"], default=None, help="Overlay 2D physics heatmap (ir_drop) or geodesic return path (return_path)")
     p_v.add_argument("--overlay-net", help="Target net for --overlay (power rail for ir_drop, signal net for return_path)")
-    p_v.add_argument("--current", type=float, default=1.5, help="Load current in Amps for --overlay ir_drop (default: 1.5)")
-    p_v.add_argument("--voltage", type=float, default=5.0, help="Nominal rail voltage in Volts for --overlay ir_drop (default: 5.0)")
+    p_v.add_argument("--current", type=float, default=1.5, help="Load current in Amps for --overlay ir_drop")
+    p_v.add_argument("--voltage", type=float, default=5.0, help="Nominal rail voltage in Volts for --overlay ir_drop")
     p_v.add_argument("--copper", default="1oz", help="Copper thickness (1/3oz, 1/2oz, 1oz, 2oz, or um)")
-    p_v.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4", help="Board substrate for IPC-2152 thermal model")
-    p_v.add_argument("--source", help="Source port (designator e.g. J1 or x,y mm)")
-    p_v.add_argument("--sink", help="Sink port (designator e.g. U1 or x,y mm)")
-    p_v.add_argument("--ref-net", default="GND", help="Reference ground net for --overlay return_path (default: GND)")
-    p_v.add_argument("--signal-layer", type=int, default=None, help="Signal layer override for --overlay return_path")
-    p_v.add_argument("--ref-layer", type=int, default=None, help="Reference plane layer override for --overlay return_path")
-    p_v.add_argument("--pitch", type=float, default=0.15, help="2D physics solver grid pitch in mm (default: 0.15)")
+    p_v.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
+    p_v.add_argument("--source-port", help="Voltage source port for --overlay ir_drop (designator e.g. J1 or x,y mm)")
+    p_v.add_argument("--sink-port", help="Current sink port for --overlay ir_drop (designator e.g. U1 or x,y mm)")
+    p_v.add_argument("--ref-net", default="GND", help="Reference ground net for --overlay return_path")
+    p_v.add_argument("--signal-layer", type=int, default=None)
+    p_v.add_argument("--ref-layer", type=int, default=None)
+    p_v.add_argument("--pitch", type=float, default=0.15, help="2D physics solver grid pitch in mm")
     p_v.add_argument("--no-grid", action="store_true", help="Disable mm coordinate grid")
-    p_v.add_argument("--no-labels", action="store_true", help="Disable component & pin/net labels")
+    p_v.add_argument("--no-labels", action="store_true", help="Disable default labels")
     p_v.add_argument("--no-legend", action="store_true", help="Disable legend box")
     p_v.add_argument("--title", help="Custom header title")
     p_v.set_defaults(func=_cmd_view)
 
-    # verify
-    p_ver = sub.add_parser("verify", help="Cross-verify .esch2 + .epcb2 vs Gerber.zip + BOM/CPL")
-    p_ver.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
-    p_ver.add_argument("--gerber", help="Path to exported Gerber .zip or directory")
-    p_ver.add_argument("--bom", help="Path to BOM CSV")
-    p_ver.add_argument("--cpl", help="Path to CPL (pick-and-place) CSV")
-    p_ver.add_argument("--out-dir", help="Directory to write verify_report.json and hotspot PNG slices")
-    p_ver.add_argument("--no-format-validate", action="store_true", help="Skip lceda-pro format validate gate")
-    p_ver.add_argument("--max-snapshots", type=int, default=8, help="Max hotspot microscope PNGs to render")
-    p_ver.set_defaults(func=_cmd_verify)
+    # check (primary ESLint/pytest-style deterministic rule runner) + verify (backward-compatible alias)
+    p_chk = sub.add_parser("check", help="Run extensible deterministic checks (--profile, --select, --ignore, --param, --rules)")
+    _add_check_args(p_chk)
+
+    p_ver = sub.add_parser("verify", help="Alias for `check`: cross-verify .esch2 + .epcb2 vs Gerber.zip + BOM/CPL")
+    _add_check_args(p_ver)
 
     # workbench
     p_wb = sub.add_parser("workbench", help="Generate interactive single-file HTML5 CAD microscope + physics workbench")
@@ -475,49 +515,48 @@ def build_parser() -> argparse.ArgumentParser:
     p_wb.add_argument("--gerber", help="Optional Gerber .zip or directory for interactive overlay")
     p_wb.add_argument("--bom", help="Optional BOM CSV")
     p_wb.add_argument("--cpl", help="Optional CPL CSV")
+    p_wb.add_argument("--compare", help="Optional second .eprj3 project for interactive curtain/onion diff")
+    p_wb.add_argument("--profile", default="universal", help="Rule profile for embedded findings")
     p_wb.add_argument("--ir-net", help="Optional power rail net to solve & embed 2D IR-drop thermal layer")
-    p_wb.add_argument("--current", type=float, default=1.5, help="Current (A) for embedded IR-drop layer")
-    p_wb.add_argument("--voltage", type=float, default=5.0, help="Voltage (V) for embedded IR-drop layer")
-    p_wb.add_argument("--copper", default="1oz", help="Copper thickness for embedded IR-drop layer")
+    p_wb.add_argument("--current", type=float, default=1.5)
+    p_wb.add_argument("--voltage", type=float, default=5.0)
+    p_wb.add_argument("--copper", default="1oz")
     p_wb.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
     p_wb.add_argument("--return-signal", help="Optional signal net to solve & embed geodesic return-path layer")
-    p_wb.add_argument("--ref-net", default="GND", help="Reference net for embedded return-path layer")
+    p_wb.add_argument("--ref-net", default="GND")
     p_wb.add_argument("--no-verify", action="store_true", help="Skip embedding quick verification findings")
     p_wb.set_defaults(func=_cmd_workbench)
 
-    # physics command group
-    p_phy = sub.add_parser("physics", help="2D quasi-static DC IR-Drop, IPC-2152 thermal, return-path, decoupling & autofix")
+    # physics (100% read-only: NO autofix!)
+    p_phy = sub.add_parser("physics", help="100% read-only 2D quasi-static DC IR-Drop, IPC-2152 thermal, return-path & decoupling")
     phy_sub = p_phy.add_subparsers(dest="physics_cmd", required=True)
 
-    # physics ir-drop
     p_ir = phy_sub.add_parser("ir-drop", help="Solve 2D copper DC IR-drop, current density & IPC-2152 thermal rise")
     p_ir.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_ir.add_argument("--net", required=True, help="Power rail net name (e.g. VBUS, +3V3, GND)")
-    p_ir.add_argument("--current", type=float, default=1.5, help="Load sink current in Amps (default: 1.5)")
-    p_ir.add_argument("--voltage", type=float, default=5.0, help="Nominal rail voltage in Volts (default: 5.0)")
-    p_ir.add_argument("--copper", default="1oz", help="Copper thickness: 1/3oz, 1/2oz, 1oz, 2oz, or um")
+    p_ir.add_argument("--current", type=float, default=1.5)
+    p_ir.add_argument("--voltage", type=float, default=5.0)
+    p_ir.add_argument("--copper", default="1oz")
     p_ir.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
-    p_ir.add_argument("--board-thickness", type=float, default=None, help="Board thickness mm (default 1.6 FR4 / 0.15 FPC)")
+    p_ir.add_argument("--board-thickness", type=float, default=None)
     p_ir.add_argument("--source", help="Voltage source port (designator e.g. J1 or x,y mm)")
     p_ir.add_argument("--sink", help="Current sink port (designator e.g. U1 or x,y mm)")
-    p_ir.add_argument("--max-drop-mv", type=float, default=50.0, help="IR-drop budget threshold in mV")
-    p_ir.add_argument("--pitch", type=float, default=0.15, help="Grid pitch in mm (default: 0.15)")
+    p_ir.add_argument("--max-drop-mv", type=float, default=50.0)
+    p_ir.add_argument("--pitch", type=float, default=0.15)
     p_ir.add_argument("-o", "--output", help="Optional output PNG path for thermal overlay")
     p_ir.add_argument("--json-out", help="Optional JSON metrics output path")
     p_ir.set_defaults(func=_cmd_physics_ir_drop)
 
-    # physics return-path
     p_rp = phy_sub.add_parser("return-path", help="Detect reference plane splits & compute 8-neighbor Dijkstra geodesic detour")
     p_rp.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_rp.add_argument("--signal", required=True, help="Signal net name (e.g. SPI_CLK, CLK_100M)")
-    p_rp.add_argument("--ref", default="GND", help="Reference ground net (default: GND)")
-    p_rp.add_argument("--signal-layer", type=int, default=None, help="Signal layer ID (auto-detected if omitted)")
-    p_rp.add_argument("--ref-layer", type=int, default=None, help="Reference layer ID (auto-detected if omitted)")
-    p_rp.add_argument("--pitch", type=float, default=0.20, help="Grid pitch in mm (default: 0.20)")
+    p_rp.add_argument("--ref", default="GND")
+    p_rp.add_argument("--signal-layer", type=int, default=None)
+    p_rp.add_argument("--ref-layer", type=int, default=None)
+    p_rp.add_argument("--pitch", type=float, default=0.20)
     p_rp.add_argument("-o", "--output", help="Optional output PNG path for return-path overlay")
     p_rp.set_defaults(func=_cmd_physics_return_path)
 
-    # physics decoupling
     p_dc = phy_sub.add_parser("decoupling", help="Evaluate IC-to-decoupling-cap 3D copper loop length & inductance")
     p_dc.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_dc.add_argument("--copper", default="1oz")
@@ -525,13 +564,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_dc.add_argument("--board-thickness", type=float, default=None)
     p_dc.set_defaults(func=_cmd_physics_decoupling)
 
-    # physics sweep-copper
-    p_sw = phy_sub.add_parser("sweep-copper", help="Sweep 1/3oz, 1/2oz, 1oz, 2oz copper thickness sensitivity on a power rail")
+    p_sw = phy_sub.add_parser("sweep-copper", help="Read-only copper thickness sensitivity sweep (1/3oz, 1/2oz, 1oz, 2oz)")
     p_sw.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
-    p_sw.add_argument("--net", required=True, help="Power rail net name")
+    p_sw.add_argument("--net", required=True)
     p_sw.add_argument("--current", type=float, default=1.5)
     p_sw.add_argument("--voltage", type=float, default=5.0)
-    p_sw.add_argument("--coppers", default="1/3oz,1/2oz,1oz,2oz", help="Comma-separated copper specs")
+    p_sw.add_argument("--coppers", default="1/3oz,1/2oz,1oz,2oz")
     p_sw.add_argument("--source", help="Optional source port")
     p_sw.add_argument("--sink", help="Optional sink port")
     p_sw.add_argument("--max-drop-mv", type=float, default=50.0)
@@ -539,30 +577,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_sw.add_argument("--out-dir", help="Optional output directory for sweep JSON & PNG overlays")
     p_sw.set_defaults(func=_cmd_physics_sweep_copper)
 
-    # physics autofix
-    p_af = phy_sub.add_parser("autofix", help="Surgical .epcb2 autofix (widen hot traces, add parallel vias, bridge GND splits) + format validate")
-    p_af.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
-    p_af.add_argument("--net", help="Power rail net to solve and fix")
-    p_af.add_argument("--current", type=float, default=1.5)
-    p_af.add_argument("--voltage", type=float, default=5.0)
-    p_af.add_argument("--copper", default="1oz")
-    p_af.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
-    p_af.add_argument("--board-thickness", type=float, default=None)
-    p_af.add_argument("--source", help="Optional source port")
-    p_af.add_argument("--sink", help="Optional sink port")
-    p_af.add_argument("--signal", help="Optional high-speed signal net to check/bridge reference split")
-    p_af.add_argument("--ref", default="GND")
-    p_af.add_argument("--signal-layer", type=int, default=None)
-    p_af.add_argument("--ref-layer", type=int, default=None)
-    p_af.add_argument("--target-dt", type=float, default=8.0, help="Target max IPC-2152 ΔT in °C (default: 8.0)")
-    p_af.add_argument("--pitch", type=float, default=0.15)
-    p_af.add_argument("--out-epcb2", help="Output path for fixed .epcb2 (never overwrites source unless explicitly given)")
-    p_af.add_argument("--out-dir", help="Directory for before/after PNGs & autofix_summary.json")
-    p_af.add_argument("--no-format-validate", action="store_true")
-    p_af.set_defaults(func=_cmd_physics_autofix)
-
     # mcp subcommand alias
-    p_mcp = sub.add_parser("mcp", help="Run stdio MCP server")
+    p_mcp = sub.add_parser("mcp", help="Run read-only stdio MCP server")
     p_mcp.set_defaults(func=None)
 
     return p
