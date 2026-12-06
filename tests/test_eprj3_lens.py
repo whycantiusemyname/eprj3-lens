@@ -545,3 +545,13 @@ def test_real_board_compatibility_fixes(tmp_path: Path):
     )
     sl, rl = auto_detect_signal_and_ref_layers(b4, "HS_SIG", "GND")
     assert sl == 1 and rl == 15
+
+    # 6. CJK title/label font fallback in renderer/raster.py
+    from eprj3_lens.renderer.raster import _load_font, _needs_cjk_font
+
+    assert _needs_cjk_font("黄山派核心板_PCB_V1.2") is True
+    assert _needs_cjk_font("PCB1_V1.0.4 | 90° | 10mm²") is False
+    f_cjk = _load_font(14, bold=True, text="功率板_PCB")
+    assert f_cjk is not None
+    if Path(r"C:\Windows\Fonts\msyh.ttc").is_file():
+        assert "msyh" in str(getattr(f_cjk, "path", "")).lower() or "sim" in str(getattr(f_cjk, "path", "")).lower()

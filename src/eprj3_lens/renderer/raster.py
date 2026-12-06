@@ -123,28 +123,54 @@ class RenderResult:
 
 # --- Font loader (uses Windows Consolas / Segoe UI / DejaVu if available, clean fallback) ---
 
-_FONT_CACHE: Dict[Tuple[int, bool], ImageFont.ImageFont] = {}
+_FONT_CACHE: Dict[Tuple[int, bool, bool], ImageFont.ImageFont] = {}
 
 
-def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
-    key = (size, bold)
+def _needs_cjk_font(text: str) -> bool:
+    return any(ord(ch) > 127 and ch not in "°²µ±×—·" for ch in (text or ""))
+
+
+def _load_font(size: int, bold: bool = False, text: str = "") -> ImageFont.ImageFont:
+    use_cjk = _needs_cjk_font(text)
+    key = (size, bold, use_cjk)
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
-    candidates = (
-        [
-            r"C:\Windows\Fonts\consolab.ttf",
-            r"C:\Windows\Fonts\segoeuib.ttf",
-            r"C:\Windows\Fonts\arialbd.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
-        ]
-        if bold
-        else [
-            r"C:\Windows\Fonts\consola.ttf",
-            r"C:\Windows\Fonts\segoeui.ttf",
-            r"C:\Windows\Fonts\arial.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-        ]
-    )
+    if use_cjk:
+        candidates = (
+            [
+                r"C:\Windows\Fonts\msyhbd.ttc",
+                r"C:\Windows\Fonts\msyh.ttc",
+                r"C:\Windows\Fonts\simhei.ttf",
+                r"C:\Windows\Fonts\simsun.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            ]
+            if bold
+            else [
+                r"C:\Windows\Fonts\msyh.ttc",
+                r"C:\Windows\Fonts\simhei.ttf",
+                r"C:\Windows\Fonts\simsun.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            ]
+        )
+    else:
+        candidates = (
+            [
+                r"C:\Windows\Fonts\consolab.ttf",
+                r"C:\Windows\Fonts\segoeuib.ttf",
+                r"C:\Windows\Fonts\arialbd.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+            ]
+            if bold
+            else [
+                r"C:\Windows\Fonts\consola.ttf",
+                r"C:\Windows\Fonts\segoeui.ttf",
+                r"C:\Windows\Fonts\arial.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+            ]
+        )
     font = None
     for path in candidates:
         if Path(path).is_file():
@@ -153,6 +179,9 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
                 break
             except Exception:
                 continue
+    if font is None and use_cjk:
+        # Fallback to standard monospace/sans if no CJK font is installed
+        return _load_font(size=size, bold=bold, text="")
     if font is None:
         font = ImageFont.load_default()
     _FONT_CACHE[key] = font
@@ -597,8 +626,8 @@ def _draw_header_and_legend(
     # Header bar
     draw.rectangle([0, 0, vp.width, vp.pad_top - 2], fill=RULER_BG)
     draw.line([(0, vp.pad_top - 2), (vp.width, vp.pad_top - 2)], fill=(58, 76, 98, 255), width=1)
-    font_title = _load_font(16, bold=True)
-    font_sub = _load_font(12, bold=False)
+    font_title = _load_font(16, bold=True, text=title)
+    font_sub = _load_font(12, bold=False, text=subtitle)
     draw.text((14, 8), title, fill=(242, 248, 255, 255), font=font_title)
     draw.text((14, 31), subtitle, fill=(148, 174, 204, 255), font=font_sub)
 
@@ -611,7 +640,7 @@ def _draw_header_and_legend(
     _draw_scale_bar(draw, vp)
 
     if legend_items:
-        font_leg = _load_font(11, bold=False)
+        font_leg = _load_font(11, bold=False, text="".join(lbl for lbl, _ in legend_items))
         line_h = 18
         max_tw = 0
         for label, _ in legend_items:
@@ -2122,7 +2151,7 @@ def _render_single_panel(
                 col = _scale_alpha(LAYER_COLORS["TOP_SILK"] if txt.layer_id == 3 else LAYER_COLORS["BOT_SILK"], op)
                 if has_hl:
                     col = _dim_rgba(col, 0.45)
-                sd.text((px, py - fsize), txt.text, fill=col, font=_load_font(fsize, bold=False))
+                sd.text((px, py - fsize), txt.text, fill=col, font=_load_font(fsize, bold=False, text=txt.text))
             canvas = Image.alpha_composite(canvas, slayer)
             if lop("TOP_SILK") > 0 and not has_hl:
                 legend_items.append(("Top Silkscreen (GTO)", _scale_alpha(LAYER_COLORS["TOP_SILK"], lop("TOP_SILK"))))
