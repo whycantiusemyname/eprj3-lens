@@ -39,8 +39,18 @@ description: Engineer-grade visual microscope, spatial slicer, and source-vs-Ger
 | **单网链路追踪** | `view ... --highlight-nets GND,VBUS,SPI_CLK --dim-others 0.15` | 其余铜皮压暗至 15%，清晰核查关键电源/高速回流路径与过孔换层 |
 | **丝印压盘核查** | `view ... --preset silk_check --focus U1 --scale 120` | 黄色 `GTO` 丝印线/位号不压入紫色 `GTS` 焊盘开窗 |
 | **FPC 补强边内退** | `view ... --preset fpc_stiffener` | 红色 `0.8 mm` 补强硬边警戒带内无跨边器件或焊盘 |
-| **交互式人工复核工作台** | `workbench <project> --gerber fab/Gerber.zip -o workbench.html` | 输出离线单文件 HTML5 CAD 工作台交付给硬件工程师复核 |
+| **2D 直流压降 & 物理热像仪** | `view ... --overlay ir_drop --overlay-net VBUS --current 2.0 --copper 1oz` | 真实 PCB 底图叠加热力图，锁定压降峰值、窄颈电流密度热点与过载单过孔（`ΔT > 25°C`） |
+| **参考地跨分割 & 测地回流** | `view ... --overlay return_path --overlay-net CLK_100M --ref-net GND` | 青色信号线跨越底层地平面割裂槽，琥珀色虚线展示真实 8 邻域 Dijkstra 回流绕行路径与绕行比 |
+| **交互式人工复核工作台** | `workbench <project> --gerber fab/Gerber.zip --ir-net VBUS --return-signal CLK_100M -o workbench.html` | 输出离线单文件 HTML5 CAD + 物理场工作台交付给硬件工程师复核 |
 
-## 第 4 步：修复与双端同步红线
+## 第 4 步：2D 物理场量化分析与闭环自愈（`eprj3-lens physics`）
+对大电流电源轨、超薄 FPC（`1/3oz` / `1/2oz` `FPC_PI`）及高速时钟线，直接调用内置准静态物理求解器：
+- **2D 压降与温升求解**：`eprj3-lens physics ir-drop <project> --net VBUS --current 2.0 --copper 1oz --substrate FR4 -o ir.png`（MCP: `analyze_physics`）
+- **铜厚敏感度扫描**：`eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3oz,1/2oz,1oz,2oz`
+- **跨槽回流测地绕行**：`eprj3-lens physics return-path <project> --signal CLK_100M --ref GND -o ret.png`
+- **去耦电容 3D 环路评估**：`eprj3-lens physics decoupling <project>`
+- **安全可控闭环修复**：`eprj3-lens physics autofix <project> --net VBUS --current 2.0 --signal CLK_100M --out-epcb2 fixed.epcb2`（自动加宽瓶颈走线、插入并联电源过孔、跨槽搭接 GND 铜桥，并经 `lceda-pro format validate` 门禁验证后复算前后对比！）
+
+## 第 5 步：修复与双端同步红线
 - 修复封装内锡膏/丝印时，**必须同时同步 `.epcb2` 与 `.esch2` 中的同 UUID `FOOTPRINT` 记录**，再跑 `eprj3-lens verify` 直到 `GHOST_WRITEBACK_RISK == 0` 且 `GERBER XOR IoU >= 99%`！
 - 每次修改 `.epcb2` / `.esch2` 后，用 `lceda-pro format validate --file <path>`（PowerShell 加 `| Out-String`）确认 0 ERROR。
