@@ -247,6 +247,7 @@ def grade_single_task(
             "visual_subtype": gt.get("visual_subtype"),
             "submitted": False,
             "verdict_correct": False,
+            "exact_board_match": False,
             "tp": 0,
             "fp": 0,
             "fn": len(gt_findings),
@@ -269,6 +270,13 @@ def grade_single_task(
     # Clean-Board False Positive: on T3-N (GT PASS & findings==[]), ANY FAIL verdict or ANY reported finding is a FP
     is_clean = tier == "T3-N" or (gt_verdict == "PASS" and len(gt_findings) == 0)
     clean_fp = bool(is_clean and (pred_verdict != "PASS" or len(pred_findings) > 0))
+    # Strict Exact-Board Match: verdict correct AND every GT finding matched AND zero false positives
+    exact_board_match = bool(
+        verdict_correct
+        and tp == len(gt_findings)
+        and fp == 0
+        and (not is_clean or len(pred_findings) == 0)
+    )
 
     pred_answers = submission.get("answers") if isinstance(submission.get("answers"), dict) else {}
     ans_ok = 0
@@ -304,6 +312,7 @@ def grade_single_task(
         "submitted": True,
         "schema_valid": schema_valid,
         "verdict_correct": verdict_correct,
+        "exact_board_match": exact_board_match,
         "tp": tp,
         "fp": fp,
         "fn": fn,
@@ -340,6 +349,7 @@ def _aggregate_metrics(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
 
     verdict_acc = sum(1 for r in rows if r["verdict_correct"]) / n
+    exact_match_rate = sum(1 for r in rows if r.get("exact_board_match")) / n
     ans_ok = sum(r["answers_correct"] for r in rows)
     ans_tot = sum(r["answers_total"] for r in rows)
     answer_acc = ans_ok / ans_tot if ans_tot > 0 else 1.0
@@ -370,6 +380,7 @@ def _aggregate_metrics(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         "defect_precision": round(precision, 4) if precision is not None else None,
         "defect_f1": round(f1, 4) if f1 is not None else None,
         "verdict_accuracy": round(verdict_acc, 4),
+        "exact_board_match_rate": round(exact_match_rate, 4),
         "answer_accuracy": round(answer_acc, 4),
         "numeric_relaxed_accuracy": round(numeric_acc, 4) if numeric_acc is not None else None,
         "clean_board_fpr": round(clean_fpr, 4) if clean_fpr is not None else None,
@@ -556,7 +567,7 @@ def scan_results_and_build_leaderboard(
             md_lines.append(
                 f"| {e['vendor']} | `{e['model']}` | `{e['group']}` | {e['runner']} "
                 f"| {_fmt_pct(ov.get('defect_f1'))} | {_fmt_pct(ov.get('defect_recall'))} | {_fmt_pct(ov.get('defect_precision'))} "
-                f"| {_fmt_pct(ov.get('clean_board_fpr'))} | {_fmt_pct(t3v_pure.get('verdict_accuracy'))} | {_fmt_pct(t3v.get('verdict_accuracy'))} "
+                f"| {_fmt_pct(ov.get('clean_board_fpr'))} | {_fmt_pct(t3v_pure.get('exact_board_match_rate'))} | {_fmt_pct(t3v.get('verdict_accuracy'))} "
                 f"| {_fmt_pct(ov.get('numeric_relaxed_accuracy'))} | {_fmt_pct(ov.get('verdict_accuracy'))} "
                 f"| {_fmt_pct(ov.get('evidence_grounding'))} |"
             )

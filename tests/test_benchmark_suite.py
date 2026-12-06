@@ -411,5 +411,43 @@ def test_grader_p0_anti_gaming_strict_matching_and_blind_remap(tmp_path: Path):
     }
     rep = grade_submissions(blind_subs, ground_truth_path=GT_PATH, group="G2", blind_map_path=bmap_file)
     assert rep["overall"]["verdict_accuracy"] == 1.0
+    assert rep["overall"]["exact_board_match_rate"] == 1.0
     assert rep["overall"]["defect_f1"] == 1.0
     assert rep["overall"]["clean_board_fpr"] == 0.0
+
+    # 4. T3-V Pure strict metric: guessing FAIL with wrong component/FP MUST score 0% exact_board_match_rate!
+    pure_gt_path = tmp_path / "pure_gt.json"
+    pure_gt = {
+        "benchmark": "test",
+        "version": "1.0",
+        "ground_truth": {
+            "P1": {
+                "task_id": "P1",
+                "tier": "T3-V",
+                "visual_subtype": "visual_pure",
+                "board_verdict": "FAIL",
+                "findings": [{"rule_id": "visual.silk_pin1_mismatch", "component": "U5"}],
+                "answers": {},
+                "required_tools_g1": ["run_checks"],
+                "required_tools_g2": ["render_view"],
+            }
+        },
+    }
+    pure_gt_path.write_text(json.dumps(pure_gt), encoding="utf-8")
+    wrong_sub = {
+        "P1": {
+            "task_id": "P1",
+            "board_verdict": "FAIL",
+            "findings": [{"rule_id": "visual.silk_pin1_mismatch", "component": "U99"}],
+            "answers": {},
+            "tools_used": ["render_view"],
+        }
+    }
+    res_dir = tmp_path / "pure_results" / "v" / "m" / "G2"
+    res_dir.mkdir(parents=True)
+    (res_dir / "submissions.json").write_text(json.dumps({"submissions": list(wrong_sub.values())}), encoding="utf-8")
+    lb = scan_results_and_build_leaderboard(tmp_path / "pure_results", ground_truth_path=pure_gt_path)
+    p_entry = lb["entries"][0]
+    assert p_entry["by_tier"]["T3-V (Pure)"]["verdict_accuracy"] == 1.0
+    assert p_entry["by_tier"]["T3-V (Pure)"]["exact_board_match_rate"] == 0.0
+    assert "| 0.0% | 100.0% |" in lb["markdown"]

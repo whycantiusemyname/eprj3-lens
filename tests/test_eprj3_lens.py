@@ -611,3 +611,63 @@ def test_real_board_compatibility_fixes(tmp_path: Path):
     _draw_pure_fact_annotations(img_both, vp_test, b_dual, {"refdes", "pin_num"}, placer_both, visible_sides=None)
     # Bottom-only view places fewer label boxes than both-sides view (U_TOP refdes & pin 57 excluded!)
     assert len(placer_bot.boxes) < len(placer_both.boxes)
+
+
+def test_cpl_arrow_zero_degree_and_module_cli_utf8(tmp_path: Path):
+    """Regression tests for:
+    1) cpl_arrow with CPL rotation=0.0° MUST NOT fall back to .epcb2 angle (270.0°), even without --gerber;
+    2) `python -m eprj3_lens` package entry point works;
+    3) CLI forces UTF-8 stdio without crashing on non-ASCII Chinese/degree symbols under GBK env.
+    """
+    import os
+    import subprocess
+    import sys
+    from PIL import Image
+    from eprj3_lens.models import CplEntry
+    from eprj3_lens.renderer.raster import _LabelPlacer, _Viewport, _draw_pure_fact_annotations
+
+    # 1. Component has .epcb2 angle=270.0° while CPL has rotation=0.0° -> arrow MUST point along +X (0°), NOT -Y (270°)
+    b = BoardModel(title="cpl_zero_test", epcb_path="")
+    b.board_outline = [[(0, 0), (20, 0), (20, 20), (0, 20), (0, 0)]]
+    p1 = Pad(pad_id="p1", component_id="c1", designator="Q8", pin_num="1", net="SW", layer_id=2, cx=10.0, cy=10.0, shape="RECT", width=2.0, height=2.0, angle=270.0)
+    b.pads.append(p1)
+    b.components["Q8"] = Component(
+        comp_id="c1", designator="Q8", footprint_uuid="fp1", footprint_name="PDFN8",
+        device_name="MOS", layer_id=2, x=10.0, y=10.0, angle=270.0, pads=[p1], bbox=(8.0, 8.0, 12.0, 12.0),
+    )
+    fab = FabPack(source_path="CPL.csv", cpl=[CplEntry(designator="Q8", mid_x=10.0, mid_y=10.0, layer="B", rotation=0.0)])
+
+    vp = _Viewport((0.0, 0.0, 20.0, 20.0), scale=40.0, flip_x=False)
+    img = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+    placer = _LabelPlacer(vp.width, vp.height)
+    out_img = _draw_pure_fact_annotations(img, vp, b, {"cpl_arrow"}, placer, fab_pack=fab, visible_sides={2})
+    cx, cy = vp.to_px(10.0, 10.0)
+    # Sample midpoint along +X (0° arrow) vs +Y in screen coords (-Y in board coords = 270°)
+    px_0 = out_img.getpixel((int(round(cx + 12)), int(round(cy))))
+    px_270 = out_img.getpixel((int(round(cx)), int(round(cy + 12))))
+    assert px_0[3] > 200 and px_0[2] > 200, f"Expected cyan 0° arrow along +X, got {px_0}"
+    assert px_270[3] == 0, f"Unexpected arrow pixel at 270° (-Y) fallback direction: {px_270}"
+
+    # Also verify CLI `view --cpl ... --annotate cpl_arrow` works without --gerber
+    c3 = EXAMPLES_DIR / "case3_clean_production_ready"
+    out_png = tmp_path / "cli_cpl_only.png"
+    rc = cli_main([
+        "view", str(c3 / "case3_clean_production_ready"),
+        "-o", str(out_png),
+        "--cpl", str(c3 / "fab" / "CPL_case3_clean_production_ready.csv"),
+        "--annotate", "cpl_arrow",
+    ])
+    assert rc == 0 and out_png.is_file() and out_png.stat().st_size > 5000
+
+    # 2 & 3. `python -m eprj3_lens` works and prints UTF-8 safely even when PYTHONIOENCODING=gbk
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "gbk"
+    proc = subprocess.run(
+        [sys.executable, "-m", "eprj3_lens", "summary", str(c3 / "case3_clean_production_ready")],
+        capture_output=True,
+        env=env,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
+    parsed = json.loads(proc.stdout.decode("utf-8"))
+    assert "board_size_mm" in parsed and "counts" in parsed

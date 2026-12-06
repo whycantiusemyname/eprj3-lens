@@ -1153,11 +1153,12 @@ def _draw_pure_fact_annotations(
     font_pin = _load_font(10 if vp.scale < 80 else 11, bold=True)
     font_sm = _load_font(10, bold=True)
 
-    # CPL rotation lookup (falls back to PCB component angle if CPL absent)
+    # CPL rotation lookup (falls back to PCB component angle if CPL absent; strictly check `is not None` for 0.0°)
     cpl_rot_map: Dict[str, float] = {}
     if fab_pack is not None and fab_pack.cpl:
         for entry in fab_pack.cpl:
-            cpl_rot_map[entry.designator] = entry.rotation
+            if entry.rotation is not None:
+                cpl_rot_map[entry.designator.strip().upper()] = float(entry.rotation)
 
     def _comp_visible(c: Any) -> bool:
         if not visible_sides:
@@ -1206,7 +1207,8 @@ def _draw_pure_fact_annotations(
     if "cpl_arrow" in annotate_set:
         arrow_col: RGBA = (0, 240, 255, 245)
         for comp in comps_in_view[:60]:
-            ang = cpl_rot_map.get(comp.designator, comp.angle)
+            cpl_ang = cpl_rot_map.get(comp.designator.strip().upper())
+            ang = cpl_ang if cpl_ang is not None else comp.angle
             rad = math.radians(ang)
             # Arrow length scaled nicely to component size
             cb = comp.bbox

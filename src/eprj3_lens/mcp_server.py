@@ -102,7 +102,7 @@ def create_mcp_server():
         """Render offline composable engineer microscope, Gerber view, dual-source diff, or 2D physics overlay PNG."""
         board = parse_eprj3(project_path)
         fab_src = gerber_path or diff_gerber_path
-        fab = load_fab_pack(fab_src, cpl_path=cpl_path) if fab_src else None
+        fab = load_fab_pack(fab_src, cpl_path=cpl_path) if (fab_src or cpl_path) else None
         compare_board = None
         compare_fab = None
         if compare_path:
@@ -181,7 +181,7 @@ def create_mcp_server():
     ) -> str:
         """Run 100% deterministic read-only checks (profiles: universal, jlc-2l-std, jlc-4l-std, jlc-fpc, or external Python rule plugins)."""
         board = parse_eprj3(project_path)
-        fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if gerber_path else None
+        fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if (gerber_path or bom_path or cpl_path) else None
         param_map = parse_param_overrides(params or [])
         report = execute_rule_checks(
             board=board,
@@ -215,7 +215,7 @@ def create_mcp_server():
     ) -> str:
         """Generate an interactive offline single-file HTML5 CAD microscope + physics + diff workbench."""
         board = parse_eprj3(project_path)
-        fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if gerber_path else None
+        fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if (gerber_path or bom_path or cpl_path) else None
         compare_board = parse_eprj3(compare_path) if compare_path else None
         report = execute_rule_checks(board=board, fab=fab, profile=profile, out_dir=None, run_format_validate=False)
         ir_res = None

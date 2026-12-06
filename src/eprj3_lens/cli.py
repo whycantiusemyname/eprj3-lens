@@ -92,7 +92,7 @@ def _cmd_slice(args: argparse.Namespace) -> int:
 def _cmd_view(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
     fab_src = args.gerber or args.diff_gerber
-    fab = load_fab_pack(fab_src, cpl_path=args.cpl) if fab_src else None
+    fab = load_fab_pack(fab_src, cpl_path=args.cpl) if (fab_src or args.cpl) else None
 
     compare_board: Optional[BoardModel] = None
     compare_fab: Optional[FabPack] = None
@@ -196,7 +196,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
     fab = (
         load_fab_pack(args.gerber, bom_path=args.bom, cpl_path=args.cpl)
-        if args.gerber
+        if (args.gerber or args.bom or args.cpl)
         else None
     )
     select = _split_csv_args(args.select) or None
@@ -223,7 +223,7 @@ def _cmd_workbench(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
     fab = (
         load_fab_pack(args.gerber, bom_path=args.bom, cpl_path=args.cpl)
-        if args.gerber
+        if (args.gerber or args.bom or args.cpl)
         else None
     )
     compare_board = parse_eprj3(args.compare) if args.compare else None
@@ -577,7 +577,19 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _ensure_utf8_stdio() -> None:
+    """Force UTF-8 stdout/stderr encoding to prevent Windows GBK UnicodeEncodeError."""
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    _ensure_utf8_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.mcp == "stdio" or args.cmd == "mcp":

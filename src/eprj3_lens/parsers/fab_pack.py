@@ -194,12 +194,15 @@ def parse_cpl_csv(path: str | Path) -> List[CplEntry]:
 
 
 def load_fab_pack(
-    gerber_path: str | Path,
+    gerber_path: Optional[str | Path] = None,
     bom_path: Optional[str | Path] = None,
     cpl_path: Optional[str | Path] = None,
 ) -> FabPack:
-    """Load Gerber + Excellon + optional BOM/CPL CSVs."""
-    pack = load_gerber_pack(gerber_path)
+    """Load Gerber + Excellon + optional BOM/CPL CSVs (CPL/BOM also work standalone without Gerber)."""
+    if gerber_path:
+        pack = load_gerber_pack(gerber_path)
+    else:
+        pack = FabPack(source_path=str(cpl_path or bom_path or ""))
     if bom_path and Path(bom_path).is_file():
         pack.bom = parse_bom_csv(bom_path)
     if cpl_path and Path(cpl_path).is_file():
