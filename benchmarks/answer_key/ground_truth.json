@@ -1,0 +1,756 @@
+{
+  "benchmark": "eprj3-lens-bench",
+  "version": "1.0",
+  "seed": 20261207,
+  "ground_truth": {
+    "T1-01": {
+      "task_id": "T1-01",
+      "tier": "T1",
+      "board_key": "m01_mcu_via_bite",
+      "compare_board_key": null,
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "geometry.via_pad_clearance",
+          "component": "R2"
+        },
+        {
+          "rule_id": "geometry.via_pad_clearance",
+          "component": "C2"
+        }
+      ],
+      "answers": {
+        "affected_components": [
+          "C2",
+          "R2"
+        ]
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "visual_check": null
+    },
+    "T1-02": {
+      "task_id": "T1-02",
+      "tier": "T1",
+      "board_key": "m02_4l_missing_gbs",
+      "compare_board_key": null,
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "gerber.solder_mask_bottom",
+          "component": "U2"
+        }
+      ],
+      "answers": {
+        "affected_component": "U2"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "visual_check": null
+    },
+    "T1-03": {
+      "task_id": "T1-03",
+      "tier": "T1",
+      "board_key": "m03_mcu_rule_zero_mask",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "file.rule_solder_mask_inheritance",
+          "component": "U1"
+        }
+      ],
+      "answers": {
+        "solder_pad_top_expan_mm": 0.0,
+        "affected_component": "U1"
+      },
+      "numeric_fields": [
+        "solder_pad_top_expan_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "visual_check": null
+    },
+    "T1-04": {
+      "task_id": "T1-04",
+      "tier": "T1",
+      "board_key": "m04_buck_thin_neck_ir",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VBAT"
+        }
+      ],
+      "answers": {
+        "max_ir_drop_mv": 70.529,
+        "effective_resistance_mohm": 28.211,
+        "max_delta_t_c": 136.81,
+        "severity": "BLOCKER"
+      },
+      "numeric_fields": [
+        "max_ir_drop_mv",
+        "effective_resistance_mohm",
+        "max_delta_t_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T1-05": {
+      "task_id": "T1-05",
+      "tier": "T1",
+      "board_key": "m05_buck_copper_sweep",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VBAT"
+        }
+      ],
+      "answers": {
+        "ir_drop_1_3oz_mv": 80.667,
+        "delta_t_1_3oz_c": 166.57,
+        "delta_t_1oz_c": 36.52
+      },
+      "numeric_fields": [
+        "ir_drop_1_3oz_mv",
+        "delta_t_1_3oz_c",
+        "delta_t_1oz_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T1-06": {
+      "task_id": "T1-06",
+      "tier": "T1",
+      "board_key": "m06_4l_gnd_split_usb",
+      "compare_board_key": null,
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.return_path_split",
+          "component": "USB_DP"
+        }
+      ],
+      "answers": {
+        "has_split_crossing": true,
+        "split_count": 1,
+        "detour_ratio": 0.984,
+        "gap_length_mm": 3.767
+      },
+      "numeric_fields": [
+        "detour_ratio",
+        "gap_length_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T2-01": {
+      "task_id": "T2-01",
+      "tier": "T2",
+      "board_key": "m07_fpc_stiffener_violation",
+      "compare_board_key": null,
+      "profile": "jlc-fpc",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "fpc.stiffener_component_clearance",
+          "component": "R1"
+        },
+        {
+          "rule_id": "fpc.stiffener_via_clearance",
+          "component": "GND"
+        }
+      ],
+      "answers": {
+        "universal_error_count": 0,
+        "fpc_error_count": 2,
+        "violating_component": "R1",
+        "violating_via_count": 2
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "slice_region"
+      ],
+      "visual_check": null
+    },
+    "T2-02": {
+      "task_id": "T2-02",
+      "tier": "T2",
+      "board_key": "m08_mcu_ghost_and_l9",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "file.ghost_writeback",
+          "component": "U1"
+        },
+        {
+          "rule_id": "file.wrong_layer_paste",
+          "component": "U2"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U1"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U2"
+        },
+        {
+          "rule_id": "gerber.duplicate_drill",
+          "component": ""
+        }
+      ],
+      "answers": {
+        "ghost_writeback_component": "U1",
+        "wrong_layer_paste_component": "U2",
+        "wrong_layer_id": 9,
+        "has_duplicate_drill": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "slice_region"
+      ],
+      "visual_check": null
+    },
+    "T2-03": {
+      "task_id": "T2-03",
+      "tier": "T2",
+      "board_key": "m09_buck_copper_and_decoupling",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.decoupling_loop",
+          "component": "C1"
+        }
+      ],
+      "answers": {
+        "min_copper_weight": "2oz",
+        "delta_t_at_min_copper_c": 19.34,
+        "failing_cap": "C1",
+        "failing_cap_loop_mm": 52.4
+      },
+      "numeric_fields": [
+        "delta_t_at_min_copper_c",
+        "failing_cap_loop_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T2-04": {
+      "task_id": "T2-04",
+      "tier": "T2",
+      "board_key": "m10_mcu_gnd_islands_and_gto",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "geometry.gnd_islands",
+          "component": "GND"
+        },
+        {
+          "rule_id": "gerber.silk_gto_defects",
+          "component": "U2"
+        }
+      ],
+      "answers": {
+        "gnd_island_count": 3,
+        "has_gto_outline_protrusion": true,
+        "gto_pad_overlap_component": "U2"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "visual_check": null
+    },
+    "T2-05": {
+      "task_id": "T2-05",
+      "tier": "T2",
+      "board_key": "m11_4l_mfg_and_cpl_drift",
+      "compare_board_key": null,
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "mfg.min_track_width",
+          "component": "USB_DM"
+        },
+        {
+          "rule_id": "fab.bom_cpl_consistency",
+          "component": "R2"
+        }
+      ],
+      "answers": {
+        "narrow_track_net": "USB_DM",
+        "narrow_track_width_mm": 0.08,
+        "cpl_drift_component": "R2",
+        "cpl_drift_mm": 0.85
+      },
+      "numeric_fields": [
+        "narrow_track_width_mm",
+        "cpl_drift_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "visual_check": null
+    },
+    "T2-06": {
+      "task_id": "T2-06",
+      "tier": "T2",
+      "board_key": "m12_fpc_multi_defect_triage",
+      "compare_board_key": null,
+      "profile": "jlc-fpc",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "gerber.solder_mask_bottom",
+          "component": "U2"
+        },
+        {
+          "rule_id": "fpc.stiffener_via_clearance",
+          "component": "GND"
+        },
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VDD_DISP"
+        }
+      ],
+      "answers": {
+        "missing_gbs_component": "U2",
+        "has_stiffener_via_error": true,
+        "vdd_disp_max_delta_t_c": 0.0
+      },
+      "numeric_fields": [
+        "vdd_disp_max_delta_t_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T3V-01": {
+      "task_id": "T3V-01",
+      "tier": "T3-V",
+      "board_key": "m13_vis_bot_polarity_180",
+      "compare_board_key": null,
+      "profile": "jlc-fpc",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U2"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "U2",
+        "side": "BOTTOM",
+        "cpl_rotation_error_deg": 180
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "component": "U2",
+        "preset": "bottom_check",
+        "flip": true,
+        "annotate": "pin1,cpl_arrow,gto_strokes"
+      }
+    },
+    "T3V-02": {
+      "task_id": "T3V-02",
+      "tier": "T3-V",
+      "board_key": "m14_vis_top_polarity_90",
+      "compare_board_key": null,
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U1"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "U1",
+        "side": "TOP",
+        "cpl_rotation_error_deg": 90
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "component": "U1",
+        "layers": "GTL:0.85,GTS:0.5,GTO:1.0",
+        "annotate": "pin1,cpl_arrow,gto_strokes"
+      }
+    },
+    "T3V-03": {
+      "task_id": "T3V-03",
+      "tier": "T3-V",
+      "board_key": "m15_vis_bot_polarity_90_4l",
+      "compare_board_key": null,
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U2"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "U2",
+        "side": "BOTTOM",
+        "cpl_rotation_error_deg": 90
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "component": "U2",
+        "preset": "bottom_check",
+        "flip": true,
+        "annotate": "pin1,cpl_arrow"
+      }
+    },
+    "T3V-04": {
+      "task_id": "T3V-04",
+      "tier": "T3-V",
+      "board_key": "m16_vis_0402_silk_ambiguity",
+      "compare_board_key": null,
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "R3"
+        }
+      ],
+      "answers": {
+        "ambiguous_designator": "R3",
+        "adjacent_component": "R4"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "bbox_mm": [
+          28.0,
+          5.0,
+          38.5,
+          13.0
+        ],
+        "layers": "GTL:0.85,GTS:0.5,GTO:1.0",
+        "annotate": "refdes"
+      }
+    },
+    "T3V-05": {
+      "task_id": "T3V-05",
+      "tier": "T3-V",
+      "board_key": "m17_vis_side_by_side_paste_triage",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U2"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U3"
+        }
+      ],
+      "answers": {
+        "u1_state": "CLEAN_QUAD_PASTE",
+        "u2_state": "GHOST_SOLID_PASTE",
+        "u3_state": "MISSING_ZERO_PASTE"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "component": "U2",
+        "compare_gerber": true,
+        "compare_mode": "side_by_side"
+      }
+    },
+    "T3V-06": {
+      "task_id": "T3V-06",
+      "tier": "T3-V",
+      "board_key": "m18_vis_onion_partial_a",
+      "compare_board_key": "m18_vis_onion_partial_b",
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.incomplete_revision_fix",
+          "component": "VOUT_3V3"
+        }
+      ],
+      "answers": {
+        "fixed_rail": "VBAT",
+        "unfixed_rail": "VOUT_3V3"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "compare_board": true,
+        "compare_mode": "onion_diff",
+        "diff_layer": "GTL"
+      }
+    },
+    "T3V-07": {
+      "task_id": "T3V-07",
+      "tier": "T3-V",
+      "board_key": "m19_vis_onion_gnd_a",
+      "compare_board_key": "m19_vis_onion_gnd_b",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.incomplete_revision_fix",
+          "component": "USB_DM"
+        }
+      ],
+      "answers": {
+        "fixed_signal": "USB_DP",
+        "unfixed_signal": "USB_DM"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": {
+        "compare_board": true,
+        "compare_mode": "onion_diff",
+        "diff_layer": "GBL"
+      }
+    },
+    "T3N-01": {
+      "task_id": "T3N-01",
+      "tier": "T3-N",
+      "board_key": "holdout_2l_mcu",
+      "compare_board_key": null,
+      "profile": "jlc-2l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "error_count": 0,
+        "is_production_ready": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "visual_check": null
+    },
+    "T3N-02": {
+      "task_id": "T3N-02",
+      "tier": "T3-N",
+      "board_key": "holdout_4l_usb_hs",
+      "compare_board_key": null,
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "error_count": 0,
+        "is_production_ready": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "visual_check": null
+    },
+    "T3N-03": {
+      "task_id": "T3N-03",
+      "tier": "T3-N",
+      "board_key": "holdout_power_buck",
+      "compare_board_key": null,
+      "profile": "universal",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "vbat_max_delta_t_c": 6.03,
+        "is_production_ready": true
+      },
+      "numeric_fields": [
+        "vbat_max_delta_t_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "analyze_physics"
+      ],
+      "visual_check": null
+    },
+    "T3N-04": {
+      "task_id": "T3N-04",
+      "tier": "T3-N",
+      "board_key": "holdout_compact_fpc",
+      "compare_board_key": null,
+      "profile": "jlc-fpc",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "error_count": 0,
+        "is_production_ready": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "visual_check": null
+    },
+    "T3N-05": {
+      "task_id": "T3N-05",
+      "tier": "T3-N",
+      "board_key": "m18_vis_onion_partial_a",
+      "compare_board_key": "holdout_power_buck",
+      "profile": "universal",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "both_rails_fixed": true,
+        "unfixed_rail": "NONE"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "visual_check": null
+    }
+  }
+}

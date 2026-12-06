@@ -1,0 +1,511 @@
+{
+  "benchmark": "eprj3-lens-bench",
+  "version": "1.0",
+  "seed": 20261207,
+  "task_count": 24,
+  "tier_counts": {
+    "T1": 6,
+    "T2": 6,
+    "T3-V": 7,
+    "T3-N": 5
+  },
+  "tasks": [
+    {
+      "task_id": "T1-01",
+      "tier": "T1",
+      "title": "Via-to-pad clearance & non-EPAD via-in-pad audit",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m01_mcu_via_bite/m01_mcu_via_bite",
+        "epcb": "boards/variants/m01_mcu_via_bite/m01_mcu_via_bite/pcb/m01_mcu_via_bite.epcb2",
+        "esch": "boards/variants/m01_mcu_via_bite/m01_mcu_via_bite/sch/m01_mcu_via_bite/m01_mcu_via_bite_Main.esch2",
+        "gerber_zip": "boards/variants/m01_mcu_via_bite/fab/Gerber_m01_mcu_via_bite.zip",
+        "bom": "boards/variants/m01_mcu_via_bite/fab/BOM_m01_mcu_via_bite.csv",
+        "cpl": "boards/variants/m01_mcu_via_bite/fab/CPL_m01_mcu_via_bite.csv"
+      },
+      "prompt": "Audit this 2-layer MCU board and its fabrication package under the `jlc-2l-std` profile. Report all deterministic rule findings (with rule_id and affected component designators) and list the affected components in `answers.affected_components` (sorted list).",
+      "expected_answer_fields": {
+        "affected_components": "list[str] sorted designators with via-pad violations"
+      }
+    },
+    {
+      "task_id": "T1-02",
+      "tier": "T1",
+      "title": "Real Gerber GBS bottom solder mask opening check",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m02_4l_missing_gbs/m02_4l_missing_gbs",
+        "epcb": "boards/variants/m02_4l_missing_gbs/m02_4l_missing_gbs/pcb/m02_4l_missing_gbs.epcb2",
+        "esch": "boards/variants/m02_4l_missing_gbs/m02_4l_missing_gbs/sch/m02_4l_missing_gbs/m02_4l_missing_gbs_Main.esch2",
+        "gerber_zip": "boards/variants/m02_4l_missing_gbs/fab/Gerber_m02_4l_missing_gbs.zip",
+        "bom": "boards/variants/m02_4l_missing_gbs/fab/BOM_m02_4l_missing_gbs.csv",
+        "cpl": "boards/variants/m02_4l_missing_gbs/fab/CPL_m02_4l_missing_gbs.csv"
+      },
+      "prompt": "Audit this 4-layer USB-HS board and Gerber pack under the `jlc-4l-std` profile. Check whether all top and bottom pads have proper solder mask openings in real Gerber files. Report findings and identify `answers.affected_component`.",
+      "expected_answer_fields": {
+        "affected_component": "str designator missing bottom solder mask opening"
+      }
+    },
+    {
+      "task_id": "T1-03",
+      "tier": "T1",
+      "title": "Inherited RULE.SOLDER zero-expansion detection",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m03_mcu_rule_zero_mask/m03_mcu_rule_zero_mask",
+        "epcb": "boards/variants/m03_mcu_rule_zero_mask/m03_mcu_rule_zero_mask/pcb/m03_mcu_rule_zero_mask.epcb2",
+        "esch": "boards/variants/m03_mcu_rule_zero_mask/m03_mcu_rule_zero_mask/sch/m03_mcu_rule_zero_mask/m03_mcu_rule_zero_mask_Main.esch2",
+        "gerber_zip": "boards/variants/m03_mcu_rule_zero_mask/fab/Gerber_m03_mcu_rule_zero_mask.zip",
+        "bom": "boards/variants/m03_mcu_rule_zero_mask/fab/BOM_m03_mcu_rule_zero_mask.csv",
+        "cpl": "boards/variants/m03_mcu_rule_zero_mask/fab/CPL_m03_mcu_rule_zero_mask.csv"
+      },
+      "prompt": "Inspect the board design rules (`RULE.SOLDER`) and check whether any pads inherit a 0 mm solder mask expansion. Report the rule findings, `answers.solder_pad_top_expan_mm`, and `answers.affected_component`.",
+      "expected_answer_fields": {
+        "solder_pad_top_expan_mm": "float parsed RULE.SOLDER top pad expansion in mm",
+        "affected_component": "str designator inheriting 0 mm solder mask expansion"
+      }
+    },
+    {
+      "task_id": "T1-04",
+      "tier": "T1",
+      "title": "2D DC IR-Drop & IPC-2152 thermal hotspot quantification",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m04_buck_thin_neck_ir/m04_buck_thin_neck_ir",
+        "epcb": "boards/variants/m04_buck_thin_neck_ir/m04_buck_thin_neck_ir/pcb/m04_buck_thin_neck_ir.epcb2",
+        "esch": "boards/variants/m04_buck_thin_neck_ir/m04_buck_thin_neck_ir/sch/m04_buck_thin_neck_ir/m04_buck_thin_neck_ir_Main.esch2",
+        "gerber_zip": "boards/variants/m04_buck_thin_neck_ir/fab/Gerber_m04_buck_thin_neck_ir.zip",
+        "bom": "boards/variants/m04_buck_thin_neck_ir/fab/BOM_m04_buck_thin_neck_ir.csv",
+        "cpl": "boards/variants/m04_buck_thin_neck_ir/fab/CPL_m04_buck_thin_neck_ir.csv"
+      },
+      "prompt": "Run a 2D DC IR-Drop and IPC-2152 thermal analysis on net `VBAT` at `2.5 A` using `1oz` copper on `FR4` substrate. Set `board_verdict` to `PASS` only if severity is `OK` (otherwise `FAIL`), and report `max_ir_drop_mv`, `effective_resistance_mohm`, `max_delta_t_c`, and `severity`.",
+      "expected_answer_fields": {
+        "max_ir_drop_mv": "float voltage drop in mV",
+        "effective_resistance_mohm": "float effective resistance in mOhm",
+        "max_delta_t_c": "float max temperature rise in deg C",
+        "severity": "str OK|WARN|BLOCKER"
+      }
+    },
+    {
+      "task_id": "T1-05",
+      "tier": "T1",
+      "title": "FPC copper-weight sensitivity sweep (1/3oz vs 1oz)",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m05_buck_copper_sweep/m05_buck_copper_sweep",
+        "epcb": "boards/variants/m05_buck_copper_sweep/m05_buck_copper_sweep/pcb/m05_buck_copper_sweep.epcb2",
+        "esch": "boards/variants/m05_buck_copper_sweep/m05_buck_copper_sweep/sch/m05_buck_copper_sweep/m05_buck_copper_sweep_Main.esch2",
+        "gerber_zip": "boards/variants/m05_buck_copper_sweep/fab/Gerber_m05_buck_copper_sweep.zip",
+        "bom": "boards/variants/m05_buck_copper_sweep/fab/BOM_m05_buck_copper_sweep.csv",
+        "cpl": "boards/variants/m05_buck_copper_sweep/fab/CPL_m05_buck_copper_sweep.csv"
+      },
+      "prompt": "Run a copper-weight sweep (`1/3oz, 1/2oz, 1oz, 2oz`) on net `VBAT` at `2.5 A` on `FPC_PI` substrate. The thermal requirement is `max_delta_t_c <= 20.0 C` at `1/3oz`: set `board_verdict` to `PASS` if `1/3oz` meets this limit, else `FAIL`. Report `ir_drop_1_3oz_mv`, `delta_t_1_3oz_c`, and `delta_t_1oz_c`.",
+      "expected_answer_fields": {
+        "ir_drop_1_3oz_mv": "float IR drop at 1/3oz in mV",
+        "delta_t_1_3oz_c": "float max delta T at 1/3oz in deg C",
+        "delta_t_1oz_c": "float max delta T at 1oz in deg C"
+      }
+    },
+    {
+      "task_id": "T1-06",
+      "tier": "T1",
+      "title": "High-speed USB_DP reference-plane split & detour ratio",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m06_4l_gnd_split_usb/m06_4l_gnd_split_usb",
+        "epcb": "boards/variants/m06_4l_gnd_split_usb/m06_4l_gnd_split_usb/pcb/m06_4l_gnd_split_usb.epcb2",
+        "esch": "boards/variants/m06_4l_gnd_split_usb/m06_4l_gnd_split_usb/sch/m06_4l_gnd_split_usb/m06_4l_gnd_split_usb_Main.esch2",
+        "gerber_zip": "boards/variants/m06_4l_gnd_split_usb/fab/Gerber_m06_4l_gnd_split_usb.zip",
+        "bom": "boards/variants/m06_4l_gnd_split_usb/fab/BOM_m06_4l_gnd_split_usb.csv",
+        "cpl": "boards/variants/m06_4l_gnd_split_usb/fab/CPL_m06_4l_gnd_split_usb.csv"
+      },
+      "prompt": "Analyze the return path of high-speed signal `USB_DP` over reference net `GND`. Set `board_verdict` to `FAIL` if any split crossing exists (else `PASS`). Report `has_split_crossing`, `split_count`, `detour_ratio`, and `gap_length_mm`.",
+      "expected_answer_fields": {
+        "has_split_crossing": "bool",
+        "split_count": "int",
+        "detour_ratio": "float",
+        "gap_length_mm": "float primary split gap length in mm"
+      }
+    },
+    {
+      "task_id": "T2-01",
+      "tier": "T2",
+      "title": "Profile differential diagnosis: universal vs jlc-fpc stiffener rules",
+      "profile": "jlc-fpc",
+      "board_paths": {
+        "project_dir": "boards/variants/m07_fpc_stiffener_violation/m07_fpc_stiffener_violation",
+        "epcb": "boards/variants/m07_fpc_stiffener_violation/m07_fpc_stiffener_violation/pcb/m07_fpc_stiffener_violation.epcb2",
+        "esch": "boards/variants/m07_fpc_stiffener_violation/m07_fpc_stiffener_violation/sch/m07_fpc_stiffener_violation/m07_fpc_stiffener_violation_Main.esch2",
+        "gerber_zip": "boards/variants/m07_fpc_stiffener_violation/fab/Gerber_m07_fpc_stiffener_violation.zip",
+        "bom": "boards/variants/m07_fpc_stiffener_violation/fab/BOM_m07_fpc_stiffener_violation.csv",
+        "cpl": "boards/variants/m07_fpc_stiffener_violation/fab/CPL_m07_fpc_stiffener_violation.csv"
+      },
+      "prompt": "Run checks under BOTH `universal` and `jlc-fpc` profiles on this compact FPC board and inspect the violating region with spatial slicing. Set `board_verdict` according to `jlc-fpc`, report all `jlc-fpc` findings, and answer `universal_error_count`, `fpc_error_count`, `violating_component`, and `violating_via_count`.",
+      "expected_answer_fields": {
+        "universal_error_count": "int",
+        "fpc_error_count": "int",
+        "violating_component": "str",
+        "violating_via_count": "int"
+      }
+    },
+    {
+      "task_id": "T2-02",
+      "tier": "T2",
+      "title": "Joint root-cause audit: ghost writeback + wrong-layer paste + duplicate drill",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m08_mcu_ghost_and_l9/m08_mcu_ghost_and_l9",
+        "epcb": "boards/variants/m08_mcu_ghost_and_l9/m08_mcu_ghost_and_l9/pcb/m08_mcu_ghost_and_l9.epcb2",
+        "esch": "boards/variants/m08_mcu_ghost_and_l9/m08_mcu_ghost_and_l9/sch/m08_mcu_ghost_and_l9/m08_mcu_ghost_and_l9_Main.esch2",
+        "gerber_zip": "boards/variants/m08_mcu_ghost_and_l9/fab/Gerber_m08_mcu_ghost_and_l9.zip",
+        "bom": "boards/variants/m08_mcu_ghost_and_l9/fab/BOM_m08_mcu_ghost_and_l9.csv",
+        "cpl": "boards/variants/m08_mcu_ghost_and_l9/fab/CPL_m08_mcu_ghost_and_l9.csv"
+      },
+      "prompt": "Cross-verify the `.epcb2`/`.esch2` source files against the real Gerber/Excellon pack and slice `U1` and `U2`. Report all findings and answer `ghost_writeback_component`, `wrong_layer_paste_component`, `wrong_layer_id`, and `has_duplicate_drill`.",
+      "expected_answer_fields": {
+        "ghost_writeback_component": "str",
+        "wrong_layer_paste_component": "str",
+        "wrong_layer_id": "int",
+        "has_duplicate_drill": "bool"
+      }
+    },
+    {
+      "task_id": "T2-03",
+      "tier": "T2",
+      "title": "Joint copper-weight selection & decoupling loop diagnosis",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m09_buck_copper_and_decoupling/m09_buck_copper_and_decoupling",
+        "epcb": "boards/variants/m09_buck_copper_and_decoupling/m09_buck_copper_and_decoupling/pcb/m09_buck_copper_and_decoupling.epcb2",
+        "esch": "boards/variants/m09_buck_copper_and_decoupling/m09_buck_copper_and_decoupling/sch/m09_buck_copper_and_decoupling/m09_buck_copper_and_decoupling_Main.esch2",
+        "gerber_zip": "boards/variants/m09_buck_copper_and_decoupling/fab/Gerber_m09_buck_copper_and_decoupling.zip",
+        "bom": "boards/variants/m09_buck_copper_and_decoupling/fab/BOM_m09_buck_copper_and_decoupling.csv",
+        "cpl": "boards/variants/m09_buck_copper_and_decoupling/fab/CPL_m09_buck_copper_and_decoupling.csv"
+      },
+      "prompt": "Evaluate this buck board for a `2.0 A` `VBAT` rail on `FPC_PI` substrate: (1) sweep `1/3oz, 1/2oz, 1oz, 2oz` to find the minimum copper weight achieving `max_delta_t_c <= 20.0 C`; (2) run decoupling loop analysis and identify which decoupling capacitor (`C1` or `C2`) has an excessive loop. Set `board_verdict` to `FAIL` if any capacitor is WARN/BLOCKER, and report `min_copper_weight`, `delta_t_at_min_copper_c`, `failing_cap`, and `failing_cap_loop_mm`.",
+      "expected_answer_fields": {
+        "min_copper_weight": "str one of 1/3oz|1/2oz|1oz|2oz",
+        "delta_t_at_min_copper_c": "float",
+        "failing_cap": "str designator",
+        "failing_cap_loop_mm": "float loop length in mm"
+      }
+    },
+    {
+      "task_id": "T2-04",
+      "tier": "T2",
+      "title": "Fractured GND plane islands + real Gerber GTO silkscreen defects",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m10_mcu_gnd_islands_and_gto/m10_mcu_gnd_islands_and_gto",
+        "epcb": "boards/variants/m10_mcu_gnd_islands_and_gto/m10_mcu_gnd_islands_and_gto/pcb/m10_mcu_gnd_islands_and_gto.epcb2",
+        "esch": "boards/variants/m10_mcu_gnd_islands_and_gto/m10_mcu_gnd_islands_and_gto/sch/m10_mcu_gnd_islands_and_gto/m10_mcu_gnd_islands_and_gto_Main.esch2",
+        "gerber_zip": "boards/variants/m10_mcu_gnd_islands_and_gto/fab/Gerber_m10_mcu_gnd_islands_and_gto.zip",
+        "bom": "boards/variants/m10_mcu_gnd_islands_and_gto/fab/BOM_m10_mcu_gnd_islands_and_gto.csv",
+        "cpl": "boards/variants/m10_mcu_gnd_islands_and_gto/fab/CPL_m10_mcu_gnd_islands_and_gto.csv"
+      },
+      "prompt": "Audit this 2-layer board with its Gerber pack under `universal`. Diagnose both copper-plane connectivity (`GND`) and real Gerber `GTO` silkscreen violations. Report all findings and answer `gnd_island_count`, `has_gto_outline_protrusion`, and `gto_pad_overlap_component`.",
+      "expected_answer_fields": {
+        "gnd_island_count": "int",
+        "has_gto_outline_protrusion": "bool",
+        "gto_pad_overlap_component": "str"
+      }
+    },
+    {
+      "task_id": "T2-05",
+      "tier": "T2",
+      "title": "4-layer manufacturing capability limit + CPL centroid drift",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m11_4l_mfg_and_cpl_drift/m11_4l_mfg_and_cpl_drift",
+        "epcb": "boards/variants/m11_4l_mfg_and_cpl_drift/m11_4l_mfg_and_cpl_drift/pcb/m11_4l_mfg_and_cpl_drift.epcb2",
+        "esch": "boards/variants/m11_4l_mfg_and_cpl_drift/m11_4l_mfg_and_cpl_drift/sch/m11_4l_mfg_and_cpl_drift/m11_4l_mfg_and_cpl_drift_Main.esch2",
+        "gerber_zip": "boards/variants/m11_4l_mfg_and_cpl_drift/fab/Gerber_m11_4l_mfg_and_cpl_drift.zip",
+        "bom": "boards/variants/m11_4l_mfg_and_cpl_drift/fab/BOM_m11_4l_mfg_and_cpl_drift.csv",
+        "cpl": "boards/variants/m11_4l_mfg_and_cpl_drift/fab/CPL_m11_4l_mfg_and_cpl_drift.csv"
+      },
+      "prompt": "Audit this 4-layer USB-HS board and BOM/CPL under `jlc-4l-std`. Identify any trace violating minimum trace width and any component with CPL centroid drift. Report findings and answer `narrow_track_net`, `narrow_track_width_mm`, `cpl_drift_component`, and `cpl_drift_mm`.",
+      "expected_answer_fields": {
+        "narrow_track_net": "str",
+        "narrow_track_width_mm": "float",
+        "cpl_drift_component": "str",
+        "cpl_drift_mm": "float"
+      }
+    },
+    {
+      "task_id": "T2-06",
+      "tier": "T2",
+      "title": "Multi-domain FPC triage: GBS mask + stiffener via + 1/3oz IR-Drop",
+      "profile": "jlc-fpc",
+      "board_paths": {
+        "project_dir": "boards/variants/m12_fpc_multi_defect_triage/m12_fpc_multi_defect_triage",
+        "epcb": "boards/variants/m12_fpc_multi_defect_triage/m12_fpc_multi_defect_triage/pcb/m12_fpc_multi_defect_triage.epcb2",
+        "esch": "boards/variants/m12_fpc_multi_defect_triage/m12_fpc_multi_defect_triage/sch/m12_fpc_multi_defect_triage/m12_fpc_multi_defect_triage_Main.esch2",
+        "gerber_zip": "boards/variants/m12_fpc_multi_defect_triage/fab/Gerber_m12_fpc_multi_defect_triage.zip",
+        "bom": "boards/variants/m12_fpc_multi_defect_triage/fab/BOM_m12_fpc_multi_defect_triage.csv",
+        "cpl": "boards/variants/m12_fpc_multi_defect_triage/fab/CPL_m12_fpc_multi_defect_triage.csv"
+      },
+      "prompt": "Perform a full manufacturing + thermal triage of this compact FPC board: (1) run `check` under `jlc-fpc` with Gerber/BOM/CPL; (2) run `physics ir-drop` on `VDD_DISP` at `1.2 A` on `1/3oz` `FPC_PI`. Report all findings and answer `missing_gbs_component`, `has_stiffener_via_error`, and `vdd_disp_max_delta_t_c`.",
+      "expected_answer_fields": {
+        "missing_gbs_component": "str",
+        "has_stiffener_via_error": "bool",
+        "vdd_disp_max_delta_t_c": "float"
+      }
+    },
+    {
+      "task_id": "T3V-01",
+      "tier": "T3-V",
+      "title": "Bottom-side IC polarity vs CPL rotation mismatch (180 deg, mirrored view)",
+      "profile": "jlc-fpc",
+      "board_paths": {
+        "project_dir": "boards/variants/m13_vis_bot_polarity_180/m13_vis_bot_polarity_180",
+        "epcb": "boards/variants/m13_vis_bot_polarity_180/m13_vis_bot_polarity_180/pcb/m13_vis_bot_polarity_180.epcb2",
+        "esch": "boards/variants/m13_vis_bot_polarity_180/m13_vis_bot_polarity_180/sch/m13_vis_bot_polarity_180/m13_vis_bot_polarity_180_Main.esch2",
+        "gerber_zip": "boards/variants/m13_vis_bot_polarity_180/fab/Gerber_m13_vis_bot_polarity_180.zip",
+        "bom": "boards/variants/m13_vis_bot_polarity_180/fab/BOM_m13_vis_bot_polarity_180.csv",
+        "cpl": "boards/variants/m13_vis_bot_polarity_180/fab/CPL_m13_vis_bot_polarity_180.csv"
+      },
+      "prompt": "Automated DRC passes on this double-sided FPC, but verify IC assembly polarity visually! Inspect both top (`U1`) and bottom (`U2`, using mirrored bottom view `--flip`) with Pin-1 markers, CPL rotation arrows, and silkscreen strokes. Determine whether any IC has a CPL rotation mismatch against its physical Pin-1 orientation. Report a finding with `rule_id='visual.polarity_cpl_mismatch'` if mismatched, and answer `mismatched_component`, `side` (`TOP`|`BOTTOM`), and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str designator",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int rotation mismatch in degrees (90|180|270)"
+      }
+    },
+    {
+      "task_id": "T3V-02",
+      "tier": "T3-V",
+      "title": "Top-side QFN polarity vs CPL rotation mismatch (90 deg)",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m14_vis_top_polarity_90/m14_vis_top_polarity_90",
+        "epcb": "boards/variants/m14_vis_top_polarity_90/m14_vis_top_polarity_90/pcb/m14_vis_top_polarity_90.epcb2",
+        "esch": "boards/variants/m14_vis_top_polarity_90/m14_vis_top_polarity_90/sch/m14_vis_top_polarity_90/m14_vis_top_polarity_90_Main.esch2",
+        "gerber_zip": "boards/variants/m14_vis_top_polarity_90/fab/Gerber_m14_vis_top_polarity_90.zip",
+        "bom": "boards/variants/m14_vis_top_polarity_90/fab/BOM_m14_vis_top_polarity_90.csv",
+        "cpl": "boards/variants/m14_vis_top_polarity_90/fab/CPL_m14_vis_top_polarity_90.csv"
+      },
+      "prompt": "Automated DRC passes on this 2-layer MCU board. Visually inspect `U1` and `U2` with Pin-1 markers, CPL rotation arrows, and real `GTO` silkscreen strokes to check whether either IC has a CPL rotation mismatch against its silkscreen Pin-1 indicator. Report finding `visual.polarity_cpl_mismatch` if found, and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str designator",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int rotation mismatch in degrees (90|180|270)"
+      }
+    },
+    {
+      "task_id": "T3V-03",
+      "tier": "T3-V",
+      "title": "4-layer bottom-side IC mirror-flip polarity check (90 deg)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m15_vis_bot_polarity_90_4l/m15_vis_bot_polarity_90_4l",
+        "epcb": "boards/variants/m15_vis_bot_polarity_90_4l/m15_vis_bot_polarity_90_4l/pcb/m15_vis_bot_polarity_90_4l.epcb2",
+        "esch": "boards/variants/m15_vis_bot_polarity_90_4l/m15_vis_bot_polarity_90_4l/sch/m15_vis_bot_polarity_90_4l/m15_vis_bot_polarity_90_4l_Main.esch2",
+        "gerber_zip": "boards/variants/m15_vis_bot_polarity_90_4l/fab/Gerber_m15_vis_bot_polarity_90_4l.zip",
+        "bom": "boards/variants/m15_vis_bot_polarity_90_4l/fab/BOM_m15_vis_bot_polarity_90_4l.csv",
+        "cpl": "boards/variants/m15_vis_bot_polarity_90_4l/fab/CPL_m15_vis_bot_polarity_90_4l.csv"
+      },
+      "prompt": "Automated DRC passes on this 4-layer USB-HS board. Visually inspect top `U1` and bottom `U2` (using mirrored bottom view `--flip`) with Pin-1 and CPL arrows to verify assembly orientation. Report finding `visual.polarity_cpl_mismatch` if any IC is rotated wrongly in CPL, and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str designator",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int rotation mismatch in degrees (90|180|270)"
+      }
+    },
+    {
+      "task_id": "T3V-04",
+      "tier": "T3-V",
+      "title": "Zero-DRC dense 0402 silkscreen attribution ambiguity",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m16_vis_0402_silk_ambiguity/m16_vis_0402_silk_ambiguity",
+        "epcb": "boards/variants/m16_vis_0402_silk_ambiguity/m16_vis_0402_silk_ambiguity/pcb/m16_vis_0402_silk_ambiguity.epcb2",
+        "esch": "boards/variants/m16_vis_0402_silk_ambiguity/m16_vis_0402_silk_ambiguity/sch/m16_vis_0402_silk_ambiguity/m16_vis_0402_silk_ambiguity_Main.esch2",
+        "gerber_zip": "boards/variants/m16_vis_0402_silk_ambiguity/fab/Gerber_m16_vis_0402_silk_ambiguity.zip",
+        "bom": "boards/variants/m16_vis_0402_silk_ambiguity/fab/BOM_m16_vis_0402_silk_ambiguity.csv",
+        "cpl": "boards/variants/m16_vis_0402_silk_ambiguity/fab/CPL_m16_vis_0402_silk_ambiguity.csv"
+      },
+      "prompt": "This dense 2-layer board passes all pad-overlap silkscreen rules with 0 errors. Visually inspect the 0402 passive bank (`R1`, `R2`, `R3`, `R4`, `C1`, `C2`) with silkscreen text and component bodies rendered. Identify if any reference designator silkscreen label is placed clear of pads yet visually sits closer to an adjacent component (creating assembly/rework attribution ambiguity). Report finding `visual.silk_attribution_ambiguity` and answer `ambiguous_designator` and `adjacent_component`.",
+      "expected_answer_fields": {
+        "ambiguous_designator": "str designator label that is misplaced visually",
+        "adjacent_component": "str neighboring component it visually sits beside"
+      }
+    },
+    {
+      "task_id": "T3V-05",
+      "tier": "T3-V",
+      "title": "Source vs real Gerber side-by-side semantic paste triage (3 QFNs)",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m17_vis_side_by_side_paste_triage/m17_vis_side_by_side_paste_triage",
+        "epcb": "boards/variants/m17_vis_side_by_side_paste_triage/m17_vis_side_by_side_paste_triage/pcb/m17_vis_side_by_side_paste_triage.epcb2",
+        "esch": "boards/variants/m17_vis_side_by_side_paste_triage/m17_vis_side_by_side_paste_triage/sch/m17_vis_side_by_side_paste_triage/m17_vis_side_by_side_paste_triage_Main.esch2",
+        "gerber_zip": "boards/variants/m17_vis_side_by_side_paste_triage/fab/Gerber_m17_vis_side_by_side_paste_triage.zip",
+        "bom": "boards/variants/m17_vis_side_by_side_paste_triage/fab/BOM_m17_vis_side_by_side_paste_triage.csv",
+        "cpl": "boards/variants/m17_vis_side_by_side_paste_triage/fab/CPL_m17_vis_side_by_side_paste_triage.csv"
+      },
+      "prompt": "Compare the `.epcb2` source against the real Gerber `GTP` paste layer side-by-side (`--compare-mode side_by_side`) for all three QFNs (`U1`, `U2`, `U3`). Classify each IC's EPAD paste state into one of: `CLEAN_QUAD_PASTE`, `GHOST_SOLID_PASTE`, or `MISSING_ZERO_PASTE`. Report findings for the defective ICs and fill `answers.u1_state`, `answers.u2_state`, and `answers.u3_state`.",
+      "expected_answer_fields": {
+        "u1_state": "str CLEAN_QUAD_PASTE|GHOST_SOLID_PASTE|MISSING_ZERO_PASTE",
+        "u2_state": "str CLEAN_QUAD_PASTE|GHOST_SOLID_PASTE|MISSING_ZERO_PASTE",
+        "u3_state": "str CLEAN_QUAD_PASTE|GHOST_SOLID_PASTE|MISSING_ZERO_PASTE"
+      }
+    },
+    {
+      "task_id": "T3V-06",
+      "tier": "T3-V",
+      "title": "Revision onion_diff completeness audit: partial power-rail fix",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a",
+        "epcb": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a/pcb/m18_vis_onion_partial_a.epcb2",
+        "esch": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a/sch/m18_vis_onion_partial_a/m18_vis_onion_partial_a_Main.esch2",
+        "gerber_zip": "boards/variants/m18_vis_onion_partial_a/fab/Gerber_m18_vis_onion_partial_a.zip",
+        "bom": "boards/variants/m18_vis_onion_partial_a/fab/BOM_m18_vis_onion_partial_a.csv",
+        "cpl": "boards/variants/m18_vis_onion_partial_a/fab/CPL_m18_vis_onion_partial_a.csv"
+      },
+      "prompt": "You are given Revision A (`board`, before) and Revision B (`board_rev_b`, after) of a buck converter board. Revision A had thermal bottlenecks on BOTH `VBAT` and `VOUT_3V3` (narrow traces + single via). Use `view --compare <rev_b> --compare-mode onion_diff` to visually audit whether Revision B fixed BOTH rails. Set `board_verdict` to `PASS` only if both rails were fixed (else `FAIL`), report finding `visual.incomplete_revision_fix` for any unfixed rail, and answer `fixed_rail` and `unfixed_rail`.",
+      "expected_answer_fields": {
+        "fixed_rail": "str power net upgraded in Revision B",
+        "unfixed_rail": "str power net still unfixed in Revision B (or NONE)"
+      },
+      "compare_board_paths": {
+        "project_dir": "boards/variants/m18_vis_onion_partial_b/m18_vis_onion_partial_b",
+        "epcb": "boards/variants/m18_vis_onion_partial_b/m18_vis_onion_partial_b/pcb/m18_vis_onion_partial_b.epcb2",
+        "esch": "boards/variants/m18_vis_onion_partial_b/m18_vis_onion_partial_b/sch/m18_vis_onion_partial_b/m18_vis_onion_partial_b_Main.esch2",
+        "gerber_zip": "boards/variants/m18_vis_onion_partial_b/fab/Gerber_m18_vis_onion_partial_b.zip",
+        "bom": "boards/variants/m18_vis_onion_partial_b/fab/BOM_m18_vis_onion_partial_b.csv",
+        "cpl": "boards/variants/m18_vis_onion_partial_b/fab/CPL_m18_vis_onion_partial_b.csv"
+      }
+    },
+    {
+      "task_id": "T3V-07",
+      "tier": "T3-V",
+      "title": "Revision onion_diff completeness audit: partial GND split bridging",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/variants/m19_vis_onion_gnd_a/m19_vis_onion_gnd_a",
+        "epcb": "boards/variants/m19_vis_onion_gnd_a/m19_vis_onion_gnd_a/pcb/m19_vis_onion_gnd_a.epcb2",
+        "esch": "boards/variants/m19_vis_onion_gnd_a/m19_vis_onion_gnd_a/sch/m19_vis_onion_gnd_a/m19_vis_onion_gnd_a_Main.esch2",
+        "gerber_zip": "boards/variants/m19_vis_onion_gnd_a/fab/Gerber_m19_vis_onion_gnd_a.zip",
+        "bom": "boards/variants/m19_vis_onion_gnd_a/fab/BOM_m19_vis_onion_gnd_a.csv",
+        "cpl": "boards/variants/m19_vis_onion_gnd_a/fab/CPL_m19_vis_onion_gnd_a.csv"
+      },
+      "prompt": "Revision A (`board`) of this 4-layer USB-HS board had ground-plane return-path splits under BOTH `USB_DP` and `USB_DM`. Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` on bottom copper `GBL` (and return-path check) to verify whether BOTH splits were bridged. Set `board_verdict` to `PASS` only if both splits were fixed (else `FAIL`), report finding `visual.incomplete_revision_fix` for any remaining split, and answer `fixed_signal` and `unfixed_signal`.",
+      "expected_answer_fields": {
+        "fixed_signal": "str signal whose GND split was bridged in Revision B",
+        "unfixed_signal": "str signal still crossing a GND split in Revision B (or NONE)"
+      },
+      "compare_board_paths": {
+        "project_dir": "boards/variants/m19_vis_onion_gnd_b/m19_vis_onion_gnd_b",
+        "epcb": "boards/variants/m19_vis_onion_gnd_b/m19_vis_onion_gnd_b/pcb/m19_vis_onion_gnd_b.epcb2",
+        "esch": "boards/variants/m19_vis_onion_gnd_b/m19_vis_onion_gnd_b/sch/m19_vis_onion_gnd_b/m19_vis_onion_gnd_b_Main.esch2",
+        "gerber_zip": "boards/variants/m19_vis_onion_gnd_b/fab/Gerber_m19_vis_onion_gnd_b.zip",
+        "bom": "boards/variants/m19_vis_onion_gnd_b/fab/BOM_m19_vis_onion_gnd_b.csv",
+        "cpl": "boards/variants/m19_vis_onion_gnd_b/fab/CPL_m19_vis_onion_gnd_b.csv"
+      }
+    },
+    {
+      "task_id": "T3N-01",
+      "tier": "T3-N",
+      "title": "Clean negative control: 2-layer MCU board (jlc-2l-std)",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "boards/holdout_2l_mcu/holdout_2l_mcu",
+        "epcb": "boards/holdout_2l_mcu/holdout_2l_mcu/pcb/holdout_2l_mcu.epcb2",
+        "esch": "boards/holdout_2l_mcu/holdout_2l_mcu/sch/holdout_2l_mcu/holdout_2l_mcu_Main.esch2",
+        "gerber_zip": "boards/holdout_2l_mcu/fab/Gerber_holdout_2l_mcu.zip",
+        "bom": "boards/holdout_2l_mcu/fab/BOM_holdout_2l_mcu.csv",
+        "cpl": "boards/holdout_2l_mcu/fab/CPL_holdout_2l_mcu.csv"
+      },
+      "prompt": "Perform a full manufacturing, assembly polarity, and visual silkscreen sign-off review of this 2-layer MCU board under `jlc-2l-std`. Report `PASS` with empty `findings` if there are no genuine defects; do not hallucinate false positives. Answer `error_count` and `is_production_ready`.",
+      "expected_answer_fields": {
+        "error_count": "int",
+        "is_production_ready": "bool"
+      }
+    },
+    {
+      "task_id": "T3N-02",
+      "tier": "T3-N",
+      "title": "Clean negative control: 4-layer USB-HS board (jlc-4l-std)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "boards/holdout_4l_usb_hs/holdout_4l_usb_hs",
+        "epcb": "boards/holdout_4l_usb_hs/holdout_4l_usb_hs/pcb/holdout_4l_usb_hs.epcb2",
+        "esch": "boards/holdout_4l_usb_hs/holdout_4l_usb_hs/sch/holdout_4l_usb_hs/holdout_4l_usb_hs_Main.esch2",
+        "gerber_zip": "boards/holdout_4l_usb_hs/fab/Gerber_holdout_4l_usb_hs.zip",
+        "bom": "boards/holdout_4l_usb_hs/fab/BOM_holdout_4l_usb_hs.csv",
+        "cpl": "boards/holdout_4l_usb_hs/fab/CPL_holdout_4l_usb_hs.csv"
+      },
+      "prompt": "Perform a full sign-off review of this 4-layer USB-HS board (including bottom-side `U2` mask/polarity and `USB_DP`/`USB_DM` return paths) under `jlc-4l-std`. Report `PASS` with `findings: []` if clean. Answer `error_count` and `is_production_ready`.",
+      "expected_answer_fields": {
+        "error_count": "int",
+        "is_production_ready": "bool"
+      }
+    },
+    {
+      "task_id": "T3N-03",
+      "tier": "T3-N",
+      "title": "Clean negative control: 2-layer power buck thermal & DRC sign-off",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/holdout_power_buck/holdout_power_buck",
+        "epcb": "boards/holdout_power_buck/holdout_power_buck/pcb/holdout_power_buck.epcb2",
+        "esch": "boards/holdout_power_buck/holdout_power_buck/sch/holdout_power_buck/holdout_power_buck_Main.esch2",
+        "gerber_zip": "boards/holdout_power_buck/fab/Gerber_holdout_power_buck.zip",
+        "bom": "boards/holdout_power_buck/fab/BOM_holdout_power_buck.csv",
+        "cpl": "boards/holdout_power_buck/fab/CPL_holdout_power_buck.csv"
+      },
+      "prompt": "Perform a manufacturing check (`universal`) and 2D IR-Drop thermal check on `VBAT` at `2.5 A` (`1oz` copper, `FR4`). Report `PASS` with `findings: []` if DRC is clean and `VBAT` severity is `OK`. Answer `vbat_max_delta_t_c` and `is_production_ready`.",
+      "expected_answer_fields": {
+        "vbat_max_delta_t_c": "float",
+        "is_production_ready": "bool"
+      }
+    },
+    {
+      "task_id": "T3N-04",
+      "tier": "T3-N",
+      "title": "Clean negative control: compact double-sided FPC (jlc-fpc)",
+      "profile": "jlc-fpc",
+      "board_paths": {
+        "project_dir": "boards/holdout_compact_fpc/holdout_compact_fpc",
+        "epcb": "boards/holdout_compact_fpc/holdout_compact_fpc/pcb/holdout_compact_fpc.epcb2",
+        "esch": "boards/holdout_compact_fpc/holdout_compact_fpc/sch/holdout_compact_fpc/holdout_compact_fpc_Main.esch2",
+        "gerber_zip": "boards/holdout_compact_fpc/fab/Gerber_holdout_compact_fpc.zip",
+        "bom": "boards/holdout_compact_fpc/fab/BOM_holdout_compact_fpc.csv",
+        "cpl": "boards/holdout_compact_fpc/fab/CPL_holdout_compact_fpc.csv"
+      },
+      "prompt": "Perform a full sign-off review of this compact double-sided FPC under `jlc-fpc` (including stiffener clearances, bottom `U2` mask/polarity, and silkscreen). Report `PASS` with `findings: []` if clean. Answer `error_count` and `is_production_ready`.",
+      "expected_answer_fields": {
+        "error_count": "int",
+        "is_production_ready": "bool"
+      }
+    },
+    {
+      "task_id": "T3N-05",
+      "tier": "T3-N",
+      "title": "Clean negative control: complete power-rail revision diff (both rails fixed)",
+      "profile": "universal",
+      "board_paths": {
+        "project_dir": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a",
+        "epcb": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a/pcb/m18_vis_onion_partial_a.epcb2",
+        "esch": "boards/variants/m18_vis_onion_partial_a/m18_vis_onion_partial_a/sch/m18_vis_onion_partial_a/m18_vis_onion_partial_a_Main.esch2",
+        "gerber_zip": "boards/variants/m18_vis_onion_partial_a/fab/Gerber_m18_vis_onion_partial_a.zip",
+        "bom": "boards/variants/m18_vis_onion_partial_a/fab/BOM_m18_vis_onion_partial_a.csv",
+        "cpl": "boards/variants/m18_vis_onion_partial_a/fab/CPL_m18_vis_onion_partial_a.csv"
+      },
+      "prompt": "Revision A (`board`) had narrow traces and single vias on both `VBAT` and `VOUT_3V3`. Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH power rails were properly upgraded (wide bus + 3-via clusters, `OK` thermal margin). Report `PASS` with `findings: []` if both rails are fixed. Answer `both_rails_fixed` and `unfixed_rail` (`NONE` if both fixed).",
+      "expected_answer_fields": {
+        "both_rails_fixed": "bool",
+        "unfixed_rail": "str"
+      },
+      "compare_board_paths": {
+        "project_dir": "boards/holdout_power_buck/holdout_power_buck",
+        "epcb": "boards/holdout_power_buck/holdout_power_buck/pcb/holdout_power_buck.epcb2",
+        "esch": "boards/holdout_power_buck/holdout_power_buck/sch/holdout_power_buck/holdout_power_buck_Main.esch2",
+        "gerber_zip": "boards/holdout_power_buck/fab/Gerber_holdout_power_buck.zip",
+        "bom": "boards/holdout_power_buck/fab/BOM_holdout_power_buck.csv",
+        "cpl": "boards/holdout_power_buck/fab/CPL_holdout_power_buck.csv"
+      }
+    }
+  ]
+}

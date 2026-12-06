@@ -8,3 +8,4 @@ build/
 *.tmp
 _scratch/
 _real_board_test/
+benchmarks/.sandbox_out/

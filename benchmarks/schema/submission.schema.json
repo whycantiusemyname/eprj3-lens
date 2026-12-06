@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/whycantiusemyname/eprj3-lens/benchmarks/schema/submission.schema.json",
+  "title": "eprj3-lens-bench Submission Schema v1.0",
+  "type": "object",
+  "required": ["task_id", "board_verdict", "findings", "answers", "tools_used"],
+  "additionalProperties": true,
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Task identifier matching tasks.json (e.g. T1-01, T3V-01, T3N-01)."
+    },
+    "board_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL"],
+      "description": "Overall deterministic verdict for the task criteria."
+    },
+    "findings": {
+      "type": "array",
+      "description": "List of concrete defects found; MUST be empty [] for PASS / clean boards.",
+      "items": {
+        "type": "object",
+        "required": ["rule_id"],
+        "properties": {
+          "rule_id": { "type": "string", "minLength": 1 },
+          "component": { "type": "string" },
+          "severity": { "type": "string", "enum": ["ERROR", "WARNING", "INFO"] },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "answers": {
+      "type": "object",
+      "description": "Task-specific structured answers matching expected_answer_fields."
+    },
+    "tools_used": {
+      "type": "array",
+      "description": "List of eprj3-lens MCP/CLI tool names actually invoked during evaluation.",
+      "items": { "type": "string" }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "holdout_2l_mcu",
+  "format": "folder",
+  "pcb_count": 1,
+  "boards": []
+}

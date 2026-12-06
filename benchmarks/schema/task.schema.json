@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/whycantiusemyname/eprj3-lens/benchmarks/schema/task.schema.json",
+  "title": "eprj3-lens-bench Task Manifest Schema v1.0",
+  "type": "object",
+  "required": ["benchmark", "version", "task_count", "tasks"],
+  "properties": {
+    "benchmark": { "type": "string" },
+    "version": { "type": "string" },
+    "seed": { "type": "integer" },
+    "task_count": { "type": "integer", "minimum": 1 },
+    "tier_counts": { "type": "object" },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task_id", "tier", "title", "profile", "board_paths", "prompt", "expected_answer_fields"],
+        "properties": {
+          "task_id": { "type": "string" },
+          "tier": { "type": "string", "enum": ["T1", "T2", "T3-V", "T3-N"] },
+          "title": { "type": "string" },
+          "profile": { "type": "string" },
+          "board_paths": { "type": "object" },
+          "compare_board_paths": { "type": "object" },
+          "prompt": { "type": "string" },
+          "expected_answer_fields": { "type": "object" }
+        }
+      }
+    }
+  }
+}
