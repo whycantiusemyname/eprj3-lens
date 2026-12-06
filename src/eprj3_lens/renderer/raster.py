@@ -46,6 +46,9 @@ from .presets import (
     RGBA,
     ViewPreset,
     get_preset,
+    parse_annotate_spec,
+    parse_halo_spec,
+    parse_layer_spec,
 )
 
 
@@ -63,6 +66,11 @@ class Annotation:
 @dataclass
 class RenderOptions:
     preset: str = "all"
+    layers_spec: Optional[str] = None  # Free layer composition e.g. "GTL:0.85,GBL:0.35,GTS:0.55,DRL:1.0"
+    flip_x: bool = False  # Horizontal mirror flip for bottom-side inspection
+    source_mode: str = "eprj3"  # "eprj3" or "gerber"
+    compare_mode: Optional[str] = None  # "side_by_side" or "onion_diff"
+    compare_layer: str = "GTL"  # Layer role used for onion_diff when comparing two sources
     focus_component: Optional[str] = None
     focus_net: Optional[str] = None
     focus_bbox: Optional[BBox] = None
@@ -88,6 +96,10 @@ class RenderOptions:
     overlay_signal_layer: Optional[int] = None
     overlay_ref_layer: Optional[int] = None
     overlay_grid_pitch_mm: float = 0.15
+    grid_step_mm: Optional[float] = None  # Explicit fine grid step e.g. 0.5 or 1.0 mm
+    show_minimap: bool = False  # Full-board outline inset with viewport red box
+    halo_spec: Optional[str] = None  # Deterministic geometric offset halos e.g. "pad:0.15,outline:0.35,stiffener:0.80"
+    annotate_spec: Optional[str] = None  # Pure-fact annotations e.g. "pin1,pin_num,net,refdes,cpl_arrow,gto_strokes"
     show_grid: bool = True
     show_labels: bool = True
     show_legend: bool = True
@@ -152,8 +164,13 @@ def _dim_rgba(c: RGBA, factor: float) -> RGBA:
     return (int(c[0] * (0.35 + 0.65 * f)), int(c[1] * (0.35 + 0.65 * f)), int(c[2] * (0.35 + 0.65 * f)), max(18, int(c[3] * f)))
 
 
+def _scale_alpha(c: RGBA, opacity: float) -> RGBA:
+    f = max(0.0, min(1.0, opacity))
+    return (c[0], c[1], c[2], max(0, min(255, int(round(c[3] * f)))))
+
+
 class _Viewport:
-    """Maps Y-up board mm coordinates to Y-down image pixel coordinates."""
+    """Maps Y-up board mm coordinates to Y-down image pixel coordinates (supporting horizontal mirror flip)."""
 
     def __init__(
         self,
@@ -163,6 +180,7 @@ class _Viewport:
         pad_top: int = 56,
         pad_right: int = 24,
         pad_bottom: int = 52,
+        flip_x: bool = False,
     ) -> None:
         self.bbox = bbox
         self.scale = scale
@@ -170,18 +188,26 @@ class _Viewport:
         self.pad_top = pad_top
         self.pad_right = pad_right
         self.pad_bottom = pad_bottom
+        self.flip_x = flip_x
         self.content_w = max(200, int(math.ceil((bbox[2] - bbox[0]) * scale)))
         self.content_h = max(200, int(math.ceil((bbox[3] - bbox[1]) * scale)))
         self.width = self.content_w + pad_left + pad_right
         self.height = self.content_h + pad_top + pad_bottom
 
     def to_px(self, x_mm: float, y_mm: float) -> Tuple[float, float]:
-        px = self.pad_left + (x_mm - self.bbox[0]) * self.scale
+        if self.flip_x:
+            px = self.pad_left + (self.bbox[2] - x_mm) * self.scale
+        else:
+            px = self.pad_left + (x_mm - self.bbox[0]) * self.scale
         py = self.pad_top + (self.bbox[3] - y_mm) * self.scale
         return (px, py)
 
     def ring_to_px(self, pts: Sequence[Point2D]) -> List[Tuple[float, float]]:
-        x0, y1, s, pl, pt = self.bbox[0], self.bbox[3], self.scale, self.pad_left, self.pad_top
+        y1, s, pl, pt = self.bbox[3], self.scale, self.pad_left, self.pad_top
+        if self.flip_x:
+            x1 = self.bbox[2]
+            return [(pl + (x1 - x) * s, pt + (y1 - y) * s) for x, y in pts]
+        x0 = self.bbox[0]
         return [(pl + (x - x0) * s, pt + (y1 - y) * s) for x, y in pts]
 
     def len_px(self, mm: float) -> float:
@@ -479,11 +505,15 @@ def _choose_grid_step(span_mm: float) -> Tuple[float, float]:
     return (5.0, 20.0)
 
 
-def _draw_grid_and_axes(img: Image.Image, vp: _Viewport) -> None:
+def _draw_grid_and_axes(img: Image.Image, vp: _Viewport, explicit_step_mm: Optional[float] = None) -> None:
     draw = ImageDraw.Draw(img, "RGBA")
     x0, y0, x1, y1 = vp.bbox
     span = max(x1 - x0, y1 - y0)
-    minor, major = _choose_grid_step(span)
+    if explicit_step_mm is not None and explicit_step_mm > 0:
+        minor = float(explicit_step_mm)
+        major = minor * (4.0 if minor < 1.0 else 5.0)
+    else:
+        minor, major = _choose_grid_step(span)
     font_axis = _load_font(11, bold=False)
 
     # Vertical grid lines
@@ -737,11 +767,14 @@ def _render_grid_array_onto_viewport(
     ox, oy = grid_origin_mm
     h = grid_pitch_mm
 
-    # Map viewport content pixel centers -> grid indices (vectorized nearest/bilinear)
+    # Map viewport content pixel centers -> grid indices (vectorized nearest/bilinear, respects flip_x)
     cw, ch = vp.content_w, vp.content_h
     px_x = np.arange(cw, dtype=np.float64)
     px_y = np.arange(ch, dtype=np.float64)
-    mm_x = vp.bbox[0] + px_x / vp.scale
+    if vp.flip_x:
+        mm_x = vp.bbox[2] - px_x / vp.scale
+    else:
+        mm_x = vp.bbox[0] + px_x / vp.scale
     mm_y = vp.bbox[3] - px_y / vp.scale  # Y-down px -> Y-up mm
 
     gx = np.rint((mm_x - ox) / h).astype(np.int32)
@@ -822,32 +855,400 @@ def _draw_thermal_colorbar(
         sy += 16
 
 
-def render_board_view(
+def _draw_gerber_primitives_rgba(
+    canvas: Image.Image,
+    vp: _Viewport,
+    gerber: GerberLayer,
+    color: RGBA,
+    opacity: float = 1.0,
+) -> Image.Image:
+    """Render a real RS-274X GerberLayer directly in RGBA (respecting dark/clear polarity)."""
+    mask = _rasterize_binary_mask_gerber(gerber, vp)
+    if not np.any(mask):
+        return canvas
+    c = _scale_alpha(color, opacity)
+    arr = np.zeros((vp.height, vp.width, 4), dtype=np.uint8)
+    arr[mask] = c
+    return Image.alpha_composite(canvas, Image.fromarray(arr, mode="RGBA"))
+
+
+def _render_gerber_stackup(
+    canvas: Image.Image,
+    vp: _Viewport,
+    fab_pack: FabPack,
+    layer_opacities: Dict[str, float],
+    legend_items: List[Tuple[str, RGBA]],
+) -> Image.Image:
+    """Render real RS-274X Gerber layers + Excellon drills directly onto the microscope viewport."""
+    role_map: List[Tuple[str, str, str, RGBA]] = [
+        ("MECHANICAL", "GME", "Gerber Mechanical (GME)", LAYER_COLORS["MECHANICAL"]),
+        ("BOT_COPPER", "GBL", "Gerber Bot Copper (GBL)", LAYER_COLORS["BOT_COPPER"]),
+        ("TOP_COPPER", "GTL", "Gerber Top Copper (GTL)", LAYER_COLORS["TOP_COPPER"]),
+        ("BOT_SOLDER_MASK", "GBS", "Gerber Bot Mask (GBS)", LAYER_COLORS["BOT_SOLDER_MASK"]),
+        ("TOP_SOLDER_MASK", "GTS", "Gerber Top Mask (GTS)", LAYER_COLORS["TOP_SOLDER_MASK"]),
+        ("BOT_PASTE_MASK", "GBP", "Gerber Bot Paste (GBP)", LAYER_COLORS["BOT_PASTE_MASK"]),
+        ("TOP_PASTE_MASK", "GTP", "Gerber Top Paste (GTP)", LAYER_COLORS["TOP_PASTE_MASK"]),
+        ("BOT_SILK", "GBO", "Gerber Bot Silk (GBO)", LAYER_COLORS["BOT_SILK"]),
+        ("TOP_SILK", "GTO", "Gerber Top Silk (GTO)", LAYER_COLORS["TOP_SILK"]),
+        ("OUTLINE", "GKO", "Gerber Outline (GKO)", LAYER_COLORS["OUTLINE"]),
+    ]
+    for canon_tok, role, label, base_col in role_map:
+        op = layer_opacities.get(canon_tok)
+        if op is None:
+            continue
+        gl = fab_pack.gerbers.get(role)
+        if gl is None:
+            continue
+        canvas = _draw_gerber_primitives_rgba(canvas, vp, gl, base_col, opacity=op)
+        legend_items.append((label, _scale_alpha(base_col, op)))
+
+    # Render Excellon DRL hits if VIAS/DRL enabled
+    if "VIAS" in layer_opacities and fab_pack.drill_files:
+        op = layer_opacities["VIAS"]
+        dlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(dlayer, "RGBA")
+        win = vp.bbox
+        ring_col = _scale_alpha((235, 240, 248, 240), op)
+        hole_col = _scale_alpha(LAYER_COLORS["DRILL_HOLE"], op)
+        for df in fab_pack.drill_files:
+            for hit in df.hits:
+                r = hit.diameter / 2.0
+                if not bbox_intersects((hit.x - r - 0.5, hit.y - r - 0.5, hit.x + r + 0.5, hit.y + r + 0.5), win):
+                    continue
+                cx, cy = vp.to_px(hit.x, hit.y)
+                rh = max(1.2, vp.len_px(r))
+                dd.ellipse([cx - rh - 1.5, cy - rh - 1.5, cx + rh + 1.5, cy + rh + 1.5], outline=ring_col, width=2)
+                dd.ellipse([cx - rh, cy - rh, cx + rh, cy + rh], fill=hole_col)
+                if hit.slot_end is not None:
+                    ex, ey = vp.to_px(hit.slot_end[0], hit.slot_end[1])
+                    dd.line([(cx, cy), (ex, ey)], fill=hole_col, width=max(2, int(round(rh * 2))))
+        canvas = Image.alpha_composite(canvas, dlayer)
+        legend_items.append(("Excellon Drills (DRL)", ring_col))
+    return canvas
+
+
+def _draw_halos(
+    canvas: Image.Image,
+    vp: _Viewport,
+    board: BoardModel,
+    halos: Dict[str, float],
+    legend_items: List[Tuple[str, RGBA]],
+) -> Image.Image:
+    """Draw pure deterministic geometric clearance offset reference dashed rings (zero guessing)."""
+    if not halos:
+        return canvas
+    hlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hlayer, "RGBA")
+    win = vp.bbox
+
+    if "pad" in halos:
+        d = halos["pad"]
+        col: RGBA = (90, 232, 255, 220)
+        for p in board.pads:
+            pg = pad_to_polygon(p, expansion_mm=d)
+            if not bbox_intersects(pg.bounds, win):
+                continue
+            _draw_dashed_polyline(hd, vp, list(pg.exterior.coords), width_px=2, color=col, dash_px=6, gap_px=4)
+        legend_items.append((f"Halo: Pad +{d:.2f} mm", col))
+
+    if "via" in halos:
+        d = halos["via"]
+        col_v: RGBA = (255, 210, 80, 220)
+        for v in board.vias:
+            r = v.outer_diameter / 2.0 + d
+            if not bbox_intersects((v.cx - r, v.cy - r, v.cx + r, v.cy + r), win):
+                continue
+            pts = [
+                (v.cx + r * math.cos(2 * math.pi * k / 24), v.cy + r * math.sin(2 * math.pi * k / 24))
+                for k in range(25)
+            ]
+            _draw_dashed_polyline(hd, vp, pts, width_px=2, color=col_v, dash_px=5, gap_px=4)
+        legend_items.append((f"Halo: Via +{d:.2f} mm", col_v))
+
+    if "outline" in halos and board.board_outline:
+        d = halos["outline"]
+        col_o: RGBA = (255, 118, 225, 235)
+        for ring in board.board_outline:
+            if len(ring) >= 4:
+                poly = Polygon(ring)
+                if not poly.is_valid:
+                    poly = poly.buffer(0)
+                inset = poly.buffer(-d)
+                geoms = list(inset.geoms) if inset.geom_type == "MultiPolygon" else ([inset] if not inset.is_empty else [])
+                for g in geoms:
+                    _draw_dashed_polyline(hd, vp, list(g.exterior.coords), width_px=2, color=col_o, dash_px=9, gap_px=5)
+        legend_items.append((f"Halo: Outline -{d:.2f} mm", col_o))
+
+    if "stiffener" in halos and board.stiffener_outlines:
+        d = halos["stiffener"]
+        col_s: RGBA = (255, 84, 102, 235)
+        for ring in board.stiffener_outlines:
+            if len(ring) >= 2:
+                band = LineString(ring).buffer(d, quad_segs=6)
+                if bbox_intersects(band.bounds, win):
+                    _draw_shapely_polygon(hd, vp, band, fill=(255, 48, 72, 55))
+                    geoms = list(band.geoms) if band.geom_type == "MultiPolygon" else [band]
+                    for g in geoms:
+                        _draw_dashed_polyline(hd, vp, list(g.exterior.coords), width_px=2, color=col_s, dash_px=8, gap_px=5)
+                        for hole in g.interiors:
+                            _draw_dashed_polyline(hd, vp, list(hole.coords), width_px=2, color=col_s, dash_px=8, gap_px=5)
+        legend_items.append((f"Halo: Stiffener ±{d:.2f} mm", col_s))
+
+    return Image.alpha_composite(canvas, hlayer)
+
+
+def _draw_minimap(img: Image.Image, vp: _Viewport, board: BoardModel) -> None:
+    """Draw a sleek full-board outline minimap in bottom-left with a red box marking the current viewport."""
+    bx0, by0, bx1, by1 = board.bbox
+    bw = max(1.0, bx1 - bx0)
+    bh = max(1.0, by1 - by0)
+    max_w, max_h = 165, 130
+    s = min((max_w - 16) / bw, (max_h - 24) / bh)
+    mw = int(round(bw * s)) + 16
+    mh = int(round(bh * s)) + 24
+
+    x0 = vp.pad_left + 12
+    y0 = vp.height - vp.pad_bottom - 48 - mh
+    if y0 < vp.pad_top + 10:
+        return
+
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle(
+        [x0, y0, x0 + mw, y0 + mh],
+        radius=6,
+        fill=(10, 14, 22, 228),
+        outline=(80, 104, 132, 225),
+        width=1,
+    )
+    font = _load_font(10, bold=True)
+    draw.text((x0 + 7, y0 + 3), "MINIMAP", fill=(160, 200, 238, 255), font=font)
+
+    ox = x0 + 8
+    oy = y0 + 18
+
+    def m_px(xm: float, ym: float) -> Tuple[float, float]:
+        if vp.flip_x:
+            return (ox + (bx1 - xm) * s, oy + (by1 - ym) * s)
+        return (ox + (xm - bx0) * s, oy + (by1 - ym) * s)
+
+    # Board outline
+    if board.board_outline:
+        for ring in board.board_outline:
+            pts = [m_px(x, y) for x, y in ring]
+            if len(pts) >= 2:
+                draw.line(pts, fill=(195, 80, 210, 210), width=1)
+    else:
+        p1, p2 = m_px(bx0, by1), m_px(bx1, by0)
+        draw.rectangle([min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1])], outline=(195, 80, 210, 210), width=1)
+
+    # Faint component dots
+    for c in board.components.values():
+        cx, cy = m_px(c.x, c.y)
+        draw.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=(120, 155, 190, 140))
+
+    # Red viewport focus rectangle
+    wx0 = max(bx0, vp.bbox[0])
+    wy0 = max(by0, vp.bbox[1])
+    wx1 = min(bx1, vp.bbox[2])
+    wy1 = min(by1, vp.bbox[3])
+    r1 = m_px(wx0, wy1)
+    r2 = m_px(wx1, wy0)
+    rx0, rx1 = min(r1[0], r2[0]), max(r1[0], r2[0])
+    ry0, ry1 = min(r1[1], r2[1]), max(r1[1], r2[1])
+    draw.rectangle([rx0, ry0, rx1, ry1], fill=(255, 42, 78, 55), outline=(255, 56, 92, 255), width=2)
+
+
+def _draw_flip_badge(img: Image.Image, vp: _Viewport) -> None:
+    """Draw crisp BOTTOM VIEW (MIRRORED) corner banner when --flip is enabled."""
+    draw = ImageDraw.Draw(img, "RGBA")
+    font = _load_font(12, bold=True)
+    txt = "BOTTOM VIEW (MIRRORED)"
+    tb = draw.textbbox((0, 0), txt, font=font)
+    tw, th = tb[2] - tb[0] + 18, tb[3] - tb[1] + 10
+    bx = vp.pad_left + 12
+    by = vp.pad_top + 10
+    draw.rounded_rectangle(
+        [bx, by, bx + tw, by + th],
+        radius=5,
+        fill=(62, 24, 92, 232),
+        outline=(215, 128, 255, 255),
+        width=2,
+    )
+    draw.text((bx + 9, by + 4), txt, fill=(255, 242, 255, 255), font=font)
+
+
+def _draw_pure_fact_annotations(
+    canvas: Image.Image,
+    vp: _Viewport,
+    board: BoardModel,
+    annotate_set: set,
+    placer: _LabelPlacer,
+    fab_pack: Optional[FabPack] = None,
+    legend_items: Optional[List[Tuple[str, RGBA]]] = None,
+) -> Image.Image:
+    """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow, gto_strokes."""
+    if not annotate_set:
+        return canvas
+    win = vp.bbox
+
+    # 1. Real Gerber GTO vector strokes overlay (when requested & fab_pack has GTO)
+    if "gto_strokes" in annotate_set and fab_pack is not None and "GTO" in fab_pack.gerbers:
+        canvas = _draw_gerber_primitives_rgba(canvas, vp, fab_pack.gerbers["GTO"], (255, 232, 92, 245), opacity=1.0)
+        if legend_items is not None:
+            legend_items.append(("Real Gerber GTO Strokes", (255, 232, 92, 255)))
+
+    alayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+    ad = ImageDraw.Draw(alayer, "RGBA")
+    font_comp = _load_font(12 if vp.scale < 50 else 14, bold=True)
+    font_pin = _load_font(10 if vp.scale < 80 else 11, bold=True)
+    font_sm = _load_font(10, bold=True)
+
+    # CPL rotation lookup (falls back to PCB component angle if CPL absent)
+    cpl_rot_map: Dict[str, float] = {}
+    if fab_pack is not None and fab_pack.cpl:
+        for entry in fab_pack.cpl:
+            cpl_rot_map[entry.designator] = entry.rotation
+
+    comps_in_view = [c for c in board.components.values() if bbox_intersects(c.bbox, win)]
+    comps_in_view.sort(key=lambda c: len(c.pads), reverse=True)
+
+    # 2. Pin-1 gold indicator dots/markers
+    if "pin1" in annotate_set:
+        for comp in comps_in_view:
+            p1 = None
+            for p in comp.pads:
+                if p.pin_num.upper() in ("1", "A1"):
+                    p1 = p
+                    break
+            if p1 is None:
+                continue
+            px, py = vp.to_px(p1.cx, p1.cy)
+            r = max(4.0, min(9.0, vp.len_px(min(p1.width, p1.height) * 0.35)))
+            ad.ellipse([px - r - 2, py - r - 2, px + r + 2, py + r + 2], fill=(16, 18, 24, 210), outline=(255, 214, 0, 255), width=2)
+            ad.ellipse([px - r * 0.55, py - r * 0.55, px + r * 0.55, py + r * 0.55], fill=(255, 214, 0, 255))
+            pos = placer.try_place(px, py, 20, 14, offsets=[(16, -14), (-16, -14), (16, 14), (-16, 14)])
+            if pos:
+                ad.rounded_rectangle(list(pos), radius=2, fill=(48, 36, 6, 225), outline=(255, 214, 0, 240), width=1)
+                ad.text((pos[0] + 3, pos[1] + 1), "P1", fill=(255, 232, 90, 255), font=font_sm)
+        if legend_items is not None:
+            legend_items.append(("Pin-1 Marker (P1)", (255, 214, 0, 255)))
+
+    # 3. CPL 0° / Rotation orientation arrows
+    if "cpl_arrow" in annotate_set:
+        arrow_col: RGBA = (0, 240, 255, 245)
+        for comp in comps_in_view[:60]:
+            ang = cpl_rot_map.get(comp.designator, comp.angle)
+            rad = math.radians(ang)
+            # Arrow length scaled nicely to component size
+            cb = comp.bbox
+            comp_span = max(0.8, min(cb[2] - cb[0], cb[3] - cb[1]) * 0.45)
+            dx_mm = math.cos(rad) * comp_span
+            dy_mm = math.sin(rad) * comp_span
+            p0 = vp.to_px(comp.x, comp.y)
+            p1 = vp.to_px(comp.x + dx_mm, comp.y + dy_mm)
+            # Ensure arrow is visible in px
+            vdx, vdy = p1[0] - p0[0], p1[1] - p0[1]
+            vlen = math.hypot(vdx, vdy)
+            if vlen < 16.0 and vlen > 1e-4:
+                p1 = (p0[0] + vdx / vlen * 18.0, p0[1] + vdy / vlen * 18.0)
+                vdx, vdy = p1[0] - p0[0], p1[1] - p0[1]
+                vlen = math.hypot(vdx, vdy)
+            if vlen > 1e-4:
+                ux, uy = vdx / vlen, vdy / vlen
+                ad.line([p0, p1], fill=arrow_col, width=2)
+                # Arrowhead
+                ah = 7.0
+                left = (p1[0] - ux * ah - uy * ah * 0.55, p1[1] - uy * ah + ux * ah * 0.55)
+                right = (p1[0] - ux * ah + uy * ah * 0.55, p1[1] - uy * ah - ux * ah * 0.55)
+                ad.polygon([p1, left, right], fill=arrow_col)
+                lbl = f"{int(round(ang)) % 360}°"
+                pos = placer.try_place(p1[0], p1[1], 28, 13, offsets=[(14, -8), (-14, -8), (14, 10), (-14, 10)])
+                if pos:
+                    ad.rectangle(list(pos), fill=(8, 28, 38, 215), outline=arrow_col, width=1)
+                    ad.text((pos[0] + 2, pos[1] + 1), lbl, fill=(190, 250, 255, 255), font=font_sm)
+        if legend_items is not None:
+            legend_items.append(("CPL Orientation Arrow", arrow_col))
+
+    # 4. Component designator badges (refdes)
+    if "refdes" in annotate_set:
+        for comp in comps_in_view[:60]:
+            cx, cy = vp.to_px(comp.x, comp.y)
+            tag = comp.designator
+            tb = ad.textbbox((0, 0), tag, font=font_comp)
+            tw, th = tb[2] - tb[0] + 8, tb[3] - tb[1] + 4
+            pos = placer.try_place(cx, cy, tw, th)
+            if pos:
+                x1, y1, x2, y2 = pos
+                ad.rounded_rectangle([x1, y1, x2, y2], radius=3, fill=(14, 22, 34, 215), outline=(110, 175, 230, 210), width=1)
+                ad.text((x1 + 4, y1 + 1), tag, fill=(235, 246, 255, 255), font=font_comp)
+
+    # 5. Pad pin_num and/or net labels
+    if "pin_num" in annotate_set or "net" in annotate_set:
+        want_pin = "pin_num" in annotate_set
+        want_net = "net" in annotate_set
+        for p in board.pads:
+            if not bbox_intersects((p.cx - p.width, p.cy - p.height, p.cx + p.width, p.cy + p.height), win):
+                continue
+            px, py = vp.to_px(p.cx, p.cy)
+            if want_pin and want_net and p.net:
+                txt = f"{p.pin_num}:{p.net}"
+            elif want_net and p.net:
+                txt = p.net
+            elif want_pin:
+                txt = p.pin_num
+            else:
+                continue
+            if len(txt) > 13:
+                txt = txt[:12] + "…"
+            tb = ad.textbbox((0, 0), txt, font=font_pin)
+            tw, th = tb[2] - tb[0] + 4, tb[3] - tb[1] + 2
+            pos = placer.try_place(px, py, tw, th, offsets=[(0, 0), (0, -th - 2), (0, th + 2)])
+            if pos:
+                x1, y1, x2, y2 = pos
+                ad.rectangle([x1, y1, x2, y2], fill=(8, 12, 18, 190))
+                ad.text((x1 + 2, y1), txt, fill=(245, 250, 255, 245), font=font_pin)
+
+    return Image.alpha_composite(canvas, alayer)
+
+
+def _render_single_panel(
     board: BoardModel,
     options: RenderOptions,
-    output_path: Optional[str | Path] = None,
     fab_pack: Optional[FabPack] = None,
     annotations: Optional[Sequence[Annotation]] = None,
     ir_result: Optional[Any] = None,
     return_path_result: Optional[Any] = None,
-) -> RenderResult:
-    """Render an engineer-grade PCB microscope PNG and return metadata + stats."""
-    t0 = time.perf_counter()
+    compare_board: Optional[BoardModel] = None,
+    compare_fab: Optional[FabPack] = None,
+    forced_win: Optional[BBox] = None,
+    forced_scale: Optional[float] = None,
+) -> Tuple[Image.Image, _Viewport, str, str, Optional[Dict[str, Any]], Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    """Internal single-viewport renderer returning the composited RGBA image + stats."""
     preset: ViewPreset = get_preset(options.preset)
-
-    win, focus_label = resolve_focus_bbox(
-        board,
-        component=options.focus_component,
-        net=options.focus_net,
-        bbox=options.focus_bbox,
-        margin_mm=options.margin_mm,
+    layer_opacities: Dict[str, float] = (
+        parse_layer_spec(options.layers_spec)
+        if options.layers_spec
+        else preset.to_layer_opacity_map()
     )
+
+    if forced_win is not None:
+        win = forced_win
+        focus_label = options.focus_component or options.focus_net or "compare_window"
+    else:
+        win, focus_label = resolve_focus_bbox(
+            board,
+            component=options.focus_component,
+            net=options.focus_net,
+            bbox=options.focus_bbox,
+            margin_mm=options.margin_mm,
+        )
     span_w = max(0.5, win[2] - win[0])
     span_h = max(0.5, win[3] - win[1])
 
-    if options.scale_px_per_mm is not None:
+    if forced_scale is not None:
+        scale = forced_scale
+    elif options.scale_px_per_mm is not None:
         scale = float(options.scale_px_per_mm)
-        # Clamp to safe image size so huge boards with high scale don't OOM
         max_dim = 4096
         if span_w * scale > max_dim or span_h * scale > max_dim:
             scale = min(max_dim / span_w, max_dim / span_h)
@@ -855,19 +1256,18 @@ def render_board_view(
         avail_w = options.max_width - 82
         avail_h = options.max_height - 108
         scale = min(avail_w / span_w, avail_h / span_h)
-        # Ensure small focused regions are at least crisp microscope magnification
         min_scale = max(options.min_width / span_w, 12.0)
         if span_w * min_scale <= options.max_width and span_h * min_scale <= options.max_height:
             scale = max(scale, min_scale)
 
-    vp = _Viewport(win, scale)
+    vp = _Viewport(win, scale, flip_x=options.flip_x)
     canvas = Image.new("RGBA", (vp.width, vp.height), CANVAS_BG)
     placer = _LabelPlacer(vp.width, vp.height)
+    placer.reserve(vp.width - 280, vp.pad_top, vp.width, vp.pad_top + 240)
+    if options.show_minimap:
+        placer.reserve(vp.pad_left, vp.height - vp.pad_bottom - 200, vp.pad_left + 190, vp.height)
 
-    # Reserve top-right legend area so labels don't collide with it
-    placer.reserve(vp.width - 280, vp.pad_top, vp.width, vp.pad_top + 220)
-
-    # Draw subtle board substrate inside board_outline
+    # Subtle board substrate inside board_outline
     if board.board_outline:
         sub_layer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
         sd = ImageDraw.Draw(sub_layer, "RGBA")
@@ -877,7 +1277,7 @@ def render_board_view(
         canvas = Image.alpha_composite(canvas, sub_layer)
 
     if options.show_grid:
-        _draw_grid_and_axes(canvas, vp)
+        _draw_grid_and_axes(canvas, vp, explicit_step_mm=options.grid_step_mm)
 
     legend_items: List[Tuple[str, RGBA]] = []
     island_report: Optional[Dict[str, Any]] = None
@@ -887,9 +1287,78 @@ def render_board_view(
     colorbar_meta: Optional[Tuple[float, List[str]]] = None
 
     # =========================================================================
+    # DUAL-SOURCE ONION DIFF MODE (eprj3 vs eprj3 OR eprj3 vs Gerber)
+    # =========================================================================
+    if options.compare_mode == "onion_diff" and (compare_board is not None or compare_fab is not None):
+        role = (options.diff_gerber_layer or options.compare_layer or "GTL").upper()
+        mask_a = _rasterize_binary_mask_source(board, vp, role)
+        if compare_fab is not None and role in compare_fab.gerbers:
+            mask_b = _rasterize_binary_mask_gerber(compare_fab.gerbers[role], vp)
+            b_label = f"Gerber {role}"
+        elif compare_board is not None:
+            mask_b = _rasterize_binary_mask_source(compare_board, vp, role)
+            b_label = compare_board.title
+        else:
+            raise ValueError(f"Compare target missing layer '{role}' for onion_diff")
+
+        content_mask = np.zeros_like(mask_a, dtype=bool)
+        content_mask[vp.pad_top : vp.height - vp.pad_bottom, vp.pad_left : vp.width - vp.pad_right] = True
+        m_a = mask_a & content_mask
+        m_b = mask_b & content_mask
+        both = m_a & m_b
+        a_only = m_a & (~m_b)
+        b_only = (~m_a) & m_b
+
+        px_area_mm2 = 1.0 / (vp.scale * vp.scale)
+        both_px, a_px, b_px = int(both.sum()), int(a_only.sum()), int(b_only.sum())
+        union_px = both_px + a_px + b_px
+        iou = (both_px / union_px) if union_px > 0 else 1.0
+        diff_stats = {
+            "layer_role": role,
+            "compare_mode": "onion_diff",
+            "match_mm2": round(both_px * px_area_mm2, 4),
+            "source_a_only_mm2": round(a_px * px_area_mm2, 4),
+            "source_b_only_mm2": round(b_px * px_area_mm2, 4),
+            "source_only_mm2": round(a_px * px_area_mm2, 4),
+            "gerber_only_mm2": round(b_px * px_area_mm2, 4),
+            "iou": round(iou, 4),
+            "mismatch_pct": round(100.0 * (1.0 - iou), 2),
+        }
+
+        ctx_layer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(ctx_layer, "RGBA")
+        for ring in board.board_outline:
+            _draw_polyline(cd, vp, ring, 0.14, (240, 72, 235, 160))
+        canvas = Image.alpha_composite(canvas, ctx_layer)
+
+        arr = np.zeros((vp.height, vp.width, 4), dtype=np.uint8)
+        arr[both] = DIFF_MATCH_COLOR
+        arr[a_only] = DIFF_SOURCE_ONLY
+        arr[b_only] = DIFF_GERBER_ONLY
+        canvas = Image.alpha_composite(canvas, Image.fromarray(arr, mode="RGBA"))
+
+        legend_items = [
+            (f"Match ({diff_stats['match_mm2']:.2f} mm²)", DIFF_MATCH_COLOR),
+            (f"A Only: {board.title[:16]} ({diff_stats['source_a_only_mm2']:.2f} mm²)", DIFF_SOURCE_ONLY),
+            (f"B Only: {b_label[:16]} ({diff_stats['source_b_only_mm2']:.2f} mm²)", DIFF_GERBER_ONLY),
+        ]
+        title = options.title_override or f"Onion Diff [{role}]: {board.title} vs {b_label}  [IoU={iou*100:.1f}%]"
+        subtitle = f"Focus: {focus_label} | Green = Match | Magenta = A Only | Amber = B Only"
+
+    # =========================================================================
+    # PURE GERBER SOURCE MODE (--source gerber)
+    # =========================================================================
+    elif options.source_mode == "gerber":
+        if fab_pack is None:
+            raise ValueError("--source gerber requires fab_pack (Gerber .zip or directory)")
+        canvas = _render_gerber_stackup(canvas, vp, fab_pack, layer_opacities, legend_items)
+        title = options.title_override or f"Manufacturing Gerber View — {board.title}"
+        subtitle = f"Source: Real RS-274X Gerber + Excellon DRL | Focus: {focus_label} | Layers: {options.layers_spec or preset.name}"
+
+    # =========================================================================
     # PHYSICS OVERLAY A: 2D DC IR-Drop & Current-Density Thermal Camera
     # =========================================================================
-    if options.overlay == "ir_drop" or ir_result is not None:
+    elif options.overlay == "ir_drop" or ir_result is not None:
         from ..physics import RailConfig, StackupConfig, infer_rail_ports, solve_rail_ir_drop
 
         if ir_result is None:
@@ -1309,17 +1778,21 @@ def render_board_view(
         has_hl = bool(hl_map)
         dim_f = options.dim_others if has_hl else 1.0
 
-        def net_color(base: RGBA, net: str) -> RGBA:
+        def net_color(base: RGBA, net: str, op: float = 1.0) -> RGBA:
+            c = _scale_alpha(base, op)
             if not has_hl:
-                return base
+                return c
             if net in hl_map:
-                return hl_map[net]
-            return _dim_rgba(base, dim_f)
+                return _scale_alpha(hl_map[net], op)
+            return _dim_rgba(c, dim_f)
 
-        layer_set = set(preset.layers)
+        # Free layer compositor map (preset acts as syntactic sugar when --layers is not set)
+        def lop(tok: str) -> float:
+            return layer_opacities.get(tok, 0.0)
 
-        # --- Layer: FPC Stiffener (GME) + 0.8mm red danger zone ---
-        if "MECHANICAL" in layer_set and board.stiffener_outlines:
+        # --- Layer: Mechanical / FPC Stiffener (GME) + optional 0.8mm danger band ---
+        if lop("MECHANICAL") > 0 and board.stiffener_outlines:
+            op = lop("MECHANICAL")
             mlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             md = ImageDraw.Draw(mlayer, "RGBA")
             for ring in board.stiffener_outlines:
@@ -1328,94 +1801,95 @@ def render_board_view(
                     if not p.is_valid:
                         p = p.buffer(0)
                     if not p.is_empty and bbox_intersects(p.bounds, win):
-                        _draw_shapely_polygon(md, vp, p, fill=LAYER_COLORS["STIFFENER_FILL"])
-                if preset.show_stiffener_danger and len(ring) >= 2:
+                        _draw_shapely_polygon(md, vp, p, fill=_scale_alpha(LAYER_COLORS["STIFFENER_FILL"], op))
+                if lop("STIFFENER_DANGER") > 0 and len(ring) >= 2:
                     danger = LineString(ring).buffer(0.8, quad_segs=6)
                     if bbox_intersects(danger.bounds, win):
-                        _draw_shapely_polygon(md, vp, danger, fill=LAYER_COLORS["STIFFENER_DANGER"], outline=(255, 65, 90, 210), outline_width=1)
-                _draw_polyline(md, vp, ring, 0.22, LAYER_COLORS["MECHANICAL"])
+                        _draw_shapely_polygon(md, vp, danger, fill=_scale_alpha(LAYER_COLORS["STIFFENER_DANGER"], lop("STIFFENER_DANGER")), outline=(255, 65, 90, 210), outline_width=1)
+                _draw_polyline(md, vp, ring, 0.22, _scale_alpha(LAYER_COLORS["MECHANICAL"], op))
             canvas = Image.alpha_composite(canvas, mlayer)
-            legend_items.append(("GME Stiffener", LAYER_COLORS["MECHANICAL"]))
-            if preset.show_stiffener_danger:
-                legend_items.append(("0.8mm Edge Danger Zone", LAYER_COLORS["STIFFENER_DANGER"]))
+            legend_items.append(("GME Mechanical / Stiffener", _scale_alpha(LAYER_COLORS["MECHANICAL"], op)))
+            if lop("STIFFENER_DANGER") > 0:
+                legend_items.append(("0.8mm Edge Reference Band", LAYER_COLORS["STIFFENER_DANGER"]))
 
-        # --- Layer: Bottom Pour & Copper ---
-        if "BOT_POUR" in layer_set:
+        # --- Layer: Bottom Pour & Copper (GBL) ---
+        if lop("BOT_POUR") > 0:
+            op = lop("BOT_POUR")
             blayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             bd = ImageDraw.Draw(blayer, "RGBA")
             for pour in board.pours:
                 if pour.layer_id == 2:
-                    c = net_color(LAYER_COLORS["BOT_POUR"], pour.net)
+                    c = net_color(LAYER_COLORS["BOT_POUR"], pour.net, op)
                     if has_hl and pour.net in hl_map:
-                        c = (c[0], c[1], c[2], 125)
+                        c = (c[0], c[1], c[2], int(125 * op))
                     for poly in pour_to_polygons(pour):
                         if bbox_intersects(poly.bounds, win):
                             _draw_shapely_polygon(bd, vp, poly, fill=c)
             canvas = Image.alpha_composite(canvas, blayer)
 
-        if "BOT_COPPER" in layer_set:
+        if lop("BOT_COPPER") > 0:
+            op = lop("BOT_COPPER")
             blayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             bd = ImageDraw.Draw(blayer, "RGBA")
             for fill in board.fills:
                 if fill.layer_id == 2:
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
-                        _draw_shapely_polygon(bd, vp, g, fill=net_color(LAYER_COLORS["BOT_COPPER"], fill.net))
+                        _draw_shapely_polygon(bd, vp, g, fill=net_color(LAYER_COLORS["BOT_COPPER"], fill.net, op))
             for tr in board.tracks:
                 if tr.layer_id == 2:
                     tb = (min(tr.x1, tr.x2) - tr.width, min(tr.y1, tr.y2) - tr.width, max(tr.x1, tr.x2) + tr.width, max(tr.y1, tr.y2) + tr.width)
                     if bbox_intersects(tb, win):
-                        _draw_thick_segment(bd, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, net_color(LAYER_COLORS["BOT_COPPER"], tr.net))
+                        _draw_thick_segment(bd, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, net_color(LAYER_COLORS["BOT_COPPER"], tr.net, op))
             canvas = Image.alpha_composite(canvas, blayer)
             if not has_hl:
-                legend_items.append(("Bottom Copper (GBL)", LAYER_COLORS["BOT_COPPER"]))
+                legend_items.append(("Bottom Copper (GBL)", _scale_alpha(LAYER_COLORS["BOT_COPPER"], op)))
 
-        # --- Layer: Top Pour & Copper ---
-        if "TOP_POUR" in layer_set:
+        # --- Layer: Top Pour & Copper (GTL) ---
+        if lop("TOP_POUR") > 0:
+            op = lop("TOP_POUR")
             tlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             td = ImageDraw.Draw(tlayer, "RGBA")
             for pour in board.pours:
                 if pour.layer_id == 1:
-                    c = net_color(LAYER_COLORS["TOP_POUR"], pour.net)
+                    c = net_color(LAYER_COLORS["TOP_POUR"], pour.net, op)
                     if has_hl and pour.net in hl_map:
-                        c = (c[0], c[1], c[2], 130)
+                        c = (c[0], c[1], c[2], int(130 * op))
                     for poly in pour_to_polygons(pour):
                         if bbox_intersects(poly.bounds, win):
                             _draw_shapely_polygon(td, vp, poly, fill=c)
             canvas = Image.alpha_composite(canvas, tlayer)
 
-        if "TOP_COPPER" in layer_set:
+        if lop("TOP_COPPER") > 0:
+            op = lop("TOP_COPPER")
             tlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             td = ImageDraw.Draw(tlayer, "RGBA")
             for fill in board.fills:
                 if fill.layer_id == 1:
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
-                        _draw_shapely_polygon(td, vp, g, fill=net_color(LAYER_COLORS["TOP_COPPER"], fill.net))
+                        _draw_shapely_polygon(td, vp, g, fill=net_color(LAYER_COLORS["TOP_COPPER"], fill.net, op))
             for tr in board.tracks:
                 if tr.layer_id == 1:
                     tb = (min(tr.x1, tr.x2) - tr.width, min(tr.y1, tr.y2) - tr.width, max(tr.x1, tr.x2) + tr.width, max(tr.y1, tr.y2) + tr.width)
                     if bbox_intersects(tb, win):
-                        _draw_thick_segment(td, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, net_color(LAYER_COLORS["TOP_COPPER"], tr.net))
+                        _draw_thick_segment(td, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, net_color(LAYER_COLORS["TOP_COPPER"], tr.net, op))
             canvas = Image.alpha_composite(canvas, tlayer)
             if not has_hl:
-                legend_items.append(("Top Copper (GTL)", LAYER_COLORS["TOP_COPPER"]))
+                legend_items.append(("Top Copper (GTL)", _scale_alpha(LAYER_COLORS["TOP_COPPER"], op)))
 
-        # --- Layer: Pads ---
-        pad_filter = None
-        if "PADS" in layer_set:
-            pad_filter = (1, 2, 12)
-        elif "PADS_TOP" in layer_set:
-            pad_filter = (1, 12)
-        elif "PADS_BOT" in layer_set:
-            pad_filter = (2, 12)
-
-        if pad_filter is not None:
+        # --- Layer: Pads (Top / Bot / Multi with individual opacity) ---
+        want_top_pads = max(lop("PADS"), lop("PADS_TOP"))
+        want_bot_pads = max(lop("PADS"), lop("PADS_BOT"))
+        if want_top_pads > 0 or want_bot_pads > 0:
             player = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             pd = ImageDraw.Draw(player, "RGBA")
             for p in board.pads:
-                if p.layer_id not in pad_filter:
+                if p.layer_id == 1 and want_top_pads <= 0:
                     continue
+                if p.layer_id == 2 and want_bot_pads <= 0:
+                    continue
+                op = want_top_pads if p.layer_id == 1 else (want_bot_pads if p.layer_id == 2 else max(want_top_pads, want_bot_pads))
                 pg = pad_to_polygon(p)
                 if not bbox_intersects(pg.bounds, win):
                     continue
@@ -1424,8 +1898,8 @@ def render_board_view(
                     if p.layer_id == 12
                     else (LAYER_COLORS["TOP_PAD"] if p.layer_id == 1 else LAYER_COLORS["BOT_PAD"])
                 )
-                fill_c = net_color(base_c, p.net)
-                out_c = (255, 255, 255, 210) if (has_hl and p.net in hl_map) else (255, 200, 175, 110)
+                fill_c = net_color(base_c, p.net, op)
+                out_c = (255, 255, 255, int(210 * op)) if (has_hl and p.net in hl_map) else (255, 200, 175, int(110 * op))
                 _draw_shapely_polygon(pd, vp, pg, fill=fill_c, outline=out_c, outline_width=1)
                 if p.hole_diameter > 1e-4:
                     cx, cy = vp.to_px(p.cx, p.cy)
@@ -1433,45 +1907,97 @@ def render_board_view(
                     pd.ellipse([cx - rh, cy - rh, cx + rh, cy + rh], fill=LAYER_COLORS["DRILL_HOLE"])
             canvas = Image.alpha_composite(canvas, player)
 
+        # --- Layer: Bottom Solder Mask (GBS) ---
+        if lop("BOT_SOLDER_MASK") > 0:
+            op = lop("BOT_SOLDER_MASK")
+            bsmlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+            bsmd = ImageDraw.Draw(bsmlayer, "RGBA")
+            fill_c = _scale_alpha(LAYER_COLORS["BOT_SOLDER_MASK"], op)
+            out_c = _scale_alpha((165, 140, 255, 225), op)
+            def_exp = board.design_rules.solder_pad_bot_expan_mm if board.design_rules.solder_pad_bot_expan_mm is not None else 0.0508
+            for p in board.pads:
+                if p.layer_id in (2, 12):
+                    exp = p.bot_solder_expansion if p.bot_solder_expansion is not None else def_exp
+                    if exp < -5.0:
+                        continue
+                    pg = pad_to_polygon(p, expansion_mm=exp)
+                    if bbox_intersects(pg.bounds, win):
+                        _draw_shapely_polygon(bsmd, vp, pg, fill=fill_c, outline=out_c, outline_width=1)
+            for fill in board.fills:
+                if fill.layer_id == 6:
+                    g = fill_to_polygon(fill)
+                    if g is not None and bbox_intersects(g.bounds, win):
+                        _draw_shapely_polygon(bsmd, vp, g, fill=fill_c, outline=out_c, outline_width=1)
+            canvas = Image.alpha_composite(canvas, bsmlayer)
+            legend_items.append(("Bottom Solder Mask (GBS)", fill_c))
+
         # --- Layer: Top Solder Mask (GTS) ---
-        if "TOP_SOLDER_MASK" in layer_set:
+        if lop("TOP_SOLDER_MASK") > 0:
+            op = lop("TOP_SOLDER_MASK")
             smlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             smd = ImageDraw.Draw(smlayer, "RGBA")
+            fill_c = _scale_alpha(LAYER_COLORS["TOP_SOLDER_MASK"], op)
+            out_c = _scale_alpha((190, 140, 255, 220), op)
+            def_exp = board.design_rules.solder_pad_top_expan_mm if board.design_rules.solder_pad_top_expan_mm is not None else 0.0508
             for p in board.pads:
                 if p.layer_id in (1, 12):
-                    exp = p.top_solder_expansion
-                    if exp is not None and exp < -5.0:
+                    exp = p.top_solder_expansion if p.top_solder_expansion is not None else def_exp
+                    if exp < -5.0:
                         continue
-                    pg = pad_to_polygon(p, expansion_mm=(exp if exp is not None else 0.0508))
+                    pg = pad_to_polygon(p, expansion_mm=exp)
                     if bbox_intersects(pg.bounds, win):
-                        _draw_shapely_polygon(smd, vp, pg, fill=LAYER_COLORS["TOP_SOLDER_MASK"], outline=(190, 140, 255, 220), outline_width=1)
+                        _draw_shapely_polygon(smd, vp, pg, fill=fill_c, outline=out_c, outline_width=1)
             for fill in board.fills:
                 if fill.layer_id == 5:
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
-                        _draw_shapely_polygon(smd, vp, g, fill=LAYER_COLORS["TOP_SOLDER_MASK"], outline=(190, 140, 255, 220), outline_width=1)
+                        _draw_shapely_polygon(smd, vp, g, fill=fill_c, outline=out_c, outline_width=1)
             canvas = Image.alpha_composite(canvas, smlayer)
-            legend_items.append(("Top Solder Mask (GTS)", LAYER_COLORS["TOP_SOLDER_MASK"]))
+            legend_items.append(("Top Solder Mask (GTS)", fill_c))
+
+        # --- Layer: Bottom Paste Mask (GBP) ---
+        if lop("BOT_PASTE_MASK") > 0:
+            op = lop("BOT_PASTE_MASK")
+            bpmlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+            bpmd = ImageDraw.Draw(bpmlayer, "RGBA")
+            fill_c = _scale_alpha(LAYER_COLORS["BOT_PASTE_MASK"], op)
+            out_c = _scale_alpha((130, 240, 225, 240), op)
+            for p in board.pads:
+                if p.layer_id == 2 and p.is_smd and not p.paste_disabled:
+                    pg = pad_to_polygon(p, expansion_mm=(p.bot_paste_expansion or 0.0))
+                    if bbox_intersects(pg.bounds, win):
+                        _draw_shapely_polygon(bpmd, vp, pg, fill=fill_c, outline=out_c, outline_width=2)
+            for fill in board.fills:
+                if fill.layer_id == 8:
+                    g = fill_to_polygon(fill)
+                    if g is not None and bbox_intersects(g.bounds, win):
+                        _draw_shapely_polygon(bpmd, vp, g, fill=fill_c, outline=out_c, outline_width=2)
+            canvas = Image.alpha_composite(canvas, bpmlayer)
+            legend_items.append(("Bottom Paste Stencil (GBP L8)", fill_c))
 
         # --- Layer: Top Paste Mask (GTP) ---
-        if "TOP_PASTE_MASK" in layer_set:
+        if lop("TOP_PASTE_MASK") > 0:
+            op = lop("TOP_PASTE_MASK")
             pmlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             pmd = ImageDraw.Draw(pmlayer, "RGBA")
+            fill_c = _scale_alpha(LAYER_COLORS["TOP_PASTE_MASK"], op)
+            out_c = _scale_alpha((160, 255, 240, 250), op)
             for p in board.pads:
                 if p.layer_id == 1 and p.is_smd and not p.paste_disabled:
                     pg = pad_to_polygon(p, expansion_mm=(p.top_paste_expansion or 0.0))
                     if bbox_intersects(pg.bounds, win):
-                        _draw_shapely_polygon(pmd, vp, pg, fill=LAYER_COLORS["TOP_PASTE_MASK"], outline=(160, 255, 240, 250), outline_width=2)
+                        _draw_shapely_polygon(pmd, vp, pg, fill=fill_c, outline=out_c, outline_width=2)
             for fill in board.fills:
                 if fill.layer_id == 7:
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
-                        _draw_shapely_polygon(pmd, vp, g, fill=LAYER_COLORS["TOP_PASTE_MASK"], outline=(160, 255, 240, 250), outline_width=2)
+                        _draw_shapely_polygon(pmd, vp, g, fill=fill_c, outline=out_c, outline_width=2)
             canvas = Image.alpha_composite(canvas, pmlayer)
-            legend_items.append(("Top Paste Stencil (GTP L7)", LAYER_COLORS["TOP_PASTE_MASK"]))
+            legend_items.append(("Top Paste Stencil (GTP L7)", fill_c))
 
-        # --- Layer: Top Assembly (L9 GTA) warning overlay in smt_stencil ---
-        if "TOP_ASSEMBLY" in layer_set:
+        # --- Layer: Top Assembly (L9 GTA) ---
+        if lop("TOP_ASSEMBLY") > 0:
+            op = lop("TOP_ASSEMBLY")
             l9_fills = [f for f in board.fills if f.layer_id == 9]
             if l9_fills:
                 alayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
@@ -1481,13 +2007,14 @@ def render_board_view(
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
                         shown_any = True
-                        _draw_shapely_polygon(ad, vp, g, fill=LAYER_COLORS["TOP_ASSEMBLY"], outline=(255, 200, 40, 255), outline_width=2)
+                        _draw_shapely_polygon(ad, vp, g, fill=_scale_alpha(LAYER_COLORS["TOP_ASSEMBLY"], op), outline=(255, 200, 40, 255), outline_width=2)
                 if shown_any:
                     canvas = Image.alpha_composite(canvas, alayer)
-                    legend_items.append(("Layer 9 Assembly (GTA - NOT Paste!)", LAYER_COLORS["TOP_ASSEMBLY"]))
+                    legend_items.append(("Layer 9 Assembly (GTA - NOT Paste!)", _scale_alpha(LAYER_COLORS["TOP_ASSEMBLY"], op)))
 
-        # --- Layer: Vias ---
-        if "VIAS" in layer_set:
+        # --- Layer: Vias / Drills (DRL) ---
+        if lop("VIAS") > 0:
+            op = lop("VIAS")
             vlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             vd = ImageDraw.Draw(vlayer, "RGBA")
             for v in board.vias:
@@ -1497,26 +2024,27 @@ def render_board_view(
                 vx, vy = vp.to_px(v.cx, v.cy)
                 rp = max(1.5, vp.len_px(r))
                 rh = max(0.8, vp.len_px(v.hole_diameter / 2.0))
-                vc = net_color(LAYER_COLORS["VIA_RING"], v.net)
+                vc = net_color(LAYER_COLORS["VIA_RING"], v.net, op)
                 vd.ellipse([vx - rp, vy - rp, vx + rp, vy + rp], fill=vc)
-                vd.ellipse([vx - rh, vy - rh, vx + rh, vy + rh], fill=LAYER_COLORS["DRILL_HOLE"])
+                vd.ellipse([vx - rh, vy - rh, vx + rh, vy + rh], fill=_scale_alpha(LAYER_COLORS["DRILL_HOLE"], op))
             canvas = Image.alpha_composite(canvas, vlayer)
 
         # --- Layer: Silkscreen (GTO / GBO) ---
-        if "TOP_SILK" in layer_set or "BOT_SILK" in layer_set:
+        if lop("TOP_SILK") > 0 or lop("BOT_SILK") > 0:
             slayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             sd = ImageDraw.Draw(slayer, "RGBA")
             silk_lids = []
-            if "TOP_SILK" in layer_set:
+            if lop("TOP_SILK") > 0:
                 silk_lids.append(3)
-            if "BOT_SILK" in layer_set:
+            if lop("BOT_SILK") > 0:
                 silk_lids.append(4)
             for poly in board.polys:
                 if poly.layer_id in silk_lids and len(poly.points) >= 2:
                     xs = [pt[0] for pt in poly.points]
                     ys = [pt[1] for pt in poly.points]
                     if bbox_intersects((min(xs), min(ys), max(xs), max(ys)), win):
-                        col = LAYER_COLORS["TOP_SILK"] if poly.layer_id == 3 else LAYER_COLORS["BOT_SILK"]
+                        op = lop("TOP_SILK") if poly.layer_id == 3 else lop("BOT_SILK")
+                        col = _scale_alpha(LAYER_COLORS["TOP_SILK"] if poly.layer_id == 3 else LAYER_COLORS["BOT_SILK"], op)
                         if has_hl:
                             col = _dim_rgba(col, 0.35)
                         _draw_polyline(sd, vp, poly.points, max(0.10, poly.width), col)
@@ -1524,11 +2052,11 @@ def render_board_view(
                 if fill.layer_id in silk_lids:
                     g = fill_to_polygon(fill)
                     if g is not None and bbox_intersects(g.bounds, win):
-                        col = LAYER_COLORS["TOP_SILK"] if fill.layer_id == 3 else LAYER_COLORS["BOT_SILK"]
+                        op = lop("TOP_SILK") if fill.layer_id == 3 else lop("BOT_SILK")
+                        col = _scale_alpha(LAYER_COLORS["TOP_SILK"] if fill.layer_id == 3 else LAYER_COLORS["BOT_SILK"], op)
                         if has_hl:
                             col = _dim_rgba(col, 0.35)
                         _draw_shapely_polygon(sd, vp, g, fill=col)
-            # Draw silkscreen texts (actual PCB silkscreen)
             for txt in board.texts:
                 if not txt.visible or txt.layer_id not in silk_lids or not txt.text.strip():
                     continue
@@ -1536,74 +2064,58 @@ def render_board_view(
                     continue
                 px, py = vp.to_px(txt.x, txt.y)
                 fsize = max(9, min(26, int(round(vp.len_px(txt.font_size) * 0.95))))
-                col = LAYER_COLORS["TOP_SILK"] if txt.layer_id == 3 else LAYER_COLORS["BOT_SILK"]
+                op = lop("TOP_SILK") if txt.layer_id == 3 else lop("BOT_SILK")
+                col = _scale_alpha(LAYER_COLORS["TOP_SILK"] if txt.layer_id == 3 else LAYER_COLORS["BOT_SILK"], op)
                 if has_hl:
                     col = _dim_rgba(col, 0.45)
                 sd.text((px, py - fsize), txt.text, fill=col, font=_load_font(fsize, bold=False))
             canvas = Image.alpha_composite(canvas, slayer)
-            if "TOP_SILK" in layer_set and not has_hl:
-                legend_items.append(("Top Silkscreen (GTO)", LAYER_COLORS["TOP_SILK"]))
+            if lop("TOP_SILK") > 0 and not has_hl:
+                legend_items.append(("Top Silkscreen (GTO)", _scale_alpha(LAYER_COLORS["TOP_SILK"], lop("TOP_SILK"))))
+            if lop("BOT_SILK") > 0 and not has_hl:
+                legend_items.append(("Bottom Silkscreen (GBO)", _scale_alpha(LAYER_COLORS["BOT_SILK"], lop("BOT_SILK"))))
 
-        # --- Layer: Board Outline ---
-        if "OUTLINE" in layer_set and board.board_outline:
+        # --- Layer: Board Outline (GKO) ---
+        if lop("OUTLINE") > 0 and board.board_outline:
+            op = lop("OUTLINE")
             olayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             od = ImageDraw.Draw(olayer, "RGBA")
             for ring in board.board_outline:
-                _draw_polyline(od, vp, ring, max(0.15, 2.0 / vp.scale), LAYER_COLORS["OUTLINE"])
+                _draw_polyline(od, vp, ring, max(0.15, 2.0 / vp.scale), _scale_alpha(LAYER_COLORS["OUTLINE"], op))
             canvas = Image.alpha_composite(canvas, olayer)
 
         if has_hl:
             for net_n, col in hl_map.items():
                 legend_items.insert(0, (f"Highlight Net: {net_n}", col))
 
+        layer_desc = options.layers_spec if options.layers_spec else preset.name
         title = options.title_override or (
             f"Net Highlight ({', '.join(options.highlight_nets)}) — {preset.title}"
             if has_hl
-            else f"{preset.title}"
+            else (f"Custom Layers ({options.layers_spec})" if options.layers_spec else f"{preset.title}")
         )
-        subtitle = f"Board: {board.title} | Focus: {focus_label} | Preset: {preset.name}"
+        subtitle = f"Board: {board.title} | Focus: {focus_label} | Layers: {layer_desc}" + (" | MIRRORED" if options.flip_x else "")
 
     # =========================================================================
-    # Engineer Smart Labels (Component Badges + Zoomed Pad Pin/Net Labels)
+    # Pure-Fact Geometric Offset Halos (--halo pad:0.15,outline:0.35,stiffener:0.80)
     # =========================================================================
-    if options.show_labels:
-        lbl_layer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
-        ld = ImageDraw.Draw(lbl_layer, "RGBA")
-        font_comp = _load_font(12 if vp.scale < 50 else 14, bold=True)
-        font_pin = _load_font(10 if vp.scale < 80 else 11, bold=True)
+    halos = parse_halo_spec(options.halo_spec)
+    if halos:
+        canvas = _draw_halos(canvas, vp, board, halos, legend_items)
 
-        # Component designator badges (sorted by pad count so important ICs win placement)
-        comps_in_view = [c for c in board.components.values() if bbox_intersects(c.bbox, win)]
-        comps_in_view.sort(key=lambda c: len(c.pads), reverse=True)
-        for comp in comps_in_view[:60]:
-            cx, cy = vp.to_px(comp.x, comp.y)
-            tag = comp.designator
-            tb = ld.textbbox((0, 0), tag, font=font_comp)
-            tw, th = tb[2] - tb[0] + 8, tb[3] - tb[1] + 4
-            pos = placer.try_place(cx, cy, tw, th)
-            if pos:
-                x1, y1, x2, y2 = pos
-                ld.rounded_rectangle([x1, y1, x2, y2], radius=3, fill=(14, 22, 34, 210), outline=(110, 175, 230, 200), width=1)
-                ld.text((x1 + 4, y1 + 1), tag, fill=(235, 246, 255, 255), font=font_comp)
-
-        # When zoomed in to microscope level (>= 35 px/mm), label pad pin numbers & net names
+    # =========================================================================
+    # Pure-Fact Annotations (--annotate or default smart labels)
+    # =========================================================================
+    if options.annotate_spec:
+        ann_set = parse_annotate_spec(options.annotate_spec)
+        canvas = _draw_pure_fact_annotations(canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items)
+    elif options.show_labels:
+        default_ann = {"refdes"}
         if vp.scale >= 35.0:
-            for p in board.pads:
-                if not bbox_intersects((p.cx - p.width, p.cy - p.height, p.cx + p.width, p.cy + p.height), win):
-                    continue
-                px, py = vp.to_px(p.cx, p.cy)
-                txt = f"{p.pin_num}:{p.net}" if (vp.scale >= 75.0 and p.net) else p.pin_num
-                if len(txt) > 12:
-                    txt = txt[:11] + "…"
-                tb = ld.textbbox((0, 0), txt, font=font_pin)
-                tw, th = tb[2] - tb[0] + 4, tb[3] - tb[1] + 2
-                pos = placer.try_place(px, py, tw, th, offsets=[(0, 0), (0, -th - 2), (0, th + 2)])
-                if pos:
-                    x1, y1, x2, y2 = pos
-                    ld.rectangle([x1, y1, x2, y2], fill=(8, 12, 18, 185))
-                    ld.text((x1 + 2, y1), txt, fill=(245, 250, 255, 240), font=font_pin)
-
-        canvas = Image.alpha_composite(canvas, lbl_layer)
+            default_ann.add("pin_num")
+        if vp.scale >= 75.0:
+            default_ann.add("net")
+        canvas = _draw_pure_fact_annotations(canvas, vp, board, default_ann, placer, fab_pack=fab_pack, legend_items=None)
 
     # Draw defect / measurement annotations on top of everything
     _draw_annotations(canvas, vp, extra_annotations, placer)
@@ -1611,6 +2123,14 @@ def render_board_view(
     # Draw vertical thermal colorbar when in IR-Drop physics overlay mode
     if colorbar_meta is not None:
         _draw_thermal_colorbar(canvas, vp, colorbar_meta[0], colorbar_meta[1])
+
+    # Draw full-board minimap if requested (--minimap)
+    if options.show_minimap:
+        _draw_minimap(canvas, vp, board)
+
+    # Draw mirrored bottom-view corner banner when --flip is active
+    if options.flip_x:
+        _draw_flip_badge(canvas, vp)
 
     # Draw header, scale bar, and legend
     _draw_header_and_legend(
@@ -1620,6 +2140,68 @@ def render_board_view(
         subtitle=subtitle,
         legend_items=legend_items if options.show_legend else [],
     )
+
+    return canvas, vp, focus_label, preset.name, island_report, diff_stats, physics_report
+
+
+def render_board_view(
+    board: BoardModel,
+    options: RenderOptions,
+    output_path: Optional[str | Path] = None,
+    fab_pack: Optional[FabPack] = None,
+    annotations: Optional[Sequence[Annotation]] = None,
+    ir_result: Optional[Any] = None,
+    return_path_result: Optional[Any] = None,
+    compare_board: Optional[BoardModel] = None,
+    compare_fab: Optional[FabPack] = None,
+) -> RenderResult:
+    """Render an engineer-grade composable PCB microscope PNG (supports free layers, flip, Gerber source, side_by_side & onion_diff)."""
+    t0 = time.perf_counter()
+
+    # Handle Side-by-Side dual-source comparison cleanly on the exact same viewport
+    if options.compare_mode == "side_by_side" and (compare_board is not None or compare_fab is not None):
+        opts_a = RenderOptions(**{**options.__dict__, "compare_mode": None, "max_width": min(options.max_width, 1100)})
+        if not opts_a.title_override:
+            opts_a.title_override = f"LEFT (Source A): {board.title} [{options.source_mode}]"
+        img_a, vp_a, focus_label, preset_name, isl_r, diff_r, phys_r = _render_single_panel(
+            board, opts_a, fab_pack=fab_pack, annotations=annotations, ir_result=ir_result, return_path_result=return_path_result
+        )
+        opts_b = RenderOptions(**{**options.__dict__, "compare_mode": None})
+        if compare_fab is not None and compare_board is None:
+            opts_b.source_mode = "gerber"
+            b_board = board
+            b_fab = compare_fab
+            if not opts_b.title_override:
+                opts_b.title_override = f"RIGHT (Source B): Real Gerber Pack"
+        else:
+            b_board = compare_board or board
+            b_fab = compare_fab or fab_pack
+            if not opts_b.title_override:
+                opts_b.title_override = f"RIGHT (Source B): {b_board.title}"
+
+        img_b, _, _, _, _, _, _ = _render_single_panel(
+            b_board, opts_b, fab_pack=b_fab, forced_win=vp_a.bbox, forced_scale=vp_a.scale
+        )
+        gap = 8
+        total_w = img_a.width + gap + img_b.width
+        total_h = max(img_a.height, img_b.height)
+        combined = Image.new("RGBA", (total_w, total_h), (48, 62, 82, 255))
+        combined.paste(img_a, (0, 0))
+        combined.paste(img_b, (img_a.width + gap, 0))
+        canvas = combined
+        out_w, out_h, win, scale = total_w, total_h, vp_a.bbox, vp_a.scale
+    else:
+        canvas, vp, focus_label, preset_name, isl_r, diff_r, phys_r = _render_single_panel(
+            board,
+            options,
+            fab_pack=fab_pack,
+            annotations=annotations,
+            ir_result=ir_result,
+            return_path_result=return_path_result,
+            compare_board=compare_board,
+            compare_fab=compare_fab,
+        )
+        out_w, out_h, win, scale = vp.width, vp.height, vp.bbox, vp.scale
 
     out_str: Optional[str] = None
     if output_path is not None:
@@ -1631,14 +2213,14 @@ def render_board_view(
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     return RenderResult(
         output_path=out_str,
-        width_px=vp.width,
-        height_px=vp.height,
+        width_px=out_w,
+        height_px=out_h,
         window_bbox_mm=win,
-        scale_px_per_mm=round(vp.scale, 2),
+        scale_px_per_mm=round(scale, 2),
         render_time_ms=elapsed_ms,
         focus_label=focus_label,
-        preset=preset.name,
-        island_report=island_report,
-        diff_stats=diff_stats,
-        physics_report=physics_report,
+        preset=preset_name,
+        island_report=isl_r,
+        diff_stats=diff_r,
+        physics_report=phys_r,
     )
