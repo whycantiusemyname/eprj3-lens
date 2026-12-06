@@ -1,0 +1,86 @@
+"""Unified 2D quasi-static physics engine for eprj3-lens (DC IR-Drop, IPC-2152 thermal, return-path, decoupling, autofix)."""
+
+from .autofix import apply_physics_autofix
+from .decoupling import (
+    auto_discover_decoupling_specs,
+    evaluate_all_decoupling_loops,
+    evaluate_decoupling_loop,
+)
+from .formulas import (
+    classify_thermal_severity,
+    copper_resistivity,
+    ipc2152_recommended_width_mm,
+    ipc2152_trace_delta_t,
+    ipc2152_trace_max_current,
+    ipc2152_via_delta_t,
+    ipc2152_via_max_current,
+    sheet_resistance_ohm,
+    via_barrel_area_mm2,
+    via_barrel_resistance_ohm,
+)
+from .ir_solver import (
+    infer_rail_ports,
+    resolve_port_spec,
+    solve_rail_ir_drop,
+    sweep_copper_weights,
+)
+from .models import (
+    AutofixAction,
+    DecouplingLoopResult,
+    DecouplingSpec,
+    PortSpec,
+    RailConfig,
+    RailIRResult,
+    ReturnPathResult,
+    ReturnPathSpec,
+    Severity,
+    SplitCrossing,
+    StackupConfig,
+    SubstrateType,
+    TraceThermalResult,
+    ViaCurrentResult,
+    parse_copper_spec_um,
+)
+from .rasterizer import RasterGrid, detect_copper_layers, rasterize_net_from_board
+from .return_path import analyze_return_path, auto_detect_signal_and_ref_layers
+
+__all__ = [
+    "AutofixAction",
+    "DecouplingLoopResult",
+    "DecouplingSpec",
+    "PortSpec",
+    "RailConfig",
+    "RailIRResult",
+    "ReturnPathResult",
+    "ReturnPathSpec",
+    "Severity",
+    "SplitCrossing",
+    "StackupConfig",
+    "SubstrateType",
+    "TraceThermalResult",
+    "ViaCurrentResult",
+    "parse_copper_spec_um",
+    "classify_thermal_severity",
+    "copper_resistivity",
+    "sheet_resistance_ohm",
+    "via_barrel_area_mm2",
+    "via_barrel_resistance_ohm",
+    "ipc2152_trace_delta_t",
+    "ipc2152_trace_max_current",
+    "ipc2152_recommended_width_mm",
+    "ipc2152_via_delta_t",
+    "ipc2152_via_max_current",
+    "RasterGrid",
+    "detect_copper_layers",
+    "rasterize_net_from_board",
+    "resolve_port_spec",
+    "infer_rail_ports",
+    "solve_rail_ir_drop",
+    "sweep_copper_weights",
+    "auto_detect_signal_and_ref_layers",
+    "analyze_return_path",
+    "auto_discover_decoupling_specs",
+    "evaluate_decoupling_loop",
+    "evaluate_all_decoupling_loops",
+    "apply_physics_autofix",
+]
