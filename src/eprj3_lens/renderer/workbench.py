@@ -7,13 +7,19 @@ Gerber XOR overlay, and click-to-focus verification findings.
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import numpy as np
+from PIL import Image
+
 from ..analysis import analyze_net_islands
 from ..models import BoardModel, FabPack
 from ..spatial import fill_to_polygon, pad_to_polygon, pour_to_polygons
+from .raster import _THERMAL_LUT
 
 
 def _poly_coords(poly: Any) -> List[List[float]]:
@@ -29,10 +35,63 @@ def _poly_coords(poly: Any) -> List[List[float]]:
     return [[round(x, 3), round(y, 3)] for x, y in poly.exterior.coords]
 
 
+def _encode_ir_heatmap_data_url(ir_result: Any) -> Optional[Dict[str, Any]]:
+    """Encode 2D multi-layer IR-drop thermal grid as a compact RGBA PNG data URL aligned to mm bbox."""
+    if ir_result is None:
+        return None
+    ny, nx = ir_result.grid_shape
+    combined_drop = np.full((ny, nx), np.nan, dtype=np.float64)
+    combined_mask = np.zeros((ny, nx), dtype=bool)
+    for lid in ir_result.layers:
+        m = ir_result.copper_masks.get(lid)
+        d = ir_result.ir_drop_mv_maps.get(lid)
+        if m is None or d is None:
+            continue
+        combined_mask |= m
+        with np.errstate(invalid="ignore"):
+            combined_drop = np.where(
+                m,
+                np.where(np.isfinite(combined_drop), np.fmax(combined_drop, d), d),
+                combined_drop,
+            )
+    vmax = max(ir_result.max_ir_drop_mv, 1.0)
+    rgba = np.zeros((ny, nx, 4), dtype=np.uint8)
+    valid = combined_mask & np.isfinite(combined_drop)
+    if np.any(valid):
+        idx = np.rint(np.clip(combined_drop / vmax, 0.0, 1.0) * 255.0).astype(np.uint8)
+        rgba[valid, :3] = _THERMAL_LUT[idx][valid]
+        rgba[valid, 3] = 215
+    # Flip vertically because grid row 0 is y_min (Y-up) while image row 0 is y_max (Y-down)
+    img = Image.fromarray(rgba[::-1], mode="RGBA")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    ox, oy = ir_result.grid_origin_mm
+    h = ir_result.grid_pitch_mm
+    return {
+        "data_url": f"data:image/png;base64,{b64}",
+        "bbox": [round(ox, 3), round(oy, 3), round(ox + (nx - 1) * h, 3), round(oy + (ny - 1) * h, 3)],
+        "net": ir_result.net_name,
+        "max_drop_mv": round(ir_result.max_ir_drop_mv, 2),
+        "max_dt_c": round(ir_result.max_delta_t_c, 1),
+        "max_j": round(ir_result.max_current_density_a_mm2, 1),
+        "r_eff_mohm": round(ir_result.effective_resistance_mohm, 1),
+        "severity": ir_result.severity,
+        "hotspot": [round(ir_result.hotspot_xy_mm[0], 3), round(ir_result.hotspot_xy_mm[1], 3)],
+        "vias": [
+            {"x": round(v.x_mm, 3), "y": round(v.y_mm, 3), "i": round(v.current_a, 2), "dt": round(v.delta_t_c, 1), "sev": v.severity}
+            for v in ir_result.via_results[:12]
+            if v.current_a >= 0.05
+        ],
+    }
+
+
 def _serialize_board_for_workbench(
     board: BoardModel,
     fab_pack: Optional[FabPack] = None,
     verify_report: Optional[Dict[str, Any]] = None,
+    ir_result: Optional[Any] = None,
+    return_path_result: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Serialize board geometry into compact JSON for smooth HTML5 Canvas rendering."""
     pads_js = []
@@ -182,6 +241,28 @@ def _serialize_board_for_workbench(
                 }
             )
 
+    rp_js = None
+    if return_path_result is not None:
+        rp_js = {
+            "sig_net": return_path_result.signal_net,
+            "ref_net": return_path_result.reference_net,
+            "detour": round(return_path_result.detour_ratio, 2) if return_path_result.connected else None,
+            "sev": return_path_result.severity,
+            "sig_pts": [[round(x, 3), round(y, 3)] for x, y in return_path_result.signal_points_mm],
+            "ret_pts": [[round(x, 3), round(y, 3)] for x, y in return_path_result.return_points_mm[::2]]
+            if len(return_path_result.return_points_mm) > 400
+            else [[round(x, 3), round(y, 3)] for x, y in return_path_result.return_points_mm],
+            "splits": [
+                {
+                    "s": [round(c.start_mm[0], 3), round(c.start_mm[1], 3)],
+                    "e": [round(c.end_mm[0], 3), round(c.end_mm[1], 3)],
+                    "c": [round(c.center_mm[0], 3), round(c.center_mm[1], 3)],
+                    "gap": round(c.gap_length_mm, 2),
+                }
+                for c in return_path_result.split_crossings
+            ],
+        }
+
     return {
         "title": board.title,
         "bbox": [round(v, 3) for v in board.bbox],
@@ -199,6 +280,8 @@ def _serialize_board_for_workbench(
         "gnd_islands": islands_js,
         "gerber_gtp": gerber_gtp_js,
         "findings": findings_js,
+        "physics_ir": _encode_ir_heatmap_data_url(ir_result),
+        "physics_rp": rp_js,
     }
 
 
@@ -251,7 +334,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <button onclick="applyPreset('copper_bot')" id="btn-copper_bot">Bot Copper</button>
       <button onclick="applyPreset('gnd_islands')" id="btn-gnd_islands">GND Islands</button>
       <button onclick="applyPreset('gerber_gtp')" id="btn-gerber_gtp">Gerber GTP Diff</button>
+      <button onclick="applyPreset('ir_drop')" id="btn-ir_drop">IR-Drop Thermal</button>
+      <button onclick="applyPreset('return_path')" id="btn-return_path">Return Path</button>
     </div>
+    <div id="physics-badge" style="font-size:11px;color:#ffb86c;margin-top:6px;"></div>
   </div>
 
   <div class="card">
@@ -311,8 +397,24 @@ const LAYERS = [
   { key: 'gerber_gtp', label: 'Real Gerber GTP Overlay', color: '#ff24b2', on: false },
   { key: 'silk', label: 'Silkscreen (GTO/GBO)', color: '#ffe05c', on: true },
   { key: 'islands', label: 'GND Islands Fluorescent', color: '#00ffa8', on: false },
+  { key: 'ir_drop', label: '2D IR-Drop Thermal Map', color: '#fca616', on: Boolean(DATA.physics_ir) },
+  { key: 'return_path', label: 'Geodesic Return Path', color: '#00f5ff', on: Boolean(DATA.physics_rp) },
 ];
 const ISLAND_COLORS = ['#00ffa8','#ff2aa8','#ffd600','#00c8ff','#ff7000','#b85cff','#a0ff28'];
+
+let irImg = null;
+if (DATA.physics_ir && DATA.physics_ir.data_url) {
+  irImg = new Image();
+  irImg.onload = () => draw();
+  irImg.src = DATA.physics_ir.data_url;
+}
+(function(){
+  const pb = document.getElementById('physics-badge');
+  const parts = [];
+  if (DATA.physics_ir) parts.push(`IR(${DATA.physics_ir.net}): ${DATA.physics_ir.max_drop_mv}mV, dT=${DATA.physics_ir.max_dt_c}C [${DATA.physics_ir.severity}]`);
+  if (DATA.physics_rp) parts.push(`Ret(${DATA.physics_rp.sig_net}): ${DATA.physics_rp.detour||'OPEN'}x [${DATA.physics_rp.sev}]`);
+  pb.textContent = parts.join(' | ');
+})();
 
 const state = {
   scale: 20,
@@ -401,6 +503,8 @@ function applyPreset(name) {
   else if (name === 'copper_bot') set(['outline','bot_pour','bot_cu','pads','vias']);
   else if (name === 'gnd_islands') set(['outline','islands','vias','pads']);
   else if (name === 'gerber_gtp') set(['outline','pads','gtp','gerber_gtp','gta']);
+  else if (name === 'ir_drop') set(['outline','pads','vias','ir_drop']);
+  else if (name === 'return_path') set(['outline','bot_pour','pads','return_path']);
   buildUI();
   draw();
 }
@@ -577,6 +681,43 @@ function draw() {
 
   if (state.layers.outline) DATA.outline.forEach(r => drawPoly(r, null, '#f048eb', 2));
 
+  if (state.layers.ir_drop && DATA.physics_ir && irImg && irImg.complete) {
+    const bb = DATA.physics_ir.bbox;
+    const pTL = toPx(bb[0], bb[3]);
+    const pBR = toPx(bb[2], bb[1]);
+    ctx.save();
+    ctx.globalAlpha = 0.86;
+    ctx.drawImage(irImg, pTL[0], pTL[1], pBR[0] - pTL[0], pBR[1] - pTL[1]);
+    ctx.restore();
+    (DATA.physics_ir.vias || []).forEach(v => {
+      const [vx, vy] = toPx(v.x, v.y);
+      ctx.strokeStyle = v.sev === 'BLOCKER' ? '#ff3456' : '#ffd040';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(vx, vy, 7, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = '#0b1018'; ctx.fillRect(vx+8, vy-10, 78, 15);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Consolas';
+      ctx.fillText(`${v.i}A ${v.dt}C`, vx+11, vy+1);
+    });
+  }
+
+  if (state.layers.return_path && DATA.physics_rp) {
+    const rp = DATA.physics_rp;
+    if (rp.ret_pts && rp.ret_pts.length >= 2) {
+      ctx.save();
+      ctx.setLineDash([10, 6]);
+      drawPoly(rp.ret_pts, null, '#ffc424', 3);
+      ctx.restore();
+    }
+    if (rp.sig_pts && rp.sig_pts.length >= 2) drawPoly(rp.sig_pts, null, '#00f5ff', 3);
+    (rp.splits || []).forEach(sp => {
+      drawPoly([sp.s, sp.e], null, '#ff244c', 5);
+      const [cx, cy] = toPx(sp.c[0], sp.c[1]);
+      ctx.fillStyle = '#5a0e1d'; ctx.fillRect(cx-46, cy-22, 92, 16);
+      ctx.fillStyle = '#ff98ac'; ctx.font = 'bold 10px Consolas';
+      ctx.fillText(`SPLIT ${sp.gap}mm`, cx-42, cy-11);
+    });
+  }
+
   if (state.focusReticle) {
     const [rx, ry] = toPx(state.focusReticle[0], state.focusReticle[1]);
     ctx.strokeStyle = '#ff3864'; ctx.lineWidth = 2;
@@ -631,9 +772,17 @@ def generate_workbench_html(
     output_path: str | Path,
     fab_pack: Optional[FabPack] = None,
     verify_report: Optional[Dict[str, Any]] = None,
+    ir_result: Optional[Any] = None,
+    return_path_result: Optional[Any] = None,
 ) -> str:
-    """Generate an interactive single-file HTML5 CAD microscope workbench."""
-    payload = _serialize_board_for_workbench(board, fab_pack=fab_pack, verify_report=verify_report)
+    """Generate an interactive single-file HTML5 CAD microscope + physics workbench."""
+    payload = _serialize_board_for_workbench(
+        board,
+        fab_pack=fab_pack,
+        verify_report=verify_report,
+        ir_result=ir_result,
+        return_path_result=return_path_result,
+    )
     html = _HTML_TEMPLATE.replace("__TITLE__", board.title).replace(
         "__BOARD_JSON__", json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )

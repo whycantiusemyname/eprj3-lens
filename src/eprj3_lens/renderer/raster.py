@@ -76,6 +76,18 @@ class RenderOptions:
     color_by_island: Optional[str] = None
     island_layer: int = 2  # default bottom GND plane
     diff_gerber_layer: Optional[str] = None  # e.g. "GTP", "GTS", "GTL", "GBL"
+    overlay: Optional[str] = None  # "ir_drop" or "return_path"
+    overlay_net: Optional[str] = None  # rail net for ir_drop or signal net for return_path
+    overlay_current_a: float = 1.5
+    overlay_voltage_v: float = 5.0
+    overlay_copper: str = "1oz"
+    overlay_substrate: str = "FR4"
+    overlay_source: Optional[str] = None
+    overlay_sink: Optional[str] = None
+    overlay_ref_net: str = "GND"
+    overlay_signal_layer: Optional[int] = None
+    overlay_ref_layer: Optional[int] = None
+    overlay_grid_pitch_mm: float = 0.15
     show_grid: bool = True
     show_labels: bool = True
     show_legend: bool = True
@@ -94,6 +106,7 @@ class RenderResult:
     preset: str
     island_report: Optional[Dict[str, Any]] = None
     diff_stats: Optional[Dict[str, Any]] = None
+    physics_report: Optional[Dict[str, Any]] = None
 
 
 # --- Font loader (uses Windows Consolas / Segoe UI / DejaVu if available, clean fallback) ---
@@ -649,12 +662,173 @@ def _draw_annotations(
         draw.text((x1 + 6, y1 + 3), ann.label, fill=(255, 255, 255, 255), font=font)
 
 
+def _build_thermal_lut() -> np.ndarray:
+    """256x3 Inferno-inspired perceptually uniform RGB colormap LUT (zero matplotlib dep)."""
+    stops = np.array([0.0, 0.22, 0.48, 0.75, 1.0], dtype=np.float64)
+    colors = np.array(
+        [
+            [24, 24, 112],     # 0.00: deep royal indigo (0 mV / cool)
+            [138, 28, 138],    # 0.22: electric violet-magenta
+            [224, 58, 54],     # 0.48: crimson-coral
+            [252, 166, 22],    # 0.75: glowing amber-orange
+            [255, 252, 184],   # 1.00: incandescent yellow-white (peak drop/hotspot)
+        ],
+        dtype=np.float64,
+    )
+    xs = np.linspace(0.0, 1.0, 256)
+    lut = np.zeros((256, 3), dtype=np.uint8)
+    for ch in range(3):
+        lut[:, ch] = np.clip(np.interp(xs, stops, colors[:, ch]), 0, 255).astype(np.uint8)
+    return lut
+
+
+_THERMAL_LUT: np.ndarray = _build_thermal_lut()
+
+
+def _draw_dashed_polyline(
+    draw: ImageDraw.ImageDraw,
+    vp: _Viewport,
+    pts: Sequence[Point2D],
+    width_px: int,
+    color: RGBA,
+    dash_px: float = 12.0,
+    gap_px: float = 7.0,
+) -> None:
+    """Draw a clean dashed polyline in screen pixel coordinates."""
+    if len(pts) < 2:
+        return
+    px_pts = vp.ring_to_px(pts)
+    drawing = True
+    rem = dash_px
+    for i in range(len(px_pts) - 1):
+        x0, y0 = px_pts[i]
+        x1, y1 = px_pts[i + 1]
+        seg_len = math.hypot(x1 - x0, y1 - y0)
+        if seg_len < 1e-4:
+            continue
+        pos = 0.0
+        while pos < seg_len:
+            step = min(rem, seg_len - pos)
+            t0 = pos / seg_len
+            t1 = (pos + step) / seg_len
+            if drawing:
+                p_a = (x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0)
+                p_b = (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)
+                draw.line([p_a, p_b], fill=color, width=width_px)
+            pos += step
+            rem -= step
+            if rem <= 1e-4:
+                drawing = not drawing
+                rem = dash_px if drawing else gap_px
+
+
+def _render_grid_array_onto_viewport(
+    vp: _Viewport,
+    grid_vals: np.ndarray,
+    grid_mask: np.ndarray,
+    grid_origin_mm: Tuple[float, float],
+    grid_pitch_mm: float,
+    vmax: float,
+    alpha_val: int = 215,
+    solid_rgba: Optional[RGBA] = None,
+) -> Image.Image:
+    """Project a 2D (ny, nx) Y-up physics grid exactly onto viewport pixels."""
+    ny, nx = grid_vals.shape
+    ox, oy = grid_origin_mm
+    h = grid_pitch_mm
+
+    # Map viewport content pixel centers -> grid indices (vectorized nearest/bilinear)
+    cw, ch = vp.content_w, vp.content_h
+    px_x = np.arange(cw, dtype=np.float64)
+    px_y = np.arange(ch, dtype=np.float64)
+    mm_x = vp.bbox[0] + px_x / vp.scale
+    mm_y = vp.bbox[3] - px_y / vp.scale  # Y-down px -> Y-up mm
+
+    gx = np.rint((mm_x - ox) / h).astype(np.int32)
+    gy = np.rint((mm_y - oy) / h).astype(np.int32)
+    valid_x = (gx >= 0) & (gx < nx)
+    valid_y = (gy >= 0) & (gy < ny)
+
+    gx_c = np.clip(gx, 0, nx - 1)
+    gy_c = np.clip(gy, 0, ny - 1)
+
+    in_bounds = np.outer(valid_y, valid_x)
+    sampled_mask = grid_mask[np.ix_(gy_c, gx_c)] & in_bounds
+
+    out_rgba = np.zeros((vp.height, vp.width, 4), dtype=np.uint8)
+    sub = out_rgba[vp.pad_top : vp.pad_top + ch, vp.pad_left : vp.pad_left + cw]
+
+    if solid_rgba is not None:
+        sub[sampled_mask] = solid_rgba
+    else:
+        sampled_vals = grid_vals[np.ix_(gy_c, gx_c)]
+        finite_mask = sampled_mask & np.isfinite(sampled_vals)
+        if np.any(finite_mask):
+            denom = max(vmax, 1e-6)
+            norm = np.clip(sampled_vals / denom, 0.0, 1.0)
+            idx = np.rint(norm * 255.0).astype(np.uint8)
+            rgb = _THERMAL_LUT[idx]
+            sub[finite_mask, :3] = rgb[finite_mask]
+            sub[finite_mask, 3] = alpha_val
+
+    return Image.fromarray(out_rgba, mode="RGBA")
+
+
+def _draw_thermal_colorbar(
+    img: Image.Image,
+    vp: _Viewport,
+    vmax_mv: float,
+    stats_lines: List[str],
+) -> None:
+    """Draw a sleek vertical Inferno colorbar + key physics metrics in the right margin."""
+    draw = ImageDraw.Draw(img, "RGBA")
+    font_b = _load_font(11, bold=True)
+    font_s = _load_font(10, bold=False)
+
+    bar_h = min(220, max(120, vp.content_h // 3))
+    bar_w = 18
+    panel_w = 196
+    panel_h = bar_h + 26 + len(stats_lines) * 16 + 18
+    px0 = vp.width - vp.pad_right - panel_w - 10
+    py0 = vp.height - vp.pad_bottom - panel_h - 10
+
+    draw.rounded_rectangle(
+        [px0, py0, px0 + panel_w, py0 + panel_h],
+        radius=7,
+        fill=(10, 14, 22, 232),
+        outline=(84, 112, 144, 225),
+        width=1,
+    )
+    draw.text((px0 + 10, py0 + 7), "IR-Drop Thermal Scale", fill=(235, 245, 255, 255), font=font_b)
+
+    bx = px0 + 12
+    by = py0 + 26
+    for row in range(bar_h):
+        frac = 1.0 - (row / max(bar_h - 1, 1))
+        c = _THERMAL_LUT[int(round(frac * 255))]
+        draw.line([(bx, by + row), (bx + bar_w, by + row)], fill=(int(c[0]), int(c[1]), int(c[2]), 255))
+    draw.rectangle([bx, by, bx + bar_w, by + bar_h], outline=(200, 215, 230, 200), width=1)
+
+    for frac in (1.0, 0.75, 0.5, 0.25, 0.0):
+        ty = by + int(round((1.0 - frac) * (bar_h - 1)))
+        val = vmax_mv * frac
+        draw.line([(bx + bar_w, ty), (bx + bar_w + 4, ty)], fill=(210, 225, 240, 220), width=1)
+        draw.text((bx + bar_w + 8, ty - 6), f"{val:.1f} mV", fill=(225, 236, 248, 255), font=font_s)
+
+    sy = by + bar_h + 10
+    for ln in stats_lines:
+        draw.text((px0 + 10, sy), ln, fill=(168, 218, 255, 255), font=font_s)
+        sy += 16
+
+
 def render_board_view(
     board: BoardModel,
     options: RenderOptions,
     output_path: Optional[str | Path] = None,
     fab_pack: Optional[FabPack] = None,
     annotations: Optional[Sequence[Annotation]] = None,
+    ir_result: Optional[Any] = None,
+    return_path_result: Optional[Any] = None,
 ) -> RenderResult:
     """Render an engineer-grade PCB microscope PNG and return metadata + stats."""
     t0 = time.perf_counter()
@@ -707,12 +881,280 @@ def render_board_view(
     legend_items: List[Tuple[str, RGBA]] = []
     island_report: Optional[Dict[str, Any]] = None
     diff_stats: Optional[Dict[str, Any]] = None
+    physics_report: Optional[Dict[str, Any]] = None
     extra_annotations: List[Annotation] = list(annotations or [])
+    colorbar_meta: Optional[Tuple[float, List[str]]] = None
+
+    # =========================================================================
+    # PHYSICS OVERLAY A: 2D DC IR-Drop & Current-Density Thermal Camera
+    # =========================================================================
+    if options.overlay == "ir_drop" or ir_result is not None:
+        from ..physics import RailConfig, StackupConfig, infer_rail_ports, solve_rail_ir_drop
+
+        if ir_result is None:
+            net_name = options.overlay_net or options.focus_net
+            if not net_name:
+                # Auto-pick best power rail candidate
+                for cand in ("VBUS", "5V", "+5V", "VCC", "V3V3", "+3V3", "3V3", "VBAT", "GND"):
+                    if cand in board.nets:
+                        net_name = cand
+                        break
+            if not net_name:
+                raise ValueError("--overlay ir_drop requires --overlay-net (or --net)")
+            stackup = StackupConfig.from_copper(
+                copper=options.overlay_copper,
+                substrate=options.overlay_substrate,  # type: ignore[arg-type]
+                grid_pitch_mm=options.overlay_grid_pitch_mm,
+            )
+            ports = infer_rail_ports(
+                board,
+                net_name=net_name,
+                nominal_voltage_v=options.overlay_voltage_v,
+                current_a=options.overlay_current_a,
+                source_spec=options.overlay_source,
+                sink_spec=options.overlay_sink,
+            )
+            ir_result = solve_rail_ir_drop(
+                board,
+                RailConfig(net_name=net_name, nominal_voltage_v=options.overlay_voltage_v, ports=ports),
+                stackup,
+            )
+
+        physics_report = ir_result.to_summary_dict()
+
+        # Dimmed real PCB geometry context underneath so every component & pad stays recognizable
+        ctx = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(ctx, "RGBA")
+        for ring in board.board_outline:
+            _draw_polyline(cd, vp, ring, max(0.15, 2.0 / vp.scale), (220, 72, 220, 190))
+        for tr in board.tracks:
+            tb = (min(tr.x1, tr.x2) - tr.width, min(tr.y1, tr.y2) - tr.width, max(tr.x1, tr.x2) + tr.width, max(tr.y1, tr.y2) + tr.width)
+            if bbox_intersects(tb, win):
+                _draw_thick_segment(cd, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, (92, 108, 128, 52))
+        for p in board.pads:
+            pg = pad_to_polygon(p)
+            if bbox_intersects(pg.bounds, win):
+                _draw_shapely_polygon(cd, vp, pg, fill=(105, 122, 145, 72), outline=(150, 170, 195, 110), outline_width=1)
+        canvas = Image.alpha_composite(canvas, ctx)
+
+        # Combine multi-layer IR-drop & current-density maps (max over active copper layers)
+        ny, nx = ir_result.grid_shape
+        combined_drop = np.full((ny, nx), np.nan, dtype=np.float64)
+        combined_j = np.full((ny, nx), np.nan, dtype=np.float64)
+        combined_mask = np.zeros((ny, nx), dtype=bool)
+        for lid in ir_result.layers:
+            m = ir_result.copper_masks.get(lid)
+            d = ir_result.ir_drop_mv_maps.get(lid)
+            jm = ir_result.j_mag_maps.get(lid)
+            if m is None or d is None:
+                continue
+            combined_mask |= m
+            with np.errstate(invalid="ignore"):
+                combined_drop = np.where(
+                    m,
+                    np.where(np.isfinite(combined_drop), np.fmax(combined_drop, d), d),
+                    combined_drop,
+                )
+                if jm is not None:
+                    combined_j = np.where(
+                        m,
+                        np.where(np.isfinite(combined_j), np.fmax(combined_j, jm), jm),
+                        combined_j,
+                    )
+
+        vmax_mv = max(ir_result.max_ir_drop_mv, 1.0)
+        heat_img = _render_grid_array_onto_viewport(
+            vp,
+            combined_drop,
+            combined_mask,
+            ir_result.grid_origin_mm,
+            ir_result.grid_pitch_mm,
+            vmax=vmax_mv,
+            alpha_val=218,
+        )
+        canvas = Image.alpha_composite(canvas, heat_img)
+
+        # Draw crisp Port markers (SOURCE = emerald diamond, SINK = cyan square) & Via current rings
+        ov = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+        for port in ir_result.ports:
+            px, py = vp.to_px(port.x_mm, port.y_mm)
+            if port.kind == "voltage_source":
+                pts = [(px, py - 9), (px + 9, py), (px, py + 9), (px - 9, py)]
+                od.polygon(pts, fill=(0, 235, 145, 240), outline=(255, 255, 255, 255))
+                extra_annotations.append(
+                    Annotation(port.x_mm, port.y_mm, f"SRC {port.name} ({ir_result.nominal_voltage_v:.2f}V)", "INFO")
+                )
+            else:
+                od.rectangle([px - 8, py - 8, px + 8, py + 8], fill=(0, 195, 255, 240), outline=(255, 255, 255, 255), width=2)
+                extra_annotations.append(
+                    Annotation(
+                        port.x_mm,
+                        port.y_mm,
+                        f"SINK {port.name} ({abs(port.current_a or 0):.2f}A | -{ir_result.max_ir_drop_mv:.1f}mV)",
+                        "WARNING" if ir_result.severity != "OK" else "INFO",
+                    )
+                )
+
+        # Highlight top-loaded vias with current & ΔT callouts
+        for idx_v, vr in enumerate(ir_result.via_results[:4]):
+            if vr.current_a < 0.08:
+                continue
+            vx, vy = vp.to_px(vr.x_mm, vr.y_mm)
+            rp = max(4.0, vp.len_px(vr.via_diameter_mm / 2.0))
+            col = (255, 52, 86, 255) if vr.severity == "BLOCKER" else ((255, 200, 36, 255) if vr.severity == "WARN" else (225, 240, 255, 230))
+            od.ellipse([vx - rp - 2, vy - rp - 2, vx + rp + 2, vy + rp + 2], outline=col, width=2)
+            if idx_v < 2 and (vr.severity != "OK" or vr.current_a >= 0.3):
+                extra_annotations.append(
+                    Annotation(
+                        vr.x_mm,
+                        vr.y_mm,
+                        f"VIA {vr.current_a:.2f}A | dT={vr.delta_t_c:.1f}C",
+                        "ERROR" if vr.severity == "BLOCKER" else ("WARNING" if vr.severity == "WARN" else "INFO"),
+                    )
+                )
+
+        # Thermal / current-density hotspot marker
+        if ir_result.max_current_density_a_mm2 > 1.0:
+            hx, hy = ir_result.hotspot_xy_mm
+            extra_annotations.append(
+                Annotation(
+                    hx,
+                    hy,
+                    f"HOTSPOT J={ir_result.max_current_density_a_mm2:.1f}A/mm2 | dT={ir_result.max_delta_t_c:.1f}C",
+                    "ERROR" if ir_result.severity == "BLOCKER" else ("WARNING" if ir_result.severity == "WARN" else "INFO"),
+                )
+            )
+        canvas = Image.alpha_composite(canvas, ov)
+
+        # Reserve bottom-right colorbar panel so labels never collide with it
+        placer.reserve(vp.width - 240, vp.height - 380, vp.width, vp.height)
+        colorbar_meta = (
+            vmax_mv,
+            [
+                f"Net: {ir_result.net_name} ({ir_result.total_current_a:.2f} A)",
+                f"Cu: {ir_result.copper_um:.0f} um ({ir_result.substrate})",
+                f"R_eff: {ir_result.effective_resistance_mohm:.1f} mOhm",
+                f"Peak J: {ir_result.max_current_density_a_mm2:.1f} A/mm2",
+                f"Max dT: {ir_result.max_delta_t_c:.1f} C [{ir_result.severity}]",
+            ],
+        )
+        legend_items = [
+            (f"Source ({ir_result.nominal_voltage_v:.2f}V)", (0, 235, 145, 255)),
+            (f"Sink ({ir_result.total_current_a:.2f}A)", (0, 195, 255, 255)),
+            (f"IR-Drop Peak ({ir_result.max_ir_drop_mv:.1f} mV)", (255, 235, 130, 255)),
+        ]
+        title = options.title_override or (
+            f"2D DC IR-Drop & Thermal Camera: '{ir_result.net_name}' "
+            f"[Drop={ir_result.max_ir_drop_mv:.1f}mV | Max dT={ir_result.max_delta_t_c:.1f}C | {ir_result.severity}]"
+        )
+        subtitle = (
+            f"Board: {board.title} | Cu={ir_result.copper_um:.0f}um {ir_result.substrate} | "
+            f"I={ir_result.total_current_a:.2f}A | Solve={ir_result.solve_time_ms:.1f}ms"
+        )
+
+    # =========================================================================
+    # PHYSICS OVERLAY B: Reference-Plane Split & 8-Neighbor Geodesic Return Path
+    # =========================================================================
+    elif options.overlay == "return_path" or return_path_result is not None:
+        from ..physics import ReturnPathSpec, analyze_return_path, auto_detect_signal_and_ref_layers
+
+        if return_path_result is None:
+            sig_net = options.overlay_net or options.focus_net
+            if not sig_net:
+                raise ValueError("--overlay return_path requires --overlay-net <signal_net>")
+            auto_sl, auto_rl = auto_detect_signal_and_ref_layers(board, sig_net, options.overlay_ref_net)
+            sl = options.overlay_signal_layer or auto_sl
+            rl = options.overlay_ref_layer or auto_rl
+            return_path_result = analyze_return_path(
+                board,
+                ReturnPathSpec(
+                    signal_net=sig_net,
+                    reference_net=options.overlay_ref_net,
+                    signal_layer=sl,
+                    reference_layer=rl,
+                ),
+                pitch_mm=max(options.overlay_grid_pitch_mm, 0.20),
+            )
+
+        physics_report = return_path_result.to_summary_dict()
+
+        # Dimmed board context
+        ctx = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(ctx, "RGBA")
+        for ring in board.board_outline:
+            _draw_polyline(cd, vp, ring, max(0.15, 2.0 / vp.scale), (220, 72, 220, 200))
+        for p in board.pads:
+            pg = pad_to_polygon(p)
+            if bbox_intersects(pg.bounds, win):
+                _draw_shapely_polygon(cd, vp, pg, fill=(105, 122, 145, 70), outline=(145, 165, 190, 105), outline_width=1)
+        canvas = Image.alpha_composite(canvas, ctx)
+
+        # Translucent emerald reference plane mask (exposing split slots clearly!)
+        if return_path_result.ref_copper_mask is not None:
+            ref_mask = return_path_result.ref_copper_mask
+            ref_img = _render_grid_array_onto_viewport(
+                vp,
+                ref_mask.astype(np.float64),
+                ref_mask,
+                return_path_result.grid_origin_mm,
+                return_path_result.grid_pitch_mm,
+                vmax=1.0,
+                solid_rgba=(0, 205, 145, 118),
+            )
+            canvas = Image.alpha_composite(canvas, ref_img)
+
+        ov = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+
+        # Draw 8-neighbor Dijkstra geodesic return path as bold glowing dashed amber-magenta curve
+        if len(return_path_result.return_points_mm) >= 2:
+            _draw_dashed_polyline(od, vp, return_path_result.return_points_mm, width_px=5, color=(255, 76, 178, 120), dash_px=14, gap_px=8)
+            _draw_dashed_polyline(od, vp, return_path_result.return_points_mm, width_px=3, color=(255, 196, 36, 255), dash_px=14, gap_px=8)
+
+        # Draw high-speed signal trace in crisp electric cyan
+        if len(return_path_result.signal_points_mm) >= 2:
+            _draw_polyline(od, vp, return_path_result.signal_points_mm, max(0.28, 5.0 / vp.scale), (0, 210, 255, 110))
+            _draw_polyline(od, vp, return_path_result.signal_points_mm, max(0.18, 3.0 / vp.scale), (0, 245, 255, 255))
+
+        # Highlight every split crossing interval in vivid red + measurement annotation
+        for idx_c, cross in enumerate(return_path_result.split_crossings[:5]):
+            p1 = vp.to_px(*cross.start_mm)
+            p2 = vp.to_px(*cross.end_mm)
+            od.line([p1, p2], fill=(255, 36, 76, 255), width=6)
+            det_str = f"{return_path_result.detour_ratio:.2f}x" if return_path_result.connected else "OPEN"
+            extra_annotations.append(
+                Annotation(
+                    cross.center_mm[0],
+                    cross.center_mm[1],
+                    f"SPLIT #{idx_c+1}: GAP {cross.gap_length_mm:.2f}mm | DETOUR {det_str}",
+                    "ERROR" if return_path_result.severity == "BLOCKER" else "WARNING",
+                )
+            )
+        canvas = Image.alpha_composite(canvas, ov)
+
+        det_disp = f"{return_path_result.detour_ratio:.2f}x" if return_path_result.connected else "DISCONNECTED"
+        legend_items = [
+            (f"Ref Plane: {return_path_result.reference_net} (L{return_path_result.reference_layer})", (0, 205, 145, 255)),
+            (f"Signal: {return_path_result.signal_net} (L{return_path_result.signal_layer}, {return_path_result.signal_length_mm:.1f}mm)", (0, 245, 255, 255)),
+            (f"Geodesic Return ({det_disp})", (255, 196, 36, 255)),
+            (f"Split Crossings: {len(return_path_result.split_crossings)}", (255, 36, 76, 255)),
+        ]
+        title = options.title_override or (
+            f"Return-Path Split & Geodesic Detour: '{return_path_result.signal_net}' over '{return_path_result.reference_net}' "
+            f"[Detour={det_disp} | {return_path_result.severity}]"
+        )
+        subtitle = (
+            f"Board: {board.title} | Sig={return_path_result.signal_length_mm:.2f}mm vs "
+            f"Ret={return_path_result.return_length_mm:.2f}mm | Splits={len(return_path_result.split_crossings)}"
+            if return_path_result.connected
+            else f"Board: {board.title} | Reference plane '{return_path_result.reference_net}' completely split!"
+        )
 
     # =========================================================================
     # MODE 5: Source (.epcb2) vs Real Gerber XOR Diff Perspective
     # =========================================================================
-    if options.diff_gerber_layer:
+    elif options.diff_gerber_layer:
         role = options.diff_gerber_layer.upper()
         if fab_pack is None or role not in fab_pack.gerbers:
             available = sorted(fab_pack.gerbers.keys()) if fab_pack else []
@@ -1165,6 +1607,10 @@ def render_board_view(
     # Draw defect / measurement annotations on top of everything
     _draw_annotations(canvas, vp, extra_annotations, placer)
 
+    # Draw vertical thermal colorbar when in IR-Drop physics overlay mode
+    if colorbar_meta is not None:
+        _draw_thermal_colorbar(canvas, vp, colorbar_meta[0], colorbar_meta[1])
+
     # Draw header, scale bar, and legend
     _draw_header_and_legend(
         canvas,
@@ -1193,4 +1639,5 @@ def render_board_view(
         preset=preset.name,
         island_report=island_report,
         diff_stats=diff_stats,
+        physics_report=physics_report,
     )
