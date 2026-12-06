@@ -293,12 +293,17 @@ def check_source_vs_gerber(
     gtp_geom = _gerber_layer_to_shapely(fab_pack.gerbers["GTP"]) if "GTP" in fab_pack.gerbers else None
     gts_geom = _gerber_layer_to_shapely(fab_pack.gerbers["GTS"]) if "GTS" in fab_pack.gerbers else None
 
-    # Build expected source GTP geometry from .epcb2 (layer 7 custom fills)
+    # Build expected source GTP geometry from .epcb2 (layer 7 custom fills) and check L9 assembly fills
     src_l7_geoms = [
         g for f in board.fills if f.layer_id == 7
         for g in [fill_to_polygon(f)] if g is not None
     ]
     src_l7_union = unary_union(src_l7_geoms) if src_l7_geoms else None
+    src_l9_geoms = [
+        g for f in board.fills if f.layer_id == 9
+        for g in [fill_to_polygon(f)] if g is not None
+    ]
+    src_l9_union = unary_union(src_l9_geoms) if src_l9_geoms else None
 
     for p in board.pads:
         if not p.is_smd or p.layer_id != 1:
@@ -311,10 +316,14 @@ def check_source_vs_gerber(
         comp_bb = [round(v, 3) for v in (comp.bbox if comp else pg.bounds)]
 
         # --- Expected source GTP area on this pad ---
+        has_l7_on_pad = bool(src_l7_union is not None and src_l7_union.intersects(pg) and src_l7_union.intersection(pg).area > 1e-4)
+        has_l9_on_pad = bool(src_l9_union is not None and src_l9_union.intersects(pg) and src_l9_union.intersection(pg).area > 1e-4)
         src_paste_geom = None
         if not p.paste_disabled:
-            src_paste_geom = pad_to_polygon(p, expansion_mm=(p.top_paste_expansion or 0.0))
-        if src_l7_union is not None and src_l7_union.intersects(pg):
+            # In EasyEDA Pro, POLYGON pads with topPasteExpansion=None defer to explicit L7 fills when present
+            if not (p.shape == "POLYGON" and p.top_paste_expansion is None and has_l7_on_pad):
+                src_paste_geom = pad_to_polygon(p, expansion_mm=(p.top_paste_expansion or 0.0))
+        if has_l7_on_pad and src_l7_union is not None:
             l7_part = src_l7_union.intersection(pg)
             src_paste_geom = l7_part if src_paste_geom is None else src_paste_geom.union(l7_part)
         src_paste_pct = (100.0 * src_paste_geom.intersection(pg).area / pg.area) if src_paste_geom is not None else 0.0
@@ -324,8 +333,13 @@ def check_source_vs_gerber(
             gerb_inter = gtp_geom.intersection(pg)
             gerb_paste_pct = 100.0 * gerb_inter.area / pg.area
 
-            # Skip intentional testpoints/fiducials (single-pad TP/FID with paste disabled)
-            is_intentional_nopaste = p.designator.upper().startswith(("TP", "FID", "MH", "H")) and p.paste_disabled
+            # Skip intentional no-paste pads: testpoints/fiducials/FPC gold fingers (J* with paste disabled and no L9 mistake)
+            is_intentional_nopaste = (
+                p.paste_disabled
+                and not has_l9_on_pad
+                and not p.is_epad
+                and p.designator.upper().startswith(("TP", "FID", "MH", "H", "J", "CN"))
+            )
 
             if gerb_paste_pct < 2.0 and not is_intentional_nopaste:
                 metrics["gtp_zero_paste_pads"] += 1

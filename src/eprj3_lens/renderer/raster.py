@@ -359,19 +359,29 @@ def _rasterize_binary_mask_source(
     elif role in ("GTP", "GBP"):
         pad_lid = 1 if role == "GTP" else 2
         paste_lid = 7 if role == "GTP" else 8
+        # Collect explicit layer 7/8 FILL polygons first (in EasyEDA Pro, POLYGON pads
+        # with topPasteExpansion=None defer to explicit L7/L8 paste windows when present)
+        from shapely.ops import unary_union as _uu
+
+        explicit_geoms = []
+        for fill in board.fills:
+            if fill.layer_id == paste_lid:
+                g = fill_to_polygon(fill)
+                if g is not None:
+                    explicit_geoms.append(g)
+                    if bbox_intersects(g.bounds, win):
+                        _draw_shapely_polygon(draw, vp, g, fill=255)  # type: ignore[arg-type]
+        explicit_union = _uu(explicit_geoms) if explicit_geoms else None
+
         # Auto-paste SMD pads (where paste not disabled)
         for p in board.pads:
             if p.layer_id == pad_lid and p.is_smd and not p.paste_disabled:
                 exp = p.top_paste_expansion if pad_lid == 1 else p.bot_paste_expansion
                 pg = pad_to_polygon(p, expansion_mm=exp or 0.0)
+                if p.shape == "POLYGON" and exp is None and explicit_union is not None and explicit_union.intersects(pg):
+                    continue
                 if bbox_intersects(pg.bounds, win):
                     _draw_shapely_polygon(draw, vp, pg, fill=255)  # type: ignore[arg-type]
-        # Explicit layer 7/8 FILL polygons (custom stencil windows)
-        for fill in board.fills:
-            if fill.layer_id == paste_lid:
-                g = fill_to_polygon(fill)
-                if g is not None and bbox_intersects(g.bounds, win):
-                    _draw_shapely_polygon(draw, vp, g, fill=255)  # type: ignore[arg-type]
 
     elif role in ("GTS", "GBS"):
         pad_lid = 1 if role == "GTS" else 2
@@ -602,16 +612,28 @@ def _draw_annotations(
         tb = draw.textbbox((0, 0), ann.label, font=font)
         tw, th = tb[2] - tb[0] + 12, tb[3] - tb[1] + 8
         # Prefer placing offset from marker so we don't cover the defect itself
-        offsets = [
-            (tw // 2 + 18, -th - 10),
-            (-tw // 2 - 18, -th - 10),
-            (tw // 2 + 18, th + 10),
-            (-tw // 2 - 18, th + 10),
-            (0, -th - 22),
-            (0, th + 22),
-            (tw // 2 + 24, 0),
-            (-tw // 2 - 24, 0),
-        ]
+        if vp.scale >= 100.0:
+            offsets = [
+                (0, -165),
+                (0, 165),
+                (tw // 2 + 120, -140),
+                (-tw // 2 - 120, -140),
+                (tw // 2 + 120, 140),
+                (-tw // 2 - 120, 140),
+                (tw // 2 + 30, -th - 18),
+                (-tw // 2 - 30, -th - 18),
+            ]
+        else:
+            offsets = [
+                (tw // 2 + 18, -th - 10),
+                (-tw // 2 - 18, -th - 10),
+                (tw // 2 + 18, th + 10),
+                (-tw // 2 - 18, th + 10),
+                (0, -th - 22),
+                (0, th + 22),
+                (tw // 2 + 24, 0),
+                (-tw // 2 - 24, 0),
+            ]
         box_pos = placer.try_place(px, py, tw, th, offsets=offsets)
         if box_pos is None:
             # Force-place clamped inside viewport for high-priority defect annotations
