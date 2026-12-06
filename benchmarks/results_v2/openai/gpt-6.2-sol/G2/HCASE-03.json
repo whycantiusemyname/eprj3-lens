@@ -4,9 +4,9 @@
   "findings": [],
   "answers": {},
   "tools_used": [
-    "eprj3-lens summary",
-    "eprj3-lens check",
-    "eprj3-lens slice",
-    "eprj3-lens view"
+    "summary",
+    "check",
+    "slice",
+    "view"
   ]
 }

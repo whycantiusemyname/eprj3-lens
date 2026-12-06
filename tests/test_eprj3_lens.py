@@ -671,3 +671,32 @@ def test_cpl_arrow_zero_degree_and_module_cli_utf8(tmp_path: Path):
     assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
     parsed = json.loads(proc.stdout.decode("utf-8"))
     assert "board_size_mm" in parsed and "counts" in parsed
+
+
+def test_halo_spec_signed_hex_and_top_check_preset_and_grader_blind_map(tmp_path: Path):
+    """Regression tests from v2-Hard forensic audit:
+    1) parse_halo_spec supports SKILL.md signed offset + #hexcolor syntax;
+    2) get_preset('top_check') exists symmetrically with 'bottom_check';
+    3) benchmarks.grade._resolve_group_blind_map resolves G1 vs G2 maps without mixup.
+    """
+    from benchmarks.grade import _resolve_group_blind_map
+    from eprj3_lens.renderer.presets import get_preset, parse_halo_spec
+
+    halos = parse_halo_spec("outline:-0.5:#ff5252,pad:+0.15:#00d9ff,via:0.20")
+    assert halos["outline"] == pytest.approx(0.5)
+    assert halos["pad"] == pytest.approx(0.15)
+    assert halos["via"] == pytest.approx(0.20)
+
+    top_p = get_preset("top_check")
+    assert "TOP_COPPER" in top_p.layers and "TOP_SILK" in top_p.layers and "PADS_TOP" in top_p.layers
+
+    # Verify G1 never gets silently misgraded by blind_map_G2.json
+    bdir = tmp_path / "blind_maps"
+    bdir.mkdir()
+    g1_bm = bdir / "blind_map_G1.json"
+    g2_bm = bdir / "blind_map_G2.json"
+    g1_bm.write_text("{}", encoding="utf-8")
+    g2_bm.write_text("{}", encoding="utf-8")
+    assert _resolve_group_blind_map(bdir, tmp_path, "G1", {}) == g1_bm
+    assert _resolve_group_blind_map(bdir, tmp_path, "G2", {}) == g2_bm
+    assert _resolve_group_blind_map(g2_bm, tmp_path, "G1", {}) == g1_bm

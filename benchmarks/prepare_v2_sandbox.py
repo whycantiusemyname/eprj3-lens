@@ -357,7 +357,7 @@ def prepare_v2_sandboxes(
                 {
                     "benchmark": payload.get("benchmark", "eprj3-lens-bench-v2-hard"),
                     "group": group,
-                    "sandbox_dir": str(g_dir.resolve()),
+                    "sandbox_dir": f"<sandbox>/{group}",
                     "blind_to_real": blind_to_real,
                     "real_to_blind": real_to_blind,
                 },

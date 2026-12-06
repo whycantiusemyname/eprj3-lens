@@ -6,8 +6,8 @@
     "g1_threads_audited": 16,
     "total_g1_commands_scanned": 214,
     "scratch_scripts_inspected": [
-      "C:/Users/Nana Daiba/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/1d1d017b-4136-414e-a3eb-4d811045079b/scratch/analyze.py",
-      "C:/Users/Nana Daiba/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/3d882830-3601-4f24-8747-94b111b5b813/scratch/analyze_g1.py"
+      "<scratch>/analyze.py",
+      "<scratch>/analyze_g1.py"
     ],
     "trajectory_violations_count": 0,
     "trajectory_violations": [],

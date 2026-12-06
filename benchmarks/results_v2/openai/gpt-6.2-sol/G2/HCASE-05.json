@@ -6,20 +6,20 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U5",
       "severity": "ERROR",
-      "message": "In the mirrored bottom Gerber view, the CH340N silkscreen dot is at the upper-left corner beside pad 5, with the notch on the upper end. Copper pin 1 is at the diagonally opposite lower-right corner."
+      "message": "In the mirrored bottom Gerber view, the pin-1 dot is at the upper-left corner beside pad 5 and the U-notch faces the pad 4/5 end. Copper pad 1 is at the diagonally opposite lower-right corner."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "R33",
       "severity": "ERROR",
-      "message": "The top silkscreen R33 label clears the pads but sits to the left of R51, aligned with R51's 0402 pad row. R33's own pad row is 1.10 mm below R51's row."
+      "message": "The top Gerber prints R33 beside the R51 row. The label is 0.66 mm from the R51 pad envelope and 1.00 mm from its own, with zero solder-mask overlap and no pad-overlap DRC finding for R33."
     }
   ],
   "answers": {},
   "tools_used": [
-    "eprj3-lens summary",
-    "eprj3-lens check",
-    "eprj3-lens slice",
-    "eprj3-lens view"
+    "summary",
+    "check",
+    "slice",
+    "view"
   ]
 }

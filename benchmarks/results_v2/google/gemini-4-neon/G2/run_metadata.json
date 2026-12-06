@@ -8,91 +8,100 @@
     "thought_level": "high"
   },
   "group": "G2",
+  "prompt_protocol": "zero-hint-unified-v2",
   "blind_map_file": "blind_map_G2.json",
-  "mean_elapsed_s": 540.8,
-  "total_elapsed_s": 4326.5,
-  "mean_view_calls": 18.62,
-  "total_view_calls": 149,
+  "mean_elapsed_s": 765.3,
+  "total_elapsed_s": 6122.1,
+  "mean_view_calls": 19.0,
+  "total_view_calls": 152,
   "tasks": {
     "HCASE-01": {
       "blind_id": "HCASE-01",
       "real_task_id": "H-02",
-      "elapsed_s": 354.3,
-      "view_calls": 16,
-      "top_level_view_pngs": 16,
+      "elapsed_s": 777.0,
+      "view_calls": 19,
+      "top_level_view_pngs": 19,
+      "total_work_pngs": 27,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:18:41.992Z",
-      "completed_at": "2026-12-06T20:24:36.270Z"
+      "started_at": "2026-12-06T21:50:07.659Z",
+      "completed_at": "2026-12-06T22:03:04.615Z"
     },
     "HCASE-02": {
       "blind_id": "HCASE-02",
       "real_task_id": "H-01",
-      "elapsed_s": 578.2,
-      "view_calls": 17,
-      "top_level_view_pngs": 17,
+      "elapsed_s": 804.8,
+      "view_calls": 16,
+      "top_level_view_pngs": 16,
+      "total_work_pngs": 23,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:19:17.981Z",
-      "completed_at": "2026-12-06T20:28:56.189Z"
+      "started_at": "2026-12-06T21:50:07.933Z",
+      "completed_at": "2026-12-06T22:03:32.693Z"
     },
     "HCASE-03": {
       "blind_id": "HCASE-03",
       "real_task_id": "H-08",
-      "elapsed_s": 541.0,
-      "view_calls": 22,
-      "top_level_view_pngs": 22,
+      "elapsed_s": 755.0,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "total_work_pngs": 18,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:19:37.792Z",
-      "completed_at": "2026-12-06T20:28:38.774Z"
+      "started_at": "2026-12-06T21:50:08.160Z",
+      "completed_at": "2026-12-06T22:02:43.162Z"
     },
     "HCASE-04": {
       "blind_id": "HCASE-04",
       "real_task_id": "H-05",
-      "elapsed_s": 589.0,
-      "view_calls": 17,
-      "top_level_view_pngs": 17,
+      "elapsed_s": 824.5,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "total_work_pngs": 26,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:20:02.455Z",
-      "completed_at": "2026-12-06T20:29:51.410Z"
+      "started_at": "2026-12-06T21:50:08.364Z",
+      "completed_at": "2026-12-06T22:03:52.849Z"
     },
     "HCASE-05": {
       "blind_id": "HCASE-05",
       "real_task_id": "H-04",
-      "elapsed_s": 762.3,
-      "view_calls": 25,
-      "top_level_view_pngs": 25,
+      "elapsed_s": 1014.3,
+      "view_calls": 28,
+      "top_level_view_pngs": 28,
+      "total_work_pngs": 36,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:20:13.421Z",
-      "completed_at": "2026-12-06T20:32:55.739Z"
+      "started_at": "2026-12-06T21:50:08.531Z",
+      "completed_at": "2026-12-06T22:07:02.798Z"
     },
     "HCASE-06": {
       "blind_id": "HCASE-06",
       "real_task_id": "H-07",
-      "elapsed_s": 445.8,
+      "elapsed_s": 620.9,
       "view_calls": 18,
       "top_level_view_pngs": 18,
+      "total_work_pngs": 34,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:20:37.245Z",
-      "completed_at": "2026-12-06T20:28:03.037Z"
+      "started_at": "2026-12-06T21:50:08.687Z",
+      "completed_at": "2026-12-06T22:00:29.635Z"
     },
     "HCASE-07": {
       "blind_id": "HCASE-07",
       "real_task_id": "H-06",
-      "elapsed_s": 472.0,
-      "view_calls": 16,
-      "top_level_view_pngs": 16,
+      "elapsed_s": 697.8,
+      "view_calls": 15,
+      "top_level_view_pngs": 15,
+      "total_work_pngs": 31,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:20:49.347Z",
-      "completed_at": "2026-12-06T20:28:41.328Z"
+      "started_at": "2026-12-06T21:50:08.937Z",
+      "completed_at": "2026-12-06T22:01:46.700Z"
     },
     "HCASE-08": {
       "blind_id": "HCASE-08",
       "real_task_id": "H-03",
-      "elapsed_s": 583.9,
-      "view_calls": 18,
-      "top_level_view_pngs": 18,
+      "elapsed_s": 627.9,
+      "view_calls": 20,
+      "top_level_view_pngs": 20,
+      "total_work_pngs": 28,
       "executed_model": "gemini-4-neon-high",
-      "started_at": "2026-12-06T20:21:02.672Z",
-      "completed_at": "2026-12-06T20:30:46.585Z"
+      "started_at": "2026-12-06T21:50:09.106Z",
+      "completed_at": "2026-12-06T22:00:36.977Z"
     }
   }
 }

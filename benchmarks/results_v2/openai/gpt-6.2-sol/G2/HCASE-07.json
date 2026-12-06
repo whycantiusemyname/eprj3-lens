@@ -6,26 +6,26 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U4",
       "severity": "ERROR",
-      "message": "The top Gerber silkscreen dot is at the pad 5 corner, diagonally opposite copper pad 1 at (24.20, 5.29) mm."
+      "message": "The top Gerber silkscreen dot is at the upper-right pin-5 corner (26.59, 8.32 mm). Copper pin 1 is at the diagonally opposite lower-left corner (24.20, 5.29 mm)."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "C10",
       "severity": "ERROR",
-      "message": "The top silkscreen label is clear of copper and sits directly above C11, about 1.0 mm from C11's center and 2.8 mm from C10's center."
+      "message": "The top Gerber C10 label is directly above C11, 0.62 mm from C11's pad envelope and 1.91 mm from C10's, with zero pad overlap."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "C11",
       "severity": "ERROR",
-      "message": "The top silkscreen label is clear of copper in the D2/D3 area, about 1.2 mm from D3's nearest pad edge and 1.8 mm from C11's nearest pad edge. The C10 label occupies the space directly above C11."
+      "message": "The top Gerber C11 label sits beside the D2/D3 pair, 1.12 mm from D3's pad envelope and 1.72 mm from C11's, with zero pad overlap. The C10 label is closer to C11's footprint."
     }
   ],
   "answers": {},
   "tools_used": [
-    "summary",
-    "check",
-    "slice",
-    "view"
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
   ]
 }

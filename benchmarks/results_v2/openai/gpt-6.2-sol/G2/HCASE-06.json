@@ -6,7 +6,7 @@
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "Q2",
       "severity": "ERROR",
-      "message": "Revision B CPL specifies 0° for bottom-side Q2. The PCB places Q2 at 270°, with the same DFN-8 pad orientation and Pin-1 position relative to its center as Q1, whose CPL specifies 270°. The Q2 CPL rotation is off by 90°."
+      "message": "Revision B CPL specifies 0° for bottom-side Q2. Its PCB footprint is at 270° and its pin-1 pad and asymmetric land pattern have the same orientation as identical Q1, whose CPL specifies 270°. The Q2 placement is off by 90°."
     }
   ],
   "answers": {},

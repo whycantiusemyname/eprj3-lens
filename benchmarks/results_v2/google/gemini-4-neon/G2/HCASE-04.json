@@ -6,13 +6,13 @@
       "rule_id": "gerber.paste_coverage",
       "component": "U12",
       "severity": "ERROR",
-      "message": "Populated 8-pin SMD IC U12 (INA240A2PWR, TSSOP-8, Top layer) has 0% solder paste on all 8 SMD pads (pins 1-8) in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects 100% paste coverage; confirmed by eprj3-lens check and GTP XOR/side-by-side Gerber visual diff."
+      "message": "Populated 8-pin SMD IC U12 (INA240A2PWR, TSSOP-8_L4.4-W3.0-P0.65-LS6.4-BL) has 0% solder paste coverage across all 8 SMD pads (U12.1-U12.8) in exported Gerber_TopPasteMaskLayer.GTP while hcase_04_board.epcb2 expects 100% paste coverage; confirmed by eprj3-lens check, side-by-side Source-vs-Gerber view, and GTP onion_diff."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "Q6",
       "severity": "ERROR",
-      "message": "Populated bottom-side MOSFET Q6 (CJAC13TH06, PDFN-8, Layer B) has CPL.csv Rotation=180.0 conflicting by 90 deg with its PCB footprint angle (90.0 deg) and identical bottom-side siblings Q3, Q2, and Q7 (all PCB 90.0 deg, CPL 90 deg, identical Pin-1 offset -2.792,-1.905 mm); confirmed visually via mirrored bottom-side view with CPL orientation arrows."
+      "message": "Populated bottom-layer MOSFET Q6 (CJAC13TH06, PDFN-8_L5.8-W4.9-P1.27-LS6.1-BL at 39.624, 29.210 mm) has CPL.csv Rotation=180.0 deg, conflicting by +90 deg with its PCB footprint angle (90.0 deg) and identical bottom-layer siblings Q2, Q3, and Q7 (all Pin-1 offset -2.792, -1.905 mm and Rotation=90 deg); confirmed by mirrored bottom-side view with CPL orientation arrows."
     }
   ],
   "answers": {},

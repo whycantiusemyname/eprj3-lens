@@ -6,19 +6,19 @@
       "rule_id": "gerber.paste_coverage",
       "component": "U1",
       "severity": "ERROR",
-      "message": "Populated QFN-64 IC U1 (CH634W6G, 65 SMD pads including EPAD) has 0.0% solder paste coverage on all 65 pads in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects ~100% paste on pins 1-64 and 72.6% on EPAD pin 65 (30.43 mm^2 missing in GTP XOR diff)."
+      "message": "Populated 65-pad Top-layer QFN-64 IC U1 (CH634W6G) has 0.0% solder paste coverage (65/65 SMD pads missing, 30.30 mm^2 expected) in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects full paste stencil openings; confirmed by eprj3-lens check (GERBER_PASTE_ZERO on all 65 pads), XOR diff (IoU=3.1%), and side-by-side .epcb2 vs Gerber visual inspection."
     },
     {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "Bottom-side QFN-20 IC U2 (CH211D) has its GBO silkscreen Pin-1 indicator dot placed at the opposite diagonal corner (adjacent to pins 10/11, top-left in mirrored bottom view) instead of the actual electrical copper Pin-1 pad (pin 1 SPI_MISO/SDA at bottom-right in mirrored bottom view, 74.73, 8.95 mm) — a 180-degree diagonal mismatch verified in both .epcb2 and real Gerber GBO."
+      "message": "Populated Bottom-layer QFN-20 IC U2 (CH211D, center 76.231, 9.751 mm) has its Bottom silkscreen (GBO) Pin-1 circular dot at (78.139, 11.021 mm) (top-left in mirrored bottom view, adjacent to Pins 10/11), placed at the opposite diagonal corner (180 deg opposite) from its actual electrical copper Pin-1 pad (Pin 1 SPI_MISO/SDA at 74.731, 8.950 mm, bottom-right in mirrored bottom view; also contradicting L49 component marking at 74.731, 8.250 mm); confirmed in both .epcb2 and exported Gerber_BottomSilkscreenLayer.GBO."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "R1",
       "severity": "ERROR",
-      "message": "Top-side 0402 resistor R1 (populated 10k) has its GTO silkscreen designator 'R1' sitting clear of copper pads (0 pad-overlap DRC) at (63.43, 15.74) mm, shifted upward from R1's body at (65.93, 14.76) mm to sit directly left-adjacent to and horizontally aligned with neighboring resistor R2 at (65.95, 16.01) mm, leaving R1 unlabeled and creating direct assembly/rework misidentification risk with R2."
+      "message": "Populated Top-layer 0402 resistor R1 (10kOhm, body at 65.931, 14.755 mm) has its visible GTO designator silkscreen 'R1' sitting clear of all copper pads (0 pad-overlap DRC) at ~(63.93, 16.12 mm), directly to the left of and horizontally aligned with neighboring resistor R2 (65.945, 16.013 mm; dy=0.11 mm, 2.02 mm center-to-center to R2 vs 2.43 mm to R1), leaving R1 unlabeled and creating direct assembly/rework misidentification with R2; confirmed in both .epcb2 and exported Gerber_TopSilkscreenLayer.GTO."
     }
   ],
   "answers": {},

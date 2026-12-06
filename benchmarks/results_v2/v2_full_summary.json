@@ -8,8 +8,8 @@
     "g1_threads_audited": 16,
     "total_g1_commands_scanned": 214,
     "scratch_scripts_inspected": [
-      "C:/Users/Nana Daiba/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/1d1d017b-4136-414e-a3eb-4d811045079b/scratch/analyze.py",
-      "C:/Users/Nana Daiba/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/3d882830-3601-4f24-8747-94b111b5b813/scratch/analyze_g1.py"
+      "<scratch>/analyze.py",
+      "<scratch>/analyze_g1.py"
     ],
     "trajectory_violations_count": 0,
     "trajectory_violations": [],
@@ -35,270 +35,822 @@
   ],
   "g2_leaderboard": [
     {
-      "key": "gpt-6.2-astra__G2",
       "vendor": "openai",
       "model": "gpt-6.2-astra",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6.2-astra",
+      "exact_board_match_rate": 1.0,
+      "exact_boards": 8,
+      "total_boards": 8,
+      "defect_f1": 1.0,
+      "defect_recall": 1.0,
+      "defect_precision": 1.0,
       "tp": 14,
       "fp": 0,
       "fn": 0,
-      "recall": 1.0,
-      "precision": 1.0,
-      "f1": 1.0,
-      "exact_board_count": 8,
-      "exact_board_rate": 1.0,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 163.2,
       "mean_view_calls": 9.25,
-      "total_view_calls": 74
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gemini-4-carbon__G2",
+      "vendor": "google",
+      "model": "gemini-4-neon",
+      "provider": "antigravity",
+      "group": "G2",
+      "exact_board_match_rate": 1.0,
+      "exact_boards": 8,
+      "total_boards": 8,
+      "defect_f1": 1.0,
+      "defect_recall": 1.0,
+      "defect_precision": 1.0,
+      "tp": 14,
+      "fp": 0,
+      "fn": 0,
+      "clean_board_fpr": 0.0,
+      "mean_elapsed_s": 765.3,
+      "mean_view_calls": 19.0,
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
       "vendor": "google",
       "model": "gemini-4-carbon",
       "provider": "antigravity",
       "group": "G2",
-      "executed_model": "gemini-4-carbon-high",
+      "exact_board_match_rate": 1.0,
+      "exact_boards": 8,
+      "total_boards": 8,
+      "defect_f1": 1.0,
+      "defect_recall": 1.0,
+      "defect_precision": 1.0,
       "tp": 14,
       "fp": 0,
       "fn": 0,
-      "recall": 1.0,
-      "precision": 1.0,
-      "f1": 1.0,
-      "exact_board_count": 8,
-      "exact_board_rate": 1.0,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 1203.5,
       "mean_view_calls": 13.62,
-      "total_view_calls": 109
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6.2-sol__G2",
       "vendor": "openai",
       "model": "gpt-6.2-sol",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6.2-sol",
+      "exact_board_match_rate": 0.875,
+      "exact_boards": 7,
+      "total_boards": 8,
+      "defect_f1": 0.9655,
+      "defect_recall": 1.0,
+      "defect_precision": 0.9333,
       "tp": 14,
       "fp": 1,
       "fn": 0,
-      "recall": 1.0,
-      "precision": 0.9333333333333333,
-      "f1": 0.9655172413793104,
-      "exact_board_count": 7,
-      "exact_board_rate": 0.875,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
-      "mean_elapsed_s": 181.2,
-      "mean_view_calls": 17.62,
-      "total_view_calls": 141
+      "mean_elapsed_s": 252.5,
+      "mean_view_calls": 10.38,
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gemini-4-neon__G2",
-      "vendor": "google",
-      "model": "gemini-4-neon",
-      "provider": "antigravity",
-      "group": "G2",
-      "executed_model": "gemini-4-neon-high",
-      "tp": 14,
-      "fp": 1,
-      "fn": 0,
-      "recall": 1.0,
-      "precision": 0.9333333333333333,
-      "f1": 0.9655172413793104,
-      "exact_board_count": 7,
-      "exact_board_rate": 0.875,
-      "verdict_accuracy": 1.0,
-      "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
-      "mean_elapsed_s": 540.8,
-      "mean_view_calls": 18.62,
-      "total_view_calls": 149
-    },
-    {
-      "key": "gpt-6-astra__G2",
       "vendor": "openai",
       "model": "gpt-6-astra",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6-astra",
+      "exact_board_match_rate": 0.875,
+      "exact_boards": 7,
+      "total_boards": 8,
+      "defect_f1": 0.963,
+      "defect_recall": 0.9286,
+      "defect_precision": 1.0,
       "tp": 13,
       "fp": 0,
       "fn": 1,
-      "recall": 0.9285714285714286,
-      "precision": 1.0,
-      "f1": 0.962962962962963,
-      "exact_board_count": 7,
-      "exact_board_rate": 0.875,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 191.2,
       "mean_view_calls": 10.38,
-      "total_view_calls": 83
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gemini-4-hydrogen__G2",
       "vendor": "google",
       "model": "gemini-4-hydrogen",
       "provider": "antigravity",
       "group": "G2",
-      "executed_model": "gemini-4-hydrogen-high",
+      "exact_board_match_rate": 0.875,
+      "exact_boards": 7,
+      "total_boards": 8,
+      "defect_f1": 0.963,
+      "defect_recall": 0.9286,
+      "defect_precision": 1.0,
       "tp": 13,
       "fp": 0,
       "fn": 1,
-      "recall": 0.9285714285714286,
-      "precision": 1.0,
-      "f1": 0.962962962962963,
-      "exact_board_count": 7,
-      "exact_board_rate": 0.875,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 848.1,
       "mean_view_calls": 18.5,
-      "total_view_calls": 148
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6.1-terra__G2",
       "vendor": "openai",
       "model": "gpt-6.1-terra",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6.1-terra",
+      "exact_board_match_rate": 0.875,
+      "exact_boards": 7,
+      "total_boards": 8,
+      "defect_f1": 0.9231,
+      "defect_recall": 0.8571,
+      "defect_precision": 1.0,
       "tp": 12,
       "fp": 0,
       "fn": 2,
-      "recall": 0.8571428571428571,
-      "precision": 1.0,
-      "f1": 0.923076923076923,
-      "exact_board_count": 7,
-      "exact_board_rate": 0.875,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 98.4,
       "mean_view_calls": 2.12,
-      "total_view_calls": 17
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6.1-sol__G2",
       "vendor": "openai",
       "model": "gpt-6.1-sol",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6.1-sol",
+      "exact_board_match_rate": 0.75,
+      "exact_boards": 6,
+      "total_boards": 8,
+      "defect_f1": 0.9286,
+      "defect_recall": 0.9286,
+      "defect_precision": 0.9286,
       "tp": 13,
       "fp": 1,
       "fn": 1,
-      "recall": 0.9285714285714286,
-      "precision": 0.9285714285714286,
-      "f1": 0.9285714285714286,
-      "exact_board_count": 6,
-      "exact_board_rate": 0.75,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 237.3,
       "mean_view_calls": 11.38,
-      "total_view_calls": 91
+      "per_task": {
+        "H-01": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6-sol__G2",
       "vendor": "openai",
       "model": "gpt-6-sol",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6-sol",
+      "exact_board_match_rate": 0.5,
+      "exact_boards": 4,
+      "total_boards": 8,
+      "defect_f1": 0.8,
+      "defect_recall": 0.7143,
+      "defect_precision": 0.9091,
       "tp": 10,
       "fp": 1,
       "fn": 4,
-      "recall": 0.7142857142857143,
-      "precision": 0.9090909090909091,
-      "f1": 0.8,
-      "exact_board_count": 4,
-      "exact_board_rate": 0.5,
-      "verdict_accuracy": 1.0,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 241.6,
       "mean_view_calls": 10.75,
-      "total_view_calls": 86
+      "per_task": {
+        "H-01": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6-luna__G2",
       "vendor": "openai",
       "model": "gpt-6-luna",
       "provider": "codex",
       "group": "G2",
-      "executed_model": "gpt-6-luna",
+      "exact_board_match_rate": 0.125,
+      "exact_boards": 1,
+      "total_boards": 8,
+      "defect_f1": 0.1111,
+      "defect_recall": 0.0714,
+      "defect_precision": 0.25,
       "tp": 1,
       "fp": 3,
       "fn": 13,
-      "recall": 0.07142857142857142,
-      "precision": 0.25,
-      "f1": 0.11111111111111112,
-      "exact_board_count": 1,
-      "exact_board_rate": 0.125,
-      "verdict_accuracy": 0.375,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 169.2,
       "mean_view_calls": 4.25,
-      "total_view_calls": 34
+      "per_task": {
+        "H-01": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-04": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-06": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     }
   ],
   "g1_baselines": [
     {
-      "key": "gemini-4-neon__G1",
       "vendor": "google",
       "model": "gemini-4-neon",
       "provider": "antigravity",
       "group": "G1",
-      "executed_model": "gemini-4-neon-high",
+      "exact_board_match_rate": 0.25,
+      "exact_boards": 2,
+      "total_boards": 8,
+      "defect_f1": 0.6667,
+      "defect_recall": 0.5,
+      "defect_precision": 1.0,
       "tp": 7,
       "fp": 0,
       "fn": 7,
-      "recall": 0.5,
-      "precision": 1.0,
-      "f1": 0.6666666666666666,
-      "exact_board_count": 2,
-      "exact_board_rate": 0.25,
-      "verdict_accuracy": 0.75,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 461.4,
       "mean_view_calls": 0.0,
-      "total_view_calls": 0
+      "per_task": {
+        "H-01": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-04": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     },
     {
-      "key": "gpt-6.2-sol__G1",
       "vendor": "openai",
       "model": "gpt-6.2-sol",
       "provider": "codex",
       "group": "G1",
-      "executed_model": "gpt-6.2-sol",
+      "exact_board_match_rate": 0.125,
+      "exact_boards": 1,
+      "total_boards": 8,
+      "defect_f1": 0.5455,
+      "defect_recall": 0.4286,
+      "defect_precision": 0.75,
       "tp": 6,
       "fp": 2,
       "fn": 8,
-      "recall": 0.42857142857142855,
-      "precision": 0.75,
-      "f1": 0.5454545454545454,
-      "exact_board_count": 1,
-      "exact_board_rate": 0.125,
-      "verdict_accuracy": 0.875,
       "clean_board_fpr": 0.0,
-      "evidence_grounding": 1.0,
       "mean_elapsed_s": 135.8,
       "mean_view_calls": 0.0,
-      "total_view_calls": 0
+      "per_task": {
+        "H-01": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "exact": false
+        },
+        "H-04": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-06": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
     }
   ],
   "per_defect_class": {
@@ -2363,5 +2915,6 @@
         }
       }
     }
-  }
+  },
+  "prompt_protocol": "100% unified zero-hint review prompt across all 10 G2 models (Pilot models gpt-6.2-sol and gemini-4-neon re-run under identical Batch-2 zero-hint prompt)"
 }

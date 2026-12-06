@@ -6,13 +6,13 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U4",
       "severity": "ERROR",
-      "message": "Both top silkscreen pin-1 dots are at the pad-5 corner, diagonally opposite copper pad 1. The PCB source and exported GTO show the same placement."
+      "message": "The PCB and top silkscreen Gerber place the pin-1 dots at the upper-left corner next to pad 5 (52.182, 45.720 mm). Copper pad 1 is at the diagonally opposite lower-right corner (57.546, 41.910 mm)."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "LED2",
       "severity": "ERROR",
-      "message": "CPL specifies 0° for LED2, while its PCB footprint is at 180°. Its pin-1 pad is on the same side as LED1 and LED3, both listed at 180° in the CPL."
+      "message": "CPL.csv specifies 0° while the PCB footprint is at 180°. Pad 1 and the polarity mark face the same side as LED1 and LED3, whose CPL entries are both 180°."
     }
   ],
   "answers": {},

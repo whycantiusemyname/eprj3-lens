@@ -6,13 +6,13 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "The top silkscreen dot is at the lower-right corner beside pad 4, diagonally opposite copper pin 1 at the upper-left corner. The exported GTO shows the same misplaced dot."
+      "message": "The top-silkscreen Pin 1 dot is at the lower-right corner beside pad 4. Copper pad 1 is at the diagonally opposite upper-left corner."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "C12",
       "severity": "ERROR",
-      "message": "The C12 top silkscreen label sits directly below neighboring C13 and closer to C13 than to C12. The label clears the pads and appears in the same position in the exported GTO."
+      "message": "The C12 top-silkscreen label sits beneath C13 and clears all copper pads. The nearest pad is C13 pad 1 at 0.52 mm, while the nearest C12 pad is 0.72 mm away."
     }
   ],
   "answers": {},

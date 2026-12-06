@@ -174,7 +174,11 @@ def parse_layer_spec(spec: str) -> Dict[str, float]:
 
 
 def parse_halo_spec(spec: Optional[str]) -> Dict[str, float]:
-    """Parse deterministic geometric offset halo spec like 'pad:0.15,outline:0.35,stiffener:0.80'."""
+    """Parse deterministic geometric offset halo spec.
+
+    Supports both ``kind:mm`` (e.g. ``pad:0.15,outline:0.35,stiffener:0.80``)
+    and ``kind:[+-]mm[:#hexcolor]`` (e.g. ``outline:-0.5:#ff5252,pad:+0.15:#00d9ff``).
+    """
     out: Dict[str, float] = {}
     if not spec:
         return out
@@ -183,12 +187,17 @@ def parse_halo_spec(spec: Optional[str]) -> Dict[str, float]:
         if not item:
             continue
         if ":" not in item:
-            raise ValueError(f"Halo item '{item}' must be 'kind:mm', e.g. 'pad:0.15'")
-        kind, val = item.split(":", 1)
-        k = kind.strip().lower()
+            raise ValueError(f"Halo item '{item}' must be 'kind:mm' or 'kind:mm:#hexcolor', e.g. 'pad:0.15'")
+        parts = [p.strip() for p in item.split(":")]
+        if len(parts) < 2 or len(parts) > 3:
+            raise ValueError(f"Halo item '{item}' must be 'kind:mm' or 'kind:mm:#hexcolor'")
+        kind, val = parts[0], parts[1]
+        k = kind.lower()
         if k not in ("pad", "outline", "stiffener", "via"):
             raise ValueError(f"Unknown halo kind '{kind}'. Supported: pad, outline, stiffener, via")
-        out[k] = max(0.01, float(val.strip()))
+        if len(parts) == 3 and parts[2] and not parts[2].startswith("#"):
+            raise ValueError(f"Invalid halo color '{parts[2]}' in '{item}'; expected '#rrggbb'")
+        out[k] = max(0.01, abs(float(val)))
     return out
 
 
@@ -272,6 +281,21 @@ PRESETS: Dict[str, ViewPreset] = {
             "TOP_SOLDER_MASK",
             "TOP_SILK",
             "BOT_SILK",
+            "VIAS",
+        ),
+    ),
+    "top_check": ViewPreset(
+        name="top_check",
+        title="Top Side Inspection (GTL + GTS + GTP + GTO + Holes)",
+        description="Inspect top copper, GTS top solder mask openings, GTP top paste stencil, GTO top silkscreen & drills",
+        layers=(
+            "OUTLINE",
+            "TOP_POUR",
+            "TOP_COPPER",
+            "PADS_TOP",
+            "TOP_SOLDER_MASK",
+            "TOP_PASTE_MASK",
+            "TOP_SILK",
             "VIAS",
         ),
     ),

@@ -492,6 +492,40 @@ def _fmt_pct(v: Optional[float]) -> str:
     return "—" if v is None else f"{v * 100:.1f}%"
 
 
+def _resolve_group_blind_map(
+    blind_map_path: Optional[Path],
+    results_root: Path,
+    group: str,
+    meta: Dict[str, Any],
+) -> Optional[Path]:
+    """Resolve the exact blind map for a given ablation group (prevents G1/G2 map mixups)."""
+    grp = group.upper()
+    meta_file = str(meta.get("blind_map_file") or "").strip()
+    candidates: List[Path] = []
+    if blind_map_path is not None:
+        if blind_map_path.is_dir():
+            if meta_file:
+                candidates.append(blind_map_path / meta_file)
+            candidates.append(blind_map_path / f"blind_map_{grp}.json")
+        else:
+            # If user passed blind_map_G2.json while scanning G1, prefer sibling blind_map_G1.json if present
+            if re.match(r"^blind_map_G[012]\.json$", blind_map_path.name, re.IGNORECASE):
+                if meta_file:
+                    candidates.append(blind_map_path.parent / meta_file)
+                candidates.append(blind_map_path.parent / f"blind_map_{grp}.json")
+            candidates.append(blind_map_path)
+    else:
+        default_dir = results_root / "blind_maps"
+        if default_dir.is_dir():
+            if meta_file:
+                candidates.append(default_dir / meta_file)
+            candidates.append(default_dir / f"blind_map_{grp}.json")
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    return blind_map_path if (blind_map_path and blind_map_path.is_file()) else None
+
+
 def scan_results_and_build_leaderboard(
     results_root: Path,
     ground_truth_path: Path = DEFAULT_GT_PATH,
@@ -499,9 +533,14 @@ def scan_results_and_build_leaderboard(
     blind_map_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Scan benchmarks/results/<vendor>/<model>/<group>/ and generate a Markdown leaderboard."""
+    gt_payload = json.loads(ground_truth_path.read_text(encoding="utf-8"))
+    bench_name = gt_payload.get("benchmark", "eprj3-lens-bench")
+    bench_ver = gt_payload.get("version", "1.0")
     entries: List[Dict[str, Any]] = []
     if results_root.exists():
         for vendor_dir in sorted(p for p in results_root.iterdir() if p.is_dir()):
+            if vendor_dir.name == "blind_maps":
+                continue
             for model_dir in sorted(p for p in vendor_dir.iterdir() if p.is_dir()):
                 for group_dir in sorted(p for p in model_dir.iterdir() if p.is_dir()):
                     group = group_dir.name.upper()
@@ -510,12 +549,13 @@ def scan_results_and_build_leaderboard(
                     subs, meta = load_submissions(group_dir)
                     if not subs:
                         continue
+                    resolved_bm = _resolve_group_blind_map(blind_map_path, results_root, group, meta)
                     report = grade_submissions(
                         subs,
                         ground_truth_path=ground_truth_path,
                         group=group,
                         metadata=meta,
-                        blind_map_path=blind_map_path,
+                        blind_map_path=resolved_bm,
                     )
                     (group_dir / "grade_report.json").write_text(
                         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -548,16 +588,17 @@ def scan_results_and_build_leaderboard(
         by_model.setdefault((e["vendor"], e["model"]), {})[e["group"]] = e
 
     has_pure = any("T3-V (Pure)" in e["by_tier"] for e in entries)
+    heading = f"# `{bench_name} v{bench_ver}` Leaderboard"
     if has_pure:
         md_lines = [
-            "# `eprj3-lens-bench v1.0` Leaderboard",
+            heading,
             "",
             "| Vendor | Model | Group | Runner | Defect F1 | Recall | Precision | Clean FPR (T3-N) | T3-V Pure | T3-V All | Numeric (±2%) | Verdict Acc | Grounding |",
             "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     else:
         md_lines = [
-            "# `eprj3-lens-bench v1.0` Leaderboard",
+            heading,
             "",
             "| Vendor | Model | Group | Runner | Defect F1 | Recall | Precision | Clean FPR (T3-N) | T3-V Verdict | Numeric (±2%) | Verdict Acc | Grounding |",
             "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -589,8 +630,8 @@ def scan_results_and_build_leaderboard(
         if "G1" in gmap and "G2" in gmap:
             g1_f1 = gmap["G1"]["overall"].get("defect_f1") or 0.0
             g2_f1 = gmap["G2"]["overall"].get("defect_f1") or 0.0
-            g1_t3v = gmap["G1"]["by_tier"]["T3-V"].get("verdict_accuracy") or 0.0
-            g2_t3v = gmap["G2"]["by_tier"]["T3-V"].get("verdict_accuracy") or 0.0
+            g1_t3v = gmap["G1"]["by_tier"].get("T3-V", {}).get("verdict_accuracy") or 0.0
+            g2_t3v = gmap["G2"]["by_tier"].get("T3-V", {}).get("verdict_accuracy") or 0.0
             gains.append(
                 f"| {vendor} | `{model}` | {_fmt_pct(g1_f1)} | {_fmt_pct(g2_f1)} | **{(g2_f1 - g1_f1) * 100:+.1f} pp** "
                 f"| {_fmt_pct(g1_t3v)} | {_fmt_pct(g2_t3v)} | **{(g2_t3v - g1_t3v) * 100:+.1f} pp** |"

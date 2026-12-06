@@ -1,7 +1,7 @@
 {
   "benchmark": "eprj3-lens-bench-v2-hard",
   "group": "G2",
-  "sandbox_dir": "C:\\Users\\Nana Daiba\\.t3\\userdata\\antigravity-tmp\\ac0a3dfd6ddd\\run-D7H2RF\\eprj3_v2_sandbox\\G2",
+  "sandbox_dir": "<sandbox>/G2",
   "blind_to_real": {
     "HCASE-01": "H-02",
     "HCASE-02": "H-01",
