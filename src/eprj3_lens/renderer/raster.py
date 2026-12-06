@@ -361,8 +361,8 @@ def _rasterize_binary_mask_source(
     draw = ImageDraw.Draw(img)
     win = vp.bbox
 
-    if role in ("GTL", "GBL"):
-        lid = 1 if role == "GTL" else 2
+    if role in ("GTL", "GBL", "G1", "G2"):
+        lid = {"GTL": 1, "GBL": 2, "G1": 15, "G2": 16}[role]
         # Pours
         for pour in board.pours:
             if pour.layer_id == lid:
@@ -421,6 +421,21 @@ def _rasterize_binary_mask_source(
                     continue
                 if bbox_intersects(pg.bounds, win):
                     _draw_shapely_polygon(draw, vp, pg, fill=255)  # type: ignore[arg-type]
+
+    elif role in ("DRL", "DRILL", "VIA"):
+        for v in board.vias:
+            r = max(v.hole_diameter / 2.0, 0.12)
+            if bbox_intersects((v.cx - r, v.cy - r, v.cx + r, v.cy + r), win):
+                cx, cy = vp.to_px(v.cx, v.cy)
+                rp = max(2.0, vp.len_px(r))
+                draw.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], fill=255)
+        for p in board.pads:
+            if p.hole_diameter > 0:
+                r = p.hole_diameter / 2.0
+                if bbox_intersects((p.cx - r, p.cy - r, p.cx + r, p.cy + r), win):
+                    cx, cy = vp.to_px(p.cx, p.cy)
+                    rp = max(2.0, vp.len_px(r))
+                    draw.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], fill=255)
 
     elif role in ("GTS", "GBS"):
         pad_lid = 1 if role == "GTS" else 2
@@ -1327,6 +1342,11 @@ def _render_single_panel(
 
         ctx_layer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
         cd = ImageDraw.Draw(ctx_layer, "RGBA")
+        if role in ("DRL", "DRILL", "VIA"):
+            for p in board.pads:
+                pg = pad_to_polygon(p)
+                if bbox_intersects(pg.bounds, win):
+                    _draw_shapely_polygon(cd, vp, pg, fill=(95, 125, 165, 95), outline=(140, 175, 220, 150))
         for ring in board.board_outline:
             _draw_polyline(cd, vp, ring, 0.14, (240, 72, 235, 160))
         canvas = Image.alpha_composite(canvas, ctx_layer)
@@ -1844,6 +1864,40 @@ def _render_single_panel(
             canvas = Image.alpha_composite(canvas, blayer)
             if not has_hl:
                 legend_items.append(("Bottom Copper (GBL)", _scale_alpha(LAYER_COLORS["BOT_COPPER"], op)))
+
+        # --- Layers: Inner2 (L16 / G2) & Inner1 (L15 / G1) for 4-layer boards ---
+        for lid, pour_tok, cop_tok, label_txt in (
+            (16, "INNER2_POUR", "INNER2_COPPER", "Inner2 Copper (G2 / L16)"),
+            (15, "INNER1_POUR", "INNER1_COPPER", "Inner1 Copper (G1 / L15)"),
+        ):
+            if lop(pour_tok) > 0:
+                op = lop(pour_tok)
+                ilayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+                idraw = ImageDraw.Draw(ilayer, "RGBA")
+                for pour in board.pours:
+                    if pour.layer_id == lid:
+                        c = net_color(LAYER_COLORS[pour_tok], pour.net, op)
+                        for poly in pour_to_polygons(pour):
+                            if bbox_intersects(poly.bounds, win):
+                                _draw_shapely_polygon(idraw, vp, poly, fill=c)
+                canvas = Image.alpha_composite(canvas, ilayer)
+            if lop(cop_tok) > 0:
+                op = lop(cop_tok)
+                ilayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+                idraw = ImageDraw.Draw(ilayer, "RGBA")
+                for fill in board.fills:
+                    if fill.layer_id == lid:
+                        g = fill_to_polygon(fill)
+                        if g is not None and bbox_intersects(g.bounds, win):
+                            _draw_shapely_polygon(idraw, vp, g, fill=net_color(LAYER_COLORS[cop_tok], fill.net, op))
+                for tr in board.tracks:
+                    if tr.layer_id == lid:
+                        tb = (min(tr.x1, tr.x2) - tr.width, min(tr.y1, tr.y2) - tr.width, max(tr.x1, tr.x2) + tr.width, max(tr.y1, tr.y2) + tr.width)
+                        if bbox_intersects(tb, win):
+                            _draw_thick_segment(idraw, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, net_color(LAYER_COLORS[cop_tok], tr.net, op))
+                canvas = Image.alpha_composite(canvas, ilayer)
+                if not has_hl:
+                    legend_items.append((label_txt, _scale_alpha(LAYER_COLORS[cop_tok], op)))
 
         # --- Layer: Top Pour & Copper (GTL) ---
         if lop("TOP_POUR") > 0:

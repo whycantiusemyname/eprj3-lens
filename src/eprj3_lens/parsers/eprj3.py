@@ -376,11 +376,14 @@ def _transform_point(
     comp_angle_deg: float,
     mirror_x: bool = False,
 ) -> Point2D:
-    """Transform footprint-local (lx, ly) into board space: mirror X (if bottom),
-    rotate CCW by ``comp_angle_deg``, then translate by ``(comp_x, comp_y)``.
+    """Transform footprint-local (lx, ly) into board space.
+
+    When placed on Bottom Layer (``mirror_x=True`` / bottom flip), EasyEDA Pro
+    mirrors footprint-local Y (``ly = -ly``) and then rotates CCW by ``comp_angle_deg``
+    before translating by ``(comp_x, comp_y)``.
     """
     if mirror_x:
-        lx = -lx
+        ly = -ly
     if abs(comp_angle_deg) > 1e-9:
         rad = math.radians(comp_angle_deg)
         cos_a = math.cos(rad)
@@ -1397,6 +1400,54 @@ def parse_eprj3(
     board.design_rules = dr
 
     board.nets = sorted(net_set)
+
+    # 13c. Shift all board-space coordinates by PCB CANVAS (originX, originY) so .epcb2 aligns
+    # identically with EasyEDA Pro Gerber, Excellon, and CPL exports (which are origin-relative).
+    canvas_recs = by_type.get("CANVAS") or []
+    if canvas_recs and isinstance(canvas_recs[-1][1], dict):
+        c_body = canvas_recs[-1][1]
+        ox_mm = float(c_body.get("originX", 0.0) or 0.0) * MIL_TO_MM
+        oy_mm = float(c_body.get("originY", 0.0) or 0.0) * MIL_TO_MM
+        if abs(ox_mm) > 1e-9 or abs(oy_mm) > 1e-9:
+            def _sp(pts: List[Point2D]) -> List[Point2D]:
+                return [(px - ox_mm, py - oy_mm) for px, py in pts]
+
+            for comp in board.components.values():
+                comp.x -= ox_mm
+                comp.y -= oy_mm
+                comp.bbox = (
+                    comp.bbox[0] - ox_mm,
+                    comp.bbox[1] - oy_mm,
+                    comp.bbox[2] - ox_mm,
+                    comp.bbox[3] - oy_mm,
+                )
+            for pad in board.pads:
+                pad.cx -= ox_mm
+                pad.cy -= oy_mm
+                if pad.polygon_pts:
+                    pad.polygon_pts = _sp(pad.polygon_pts)
+            for trk in board.tracks:
+                trk.x1 -= ox_mm
+                trk.y1 -= oy_mm
+                trk.x2 -= ox_mm
+                trk.y2 -= oy_mm
+            for via in board.vias:
+                via.cx -= ox_mm
+                via.cy -= oy_mm
+            for poly in board.polys:
+                poly.points = _sp(poly.points)
+            for fill in board.fills:
+                fill.rings = [_sp(r) for r in fill.rings]
+            for txt in board.texts:
+                txt.x -= ox_mm
+                txt.y -= oy_mm
+            for pour in board.pours:
+                pour.boundary = _sp(pour.boundary)
+                pour.filled_polygons = [[_sp(r) for r in poly_rings] for poly_rings in pour.filled_polygons]
+            for ko in board.keepouts:
+                ko.points = _sp(ko.points)
+            board.board_outline = [_sp(r) for r in board.board_outline]
+            board.stiffener_outlines = [_sp(r) for r in board.stiffener_outlines]
 
     # 14. Board bounding box (prefer board_outline if non-empty, else union of primitives)
     outline_bbox: Optional[BBox] = None

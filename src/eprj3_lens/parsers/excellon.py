@@ -438,6 +438,23 @@ def _count_overlapping_hits(
     return matched
 
 
+def _is_lceda_via_split_pair(df_a: DrillFile, df_b: DrillFile) -> bool:
+    """EasyEDA Pro v4 one-click Gerber export emits both `Drill_PTH_Through.DRL`
+    (all PTH holes: pads + vias) and `Drill_PTH_Through_Via.DRL` (the via-only
+    subset for optional via-plugging fab instructions). Recognize this official
+    companion pair so it is not falsely flagged as a duplicate legacy drill file.
+    """
+    if not (df_a.plated and df_b.plated):
+        return False
+    na = Path(df_a.filename).stem.lower()
+    nb = Path(df_b.filename).stem.lower()
+    if na == f"{nb}_via" and len(df_a.hits) <= len(df_b.hits):
+        return True
+    if nb == f"{na}_via" and len(df_b.hits) <= len(df_a.hits):
+        return True
+    return False
+
+
 def detect_duplicate_drill_files(
     drill_files: List[DrillFile],
     overlap_threshold: float = 0.5,
@@ -446,7 +463,8 @@ def detect_duplicate_drill_files(
     """Detect duplicate or conflicting drill files inside a Gerber fabrication package.
 
     Flags:
-    1. Multiple PTH (plated) drill files in the same package.
+    1. Multiple PTH (plated) drill files in the same package (excluding the official
+       EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).
     2. Any pair of drill files sharing > 50% (default `overlap_threshold=0.5`)
        overlapping drill hit coordinates within `tol_mm`.
     """
@@ -456,11 +474,16 @@ def detect_duplicate_drill_files(
 
     # 1. Pairwise overlapping hit check across all drill files
     overlapping_pairs = set()
+    via_companion_indices = set()
     n = len(drill_files)
     for i in range(n):
         df_a = drill_files[i]
         for j in range(i + 1, n):
             df_b = drill_files[j]
+            if _is_lceda_via_split_pair(df_a, df_b):
+                via_idx = i if Path(df_a.filename).stem.lower().endswith("_via") else j
+                via_companion_indices.add(via_idx)
+                continue
             min_hits = min(len(df_a.hits), len(df_b.hits))
             if min_hits == 0:
                 continue
@@ -486,8 +509,10 @@ def detect_duplicate_drill_files(
                     }
                 )
 
-    # 2. Multiple PTH drill files check
-    pth_files = [df for df in drill_files if df.plated]
+    # 2. Multiple PTH drill files check (ignoring recognized EasyEDA via-only companion)
+    pth_files = [
+        df for idx, df in enumerate(drill_files) if df.plated and idx not in via_companion_indices
+    ]
     if len(pth_files) > 1:
         has_pth_overlap = any(
             drill_files[i].plated and drill_files[j].plated for i, j in overlapping_pairs

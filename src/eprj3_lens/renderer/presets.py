@@ -20,6 +20,10 @@ LAYER_COLORS: Dict[str, RGBA] = {
     "OUTLINE": (240, 72, 235, 255),          # Crisp magenta board edge (GKO)
     "BOT_POUR": (35, 95, 200, 115),          # Translucent royal blue bottom pour
     "BOT_COPPER": (52, 132, 255, 215),       # Bright blue bottom copper (GBL)
+    "INNER1_POUR": (35, 165, 110, 115),      # Translucent teal-emerald Inner1 pour (L15 / G1)
+    "INNER1_COPPER": (52, 210, 145, 215),    # Vivid mint-emerald Inner1 copper (L15 / G1)
+    "INNER2_POUR": (185, 130, 35, 115),      # Translucent amber-gold Inner2 pour (L16 / G2)
+    "INNER2_COPPER": (230, 168, 52, 215),    # Bright gold Inner2 copper (L16 / G2)
     "TOP_POUR": (195, 45, 55, 115),          # Translucent crimson top pour
     "TOP_COPPER": (235, 68, 68, 225),        # Vivid red top copper (GTL)
     "TOP_PAD": (255, 102, 74, 240),          # Warm coral-red top pad
@@ -83,6 +87,12 @@ LAYER_TOKEN_ALIASES: Dict[str, List[str]] = {
     "BOT": ["BOT_POUR", "BOT_COPPER", "PADS_BOT"],
     "BOT_COPPER": ["BOT_COPPER"],
     "BOT_POUR": ["BOT_POUR"],
+    "G1": ["INNER1_POUR", "INNER1_COPPER"],
+    "IN1": ["INNER1_POUR", "INNER1_COPPER"],
+    "INNER1": ["INNER1_POUR", "INNER1_COPPER"],
+    "G2": ["INNER2_POUR", "INNER2_COPPER"],
+    "IN2": ["INNER2_POUR", "INNER2_COPPER"],
+    "INNER2": ["INNER2_POUR", "INNER2_COPPER"],
     "PADS": ["PADS"],
     "PADS_TOP": ["PADS_TOP"],
     "PADS_BOT": ["PADS_BOT"],
@@ -113,6 +123,10 @@ CANONICAL_DRAW_ORDER: Tuple[str, ...] = (
     "STIFFENER_DANGER",
     "BOT_POUR",
     "BOT_COPPER",
+    "INNER2_POUR",
+    "INNER2_COPPER",
+    "INNER1_POUR",
+    "INNER1_COPPER",
     "TOP_POUR",
     "TOP_COPPER",
     "PADS",

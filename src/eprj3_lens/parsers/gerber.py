@@ -48,6 +48,10 @@ _EXT_TO_ROLE: Dict[str, str] = {
     ".gdl": "GDL",
     ".gta": "GTA",
     ".gba": "GBA",
+    ".g1": "G1",
+    ".g2": "G2",
+    ".g3": "G3",
+    ".g4": "G4",
 }
 
 _STEM_PATTERNS: List[Tuple[re.Pattern[str], str]] = [
@@ -64,6 +68,10 @@ _STEM_PATTERNS: List[Tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?:^|[._\-])(gdl|document|doc)(?:$|[._\-])", re.I), "GDL"),
     (re.compile(r"(?:^|[._\-])(gta|f[._\-]?fab|top[._\-]?assembly)(?:$|[._\-])", re.I), "GTA"),
     (re.compile(r"(?:^|[._\-])(gba|b[._\-]?fab|bot(?:tom)?[._\-]?assembly)(?:$|[._\-])", re.I), "GBA"),
+    (re.compile(r"(?:^|[._\-])(inner[._\-]?layer[._\-]?1|in1[._\-]?cu|g1)(?:$|[._\-])", re.I), "G1"),
+    (re.compile(r"(?:^|[._\-])(inner[._\-]?layer[._\-]?2|in2[._\-]?cu|g2)(?:$|[._\-])", re.I), "G2"),
+    (re.compile(r"(?:^|[._\-])(inner[._\-]?layer[._\-]?3|in3[._\-]?cu|g3)(?:$|[._\-])", re.I), "G3"),
+    (re.compile(r"(?:^|[._\-])(inner[._\-]?layer[._\-]?4|in4[._\-]?cu|g4)(?:$|[._\-])", re.I), "G4"),
 ]
 
 

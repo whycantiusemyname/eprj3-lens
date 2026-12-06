@@ -101,7 +101,23 @@ def auto_detect_signal_and_ref_layers(
             ref_copper[pad.layer_id] += max(pad.width * pad.height, 0.05)
 
     opp_layer = 2 if signal_layer == 1 else 1
-    if ref_copper.get(opp_layer, 0.0) > 0.0:
+    inner_ref_layers = sorted(
+        lid for lid, score in ref_copper.items() if 15 <= lid <= 46 and score > 0.0
+    )
+    if inner_ref_layers:
+        # On 4+ layer boards, pick the inner reference layer with dominant copper area
+        # (preferring the physically adjacent inner layer when areas are comparable >= 50%).
+        max_inner_lid = max(inner_ref_layers, key=lambda lid: ref_copper.get(lid, 0.0))
+        max_inner_area = ref_copper.get(max_inner_lid, 0.0)
+        adj_inner = inner_ref_layers[0] if signal_layer == 1 else inner_ref_layers[-1]
+        preferred_inner = adj_inner if ref_copper.get(adj_inner, 0.0) >= 0.5 * max_inner_area else max_inner_lid
+        if ref_copper.get(preferred_inner, 0.0) >= max(ref_copper.get(opp_layer, 0.0) * 0.25, 1.0):
+            reference_layer = preferred_inner
+        elif ref_copper.get(opp_layer, 0.0) > 0.0:
+            reference_layer = opp_layer
+        else:
+            reference_layer = preferred_inner
+    elif ref_copper.get(opp_layer, 0.0) > 0.0:
         reference_layer = opp_layer
     elif ref_copper:
         # Pick whichever copper layer has the most reference copper

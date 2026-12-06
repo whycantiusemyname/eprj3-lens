@@ -464,3 +464,84 @@ def test_case4_readonly_physics_before_vs_redesigned(tmp_path: Path, capsys):
     assert rc == 2  # custom.clock_continuous_ref ERROR fired!
     cli_rep = json.loads(capsys.readouterr().out)
     assert any(f["rule_id"] == "custom.clock_continuous_ref" for f in cli_rep["findings"])
+
+
+def test_real_board_compatibility_fixes(tmp_path: Path):
+    """Regression tests for real 2L/4L EasyEDA Pro board quirks:
+    1) PCB CANVAS originX/originY alignment with Gerber/CPL;
+    2) Bottom-layer component mirror_y_then_rot coordinate transform;
+    3) 4-layer .G1/.G2 inner copper Gerber role recognition;
+    4) Official EasyEDA Pro Drill_PTH_Through.DRL + Drill_PTH_Through_Via.DRL pair;
+    5) 4-layer inner GND reference plane auto-detection.
+    """
+    from eprj3_lens.models import BoardModel, PourRegion, Track
+    from eprj3_lens.parsers.eprj3 import _transform_point
+    from eprj3_lens.parsers.excellon import detect_duplicate_drill_files, parse_excellon_text
+    from eprj3_lens.parsers.gerber import infer_layer_role
+
+    # 1. Bottom-layer mirror_y_then_rot (verified to 0.5 um across 189 real components)
+    bx, by = _transform_point(-1.397, 6.705, 87.249, 21.209, 0.0, mirror_x=True)
+    assert abs(bx - 85.852) < 1e-4 and abs(by - 14.504) < 1e-4
+    bx2, by2 = _transform_point(-1.91, -2.90, 0.0, 0.0, 270.0, mirror_x=True)
+    assert abs(bx2 - 2.90) < 1e-4 and abs(by2 - 1.91) < 1e-4
+
+    # 2. 4-layer inner Gerber roles
+    assert infer_layer_role("Gerber_InnerLayer1.G1") == "G1"
+    assert infer_layer_role("Gerber_InnerLayer2.G2") == "G2"
+    assert infer_layer_role("board-In1_Cu.gbr") == "G1"
+
+    # 3. EasyEDA Pro official Drill_PTH_Through.DRL + Drill_PTH_Through_Via.DRL must NOT false-positive
+    drl_all = parse_excellon_text(
+        "M48\nMETRIC,TZ\nT01C0.3000\n%\nT01\nX10.000Y10.000\nX20.000Y10.000\nM30\n",
+        "Drill_PTH_Through.DRL",
+    )
+    drl_via = parse_excellon_text(
+        "M48\nMETRIC,TZ\nT01C0.3000\n%\nT01\nX10.000Y10.000\nM30\n",
+        "Drill_PTH_Through_Via.DRL",
+    )
+    assert detect_duplicate_drill_files([drl_all, drl_via]) == []
+    drl_dup = parse_excellon_text(
+        "M48\nMETRIC,TZ\nT01C0.3000\n%\nT01\nX10.000Y10.000\nX20.000Y10.000\nM30\n",
+        "Drill_PTH_Duplicate_Old.DRL",
+    )
+    dups = detect_duplicate_drill_files([drl_all, drl_dup])
+    assert any(d["code"] == "DUPLICATE_DRILL_FILE" for d in dups)
+
+    # 4. PCB CANVAS originX/originY shift on real .epcb2
+    case3_epcb = EXAMPLES_DIR / "case3_clean_production_ready" / "case3_clean_production_ready" / "pcb" / "case3_clean_production_ready.epcb2"
+    b_orig = parse_eprj3(case3_epcb)
+    raw_txt = case3_epcb.read_text(encoding="utf-8")
+    idx_pcb = raw_txt.index('"docType":"PCB"')
+    idx_can = raw_txt.index('"originX":0,"originY":0', idx_pcb)
+    shifted_txt = raw_txt[:idx_can] + '"originX":100,"originY":-100' + raw_txt[idx_can + len('"originX":0,"originY":0'):]
+    shifted_epcb = tmp_path / "shifted.epcb2"
+    shifted_epcb.write_text(shifted_txt, encoding="utf-8", newline="\n")
+    b_shift = parse_eprj3(shifted_epcb)
+    assert abs((b_shift.bbox[0] - b_orig.bbox[0]) - (-2.54)) < 1e-3
+    assert abs((b_shift.bbox[1] - b_orig.bbox[1]) - (2.54)) < 1e-3
+
+    # 5. 4-layer inner GND reference plane selection over tiny bottom GND stub
+    b4 = BoardModel(title="4l_test", epcb_path="")
+    b4.tracks.append(Track(track_id="t1", layer_id=1, net="HS_SIG", x1=0, y1=5, x2=20, y2=5, width=0.15))
+    b4.pours.append(
+        PourRegion(
+            pour_id="p_in1",
+            name="GND_IN1",
+            layer_id=15,
+            net="GND",
+            boundary=[(0, 0), (30, 0), (30, 20), (0, 20)],
+            filled_polygons=[[[(0, 0), (30, 0), (30, 20), (0, 20), (0, 0)]]],
+        )
+    )
+    b4.pours.append(
+        PourRegion(
+            pour_id="p_bot",
+            name="GND_BOT",
+            layer_id=2,
+            net="GND",
+            boundary=[(0, 0), (2, 0), (2, 2), (0, 2)],
+            filled_polygons=[[[(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]]],
+        )
+    )
+    sl, rl = auto_detect_signal_and_ref_layers(b4, "HS_SIG", "GND")
+    assert sl == 1 and rl == 15
