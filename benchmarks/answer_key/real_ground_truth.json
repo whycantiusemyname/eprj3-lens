@@ -294,17 +294,12 @@
       "task_id": "R-T2-04",
       "tier": "T2",
       "board_id": "C1",
-      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2)",
+      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2) + Q8 pin 9 drain pad thermal via array",
       "mutated": false,
-      "mutation_desc": "None (original 200W power stage)",
+      "mutation_desc": "None (original 200W power stage; drain-pad thermal via array is intentional practice, PASS)",
       "profile": "jlc-4l-std",
-      "board_verdict": "FAIL",
-      "findings": [
-        {
-          "rule_id": "geometry.via_pad_clearance",
-          "component": "Q8"
-        }
-      ],
+      "board_verdict": "PASS",
+      "findings": [],
       "answers": {
         "bottom_mosfet_count": 8,
         "mosfets_90deg": [
@@ -319,16 +314,16 @@
           "Q5",
           "Q8"
         ],
-        "q8_has_via_in_pad": true
+        "q8_thermal_via_count": 24
       },
       "numeric_fields": [],
       "numeric_rel_tol": 0.02,
       "required_tools_g1": [
-        "run_checks",
+        "inspect_board_summary",
         "slice_region"
       ],
       "required_tools_g2": [
-        "run_checks",
+        "inspect_board_summary",
         "slice_region"
       ],
       "audit_gallery_png": null
@@ -410,19 +405,19 @@
       "board_id": "D1",
       "scope": "Bottom-side ICs U5 (CH340N) & U6 (NS4150B)",
       "mutated": true,
-      "mutation_desc": "Mutated bottom U5 CPL rotation by +180 deg (90.0 -> 270.0); 0 DRC errors on U5/U6",
+      "mutation_desc": "Flipped U5 footprint silkscreen Pin-1 dot & U-notch 180 deg to opposite Pin-4/5 end across 黄山派核心板_PCB_V1.2.epcb2, DEBUG.esch2; CPL untouched, 0 DRC, format validate PASS",
       "profile": "jlc-4l-std",
       "board_verdict": "FAIL",
       "findings": [
         {
-          "rule_id": "visual.polarity_cpl_mismatch",
+          "rule_id": "visual.silk_pin1_mismatch",
           "component": "U5"
         }
       ],
       "answers": {
         "mismatched_component": "U5",
         "side": "BOTTOM",
-        "cpl_rotation_error_deg": 180
+        "defect_type": "SILK_PIN1_OPPOSITE_END"
       },
       "numeric_fields": [],
       "numeric_rel_tol": 0.02,
@@ -438,7 +433,7 @@
       "board_id": "C1",
       "scope": "Bottom-side MOSFET pair Q4 & Q8 (L2)",
       "mutated": true,
-      "mutation_desc": "Mutated bottom MOSFET Q8 CPL rotation by +90 deg (270.0 -> 0.0); Q4/Q6/Q7 unchanged",
+      "mutation_desc": "Mutated bottom MOSFET Q8 CPL rotation by +90 deg (270.0 -> 0.0); identical-footprint Q4/Q6/Q7 unchanged",
       "profile": "jlc-4l-std",
       "board_verdict": "FAIL",
       "findings": [
@@ -466,19 +461,19 @@
       "board_id": "B1",
       "scope": "Bottom-side ICs U2 (CH211D) & U3 (ETA2807)",
       "mutated": true,
-      "mutation_desc": "Mutated bottom U2 CPL rotation by +90 deg (0.0 -> 90.0); 0 DRC errors on U2/U3",
+      "mutation_desc": "Moved U2 QFN-20 footprint silkscreen Pin-1 circle dot to opposite diagonal corner across PCB1.epcb2, P1.esch2; CPL untouched, 0 DRC, format validate PASS",
       "profile": "jlc-4l-std",
       "board_verdict": "FAIL",
       "findings": [
         {
-          "rule_id": "visual.polarity_cpl_mismatch",
+          "rule_id": "visual.silk_pin1_mismatch",
           "component": "U2"
         }
       ],
       "answers": {
         "mismatched_component": "U2",
         "side": "BOTTOM",
-        "cpl_rotation_error_deg": 90
+        "defect_type": "SILK_PIN1_OPPOSITE_CORNER"
       },
       "numeric_fields": [],
       "numeric_rel_tol": 0.02,

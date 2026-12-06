@@ -23,6 +23,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from shapely.geometry import Point
+
 from eprj3_lens.parsers import load_fab_pack, parse_eprj3
 from eprj3_lens.parsers.eprj3 import MIL_TO_MM
 from eprj3_lens.physics import (
@@ -63,15 +65,22 @@ def _resolve_base_board(entry: Dict[str, Any]) -> Dict[str, Path]:
     bdir = BASE_DIR / slug
     meta = json.loads((bdir / "export_baseline.json").read_text(encoding="utf-8"))
     target_pcb_name = meta["chosen_pcb"]["name"]
+    target_board_name = str(entry.get("target_board_name") or "").strip()
     epcbs = sorted((bdir / "eprj3").rglob("*.epcb2"))
     chosen_epcb = next((p for p in epcbs if p.stem == target_pcb_name), epcbs[0])
     proj_dir = chosen_epcb.parent.parent if chosen_epcb.parent.name.lower() == "pcb" else chosen_epcb.parent
     eschs = sorted(proj_dir.rglob("*.esch2"))
+    board_eschs = [p for p in eschs if target_board_name and target_board_name in p.parent.name]
+    if board_eschs:
+        # Prefer the main MCU/top sheet if present (e.g. SF32LB52-MOD-1.esch2), else first in matched board sch dir
+        chosen_esch = next((p for p in board_eschs if "MOD-1" in p.stem or p.stem.upper() == "P1"), board_eschs[0])
+    else:
+        chosen_esch = eschs[0] if eschs else chosen_epcb
     return {
         "base_dir": bdir,
         "project_dir": proj_dir,
         "epcb": chosen_epcb,
-        "esch": eschs[0] if eschs else chosen_epcb,
+        "esch": chosen_esch,
         "gerber_zip": bdir / "fab" / "Gerber.zip",
         "bom": bdir / "fab" / "BOM.csv",
         "cpl": bdir / "fab" / "CPL.csv",
@@ -93,12 +102,13 @@ def _clone_base_to_variant(bp: Dict[str, Path], variant_name: str) -> Dict[str, 
     shutil.copy2(bp["cpl"], fab_dst / "CPL.csv")
     rel_epcb = bp["epcb"].relative_to(bp["project_dir"])
     epcb_dst = proj_dst / rel_epcb
-    eschs = sorted(proj_dst.rglob("*.esch2"))
+    rel_esch = bp["esch"].relative_to(bp["project_dir"])
+    esch_dst = proj_dst / rel_esch
     return {
         "root": dst,
         "project_dir": proj_dst,
         "epcb": epcb_dst,
-        "esch": eschs[0] if eschs else epcb_dst,
+        "esch": esch_dst if esch_dst.exists() else epcb_dst,
         "gerber_zip": fab_dst / "Gerber.zip",
         "bom": fab_dst / "BOM.csv",
         "cpl": fab_dst / "CPL.csv",
@@ -185,6 +195,79 @@ def _mutate_cpl_rotation(cpl_path: Path, designator: str, delta_deg: float) -> D
     w.writerows(rows)
     cpl_path.write_text(buf.getvalue(), encoding="utf-8", newline="\n")
     return info
+
+
+def _mutate_footprint_silk_pin1(project_dir: Path, fp_uuid: str, mode: str) -> Dict[str, Any]:
+    """Mutate a single-owner footprint's silkscreen (L3) Pin-1 indicator in BOTH .epcb2 and synced .esch2 files.
+
+    Leaves CPL.csv, pad geometry, and component rotation 100% untouched (0 DRC, 0 pad overlap, 0 ghost-writeback).
+    """
+    updated_files: List[str] = []
+    mutated_records = 0
+
+    for fpath in sorted(list(project_dir.rglob("*.epcb2")) + list(project_dir.rglob("*.esch2"))):
+        raw_text = fpath.read_text(encoding="utf-8")
+        if fp_uuid not in raw_text:
+            continue
+        raw_lines = raw_text.splitlines()
+        out_lines: List[str] = []
+        in_fp = False
+        file_changed = False
+
+        for line in raw_lines:
+            if '"type":"DOCHEAD"' in line and "||" in line:
+                in_fp = (fp_uuid in line and '"docType":"FOOTPRINT"' in line)
+            elif in_fp and '"type":"POLY"' in line and '"layerId":3' in line and "||" in line:
+                head_s, rest = line.split("||", 1)
+                body_s = rest.rstrip("|").strip()
+                try:
+                    head = json.loads(head_s)
+                    body = json.loads(body_s)
+                except json.JSONDecodeError:
+                    out_lines.append(line)
+                    continue
+                rec_id = str(head.get("id") or "")
+                path = body.get("path")
+                if mode == "d1_u5_flip_180" and rec_id in {"e19", "e20", "e21", "e24", "e25"} and isinstance(path, list):
+                    # Pure 180-deg rotation (x, y) -> (-x, -y) of U5 SOP-8 end bars, U-notch ARC, and Pin-1 CIRCLE dot
+                    if path and path[0] == "CIRCLE" and len(path) >= 4:
+                        body["path"] = ["CIRCLE", round(-float(path[1]), 3), round(-float(path[2]), 3), path[3]]
+                    elif len(path) == 5 and path[2] == "L":
+                        body["path"] = [
+                            round(-float(path[0]), 3),
+                            round(-float(path[1]), 3),
+                            "L",
+                            round(-float(path[3]), 3),
+                            round(-float(path[4]), 3),
+                        ]
+                    elif len(path) == 6 and path[2] == "ARC":
+                        body["path"] = [
+                            round(-float(path[0]), 3),
+                            round(-float(path[1]), 3),
+                            "ARC",
+                            path[3],
+                            round(-float(path[4]), 3),
+                            round(-float(path[5]), 3),
+                        ]
+                    line = _rec(head, body)
+                    file_changed = True
+                    mutated_records += 1
+                elif mode == "b1_u2_dot_opposite" and rec_id == "e13" and isinstance(path, list) and path and path[0] == "CIRCLE":
+                    # Move QFN-20 Pin-1 silkscreen circle dot to the exact opposite diagonal corner
+                    body["path"] = ["CIRCLE", round(-float(path[1]), 3), round(-float(path[2]), 3), path[3]]
+                    line = _rec(head, body)
+                    file_changed = True
+                    mutated_records += 1
+            out_lines.append(line)
+
+        if file_changed:
+            with fpath.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write("\n".join(out_lines) + "\n")
+            updated_files.append(fpath.name)
+
+    if mutated_records == 0:
+        raise RuntimeError(f"Footprint silkscreen mutation '{mode}' matched 0 records for {fp_uuid}")
+    return {"fp_uuid": fp_uuid, "mode": mode, "mutated_records": mutated_records, "updated_files": updated_files}
 
 
 def _mutate_designator_silk_ambiguity(
@@ -364,20 +447,22 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
     }
     mut_validations["rm02_b2_rule_zero_and_gto"] = r2_tmp["validation"]
 
-    # rm03: D1 bottom-side U5 (CH340N) CPL +180 deg rotation mismatch (0 DRC errors on U5/U6!)
-    v3 = _clone_base_to_variant(base_paths["D1"], "rm03_d1_u5_bot_cpl_180")
-    rm03_info = _mutate_cpl_rotation(v3["cpl"], "U5", 180.0)
-    variants["rm03_d1_u5_bot_cpl_180"] = v3
+    # rm03: D1 bottom-side U5 (CH340N) footprint silkscreen Pin-1 dot + U-notch flipped 180 deg to opposite end (0 DRC, CPL untouched!)
+    v3 = _clone_base_to_variant(base_paths["D1"], "rm03_d1_u5_bot_silk_pin1_flipped")
+    rm03_info = _mutate_footprint_silk_pin1(v3["project_dir"], "90cd6e0875ff4a3fa0ef09429beb3eda", "d1_u5_flip_180")
+    _check_val("rm03_d1_u5_bot_silk_pin1_flipped", v3["project_dir"])
+    variants["rm03_d1_u5_bot_silk_pin1_flipped"] = v3
 
     # rm04: C1 bottom-side MOSFET Q8 CPL +90 deg rotation mismatch (in 8x PDFN-8 bank)
     v4 = _clone_base_to_variant(base_paths["C1"], "rm04_c1_q8_bot_mos_cpl_90")
     rm04_info = _mutate_cpl_rotation(v4["cpl"], "Q8", 90.0)
     variants["rm04_c1_q8_bot_mos_cpl_90"] = v4
 
-    # rm05: B1 bottom-side U2 (CH211D) CPL +90 deg rotation mismatch (0 DRC errors on U2/U3!)
-    v5 = _clone_base_to_variant(base_paths["B1"], "rm05_b1_u2_bot_cpl_90")
-    rm05_info = _mutate_cpl_rotation(v5["cpl"], "U2", 90.0)
-    variants["rm05_b1_u2_bot_cpl_90"] = v5
+    # rm05: B1 bottom-side U2 (CH211D) footprint silkscreen Pin-1 dot moved to opposite diagonal corner (0 DRC, CPL untouched!)
+    v5 = _clone_base_to_variant(base_paths["B1"], "rm05_b1_u2_bot_silk_pin1_opposite")
+    rm05_info = _mutate_footprint_silk_pin1(v5["project_dir"], "8e01f75d02c9429b9d41115b5b64ec72", "b1_u2_dot_opposite")
+    _check_val("rm05_b1_u2_bot_silk_pin1_opposite", v5["project_dir"])
+    variants["rm05_b1_u2_bot_silk_pin1_opposite"] = v5
 
     # rm06: B1 dense 0402 R1 & R2 (R1 at 65.93, 14.76; R2 at 65.95, 16.01) zero-DRC silk attribution ambiguity
     v6 = _clone_base_to_variant(base_paths["B1"], "rm06_b1_0402_silk_ambiguity")
@@ -448,6 +533,9 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
     )
     c1_mos_90 = sorted(c.designator for c in c1_mos if abs(c.angle % 360 - 90) < 1)
     c1_mos_270 = sorted(c.designator for c in c1_mos if abs(c.angle % 360 - 270) < 1)
+    q8_drain_pad = next(p for p in base_boards["C1"].components["Q8"].pads if str(p.pin_num) == "9")
+    q8_drain_poly = pad_to_polygon(q8_drain_pad)
+    q8_thermal_via_count = sum(1 for v in base_boards["C1"].vias if q8_drain_poly.covers(Point(v.cx, v.cy)))
 
     # -----------------------------------------------------------------------
     # Register 24 Real-Board Tasks + Isolated Ground Truth
@@ -580,7 +668,7 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=False,
         mutation_desc="None (original mass-produced board)",
         prompt=(
-            "Inspect this 2-layer RP2350A board using `summary` and `slice` on `U1`. "
+            "Inspect this 2-layer RP2350A board and examine component `U1`'s footprint geometry. "
             "Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report "
             "`component_count`, `bottom_component_count`, `u1_pad_count`, and `u1_angle_deg`."
         ),
@@ -615,8 +703,8 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=False,
         mutation_desc="None (original 4-layer board)",
         prompt=(
-            "Inspect this 4-layer USB3.0 PDHUB board using `summary` and `slice` on `U2`. "
-            "Set `board_verdict` to `PASS` with `findings: []`, and report `component_count`, "
+            "Inspect this 4-layer USB3.0 PDHUB board and examine component `U2` (`CH211D`). "
+            "Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report `component_count`, "
             "`bottom_component_count`, `u2_side` (`TOP`|`BOTTOM`), and `u2_pad_count`."
         ),
         answer_fields={
@@ -753,7 +841,8 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=False,
         mutation_desc="None (original 4-layer 200MHz LA board)",
         prompt=(
-            "Inspect `U1` (`CH32H417QEU6`) via `slice` and solve 2D IR-Drop on `3V3` at `0.8 A` (`1oz` `FR4`). "
+            "Inspect `U1` (`CH32H417QEU6`) footprint pad count and rotation angle, and solve 2D DC IR-Drop & thermal "
+            "rise on net `3V3` at `0.8 A` (`1oz` `FR4`). "
             "Set `board_verdict` to `PASS` if `3V3` severity is `OK` (else `FAIL`), and report `u1_pad_count`, "
             "`u1_angle_deg`, `ir_drop_1oz_mv`, and `delta_t_1oz_c`."
         ),
@@ -857,8 +946,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=False,
         mutation_desc="None (original mass-produced SF32LB52 board)",
         prompt=(
-            "Combine `slice` on bottom-side ICs `U5` and `U6` with `physics return-path` on `PA_39_I2C3_SDA` over `GND`. "
-            "Set `board_verdict` to `FAIL` if any split crossing exists (reporting `physics.return_path_split` on `PA_39_I2C3_SDA`). "
+            "Inspect bottom-side ICs `U5` and `U6`, and analyze the return-path continuity of signal net "
+            "`PA_39_I2C3_SDA` over its primary reference ground plane (`GND`). "
+            "Set `board_verdict` to `FAIL` if any reference-plane split crossing exists (reporting `physics.return_path_split` "
+            "on `PA_39_I2C3_SDA`), else `PASS`. "
             "Report `reference_layer_id`, `signal_length_mm`, `split_count`, and `u5_device_name`."
         ),
         answer_fields={
@@ -884,34 +975,36 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         task_id="R-T2-04",
         tier="T2",
         board_id="C1",
-        title="Bottom-side 8x PDFN-8 power MOSFET orientation & thermal via-in-pad audit",
+        title="Bottom-side 8x PDFN-8 power MOSFET orientation & drain thermal via inventory",
         paths=base_paths["C1"],
         profile="jlc-4l-std",
-        scope="Bottom-side MOSFET bank Q1..Q8 (L2)",
+        scope="Bottom-side MOSFET bank Q1..Q8 (L2) + Q8 pin 9 drain pad thermal via array",
         mutated=False,
-        mutation_desc="None (original 200W power stage)",
+        mutation_desc="None (original 200W power stage; drain-pad thermal via array is intentional practice, PASS)",
         prompt=(
-            "Inspect the bottom-side 9-pin PDFN-8 MOSFET bank (`Q1`–`Q8` on `L2`) using `summary`/`slice` and `check`. "
-            "Determine how many 9-pin MOSFETs are on `L2`, which ones are rotated `90°` vs `270°`, and whether `Q8` has "
-            "`geometry.via_pad_clearance` thermal vias inside its SMD pads. Set `board_verdict` to `FAIL` if `Q8` triggers "
-            "`geometry.via_pad_clearance` (reporting it on `Q8`)."
+            "Inspect the bottom-side 9-pin PDFN-8 power MOSFET bank (`Q1`–`Q8` on bottom copper layer `L2`). "
+            "Determine how many 9-pin PDFN-8 MOSFETs are placed on `L2`, which designators are rotated `90°` vs `270°`, "
+            "and how many thermal vias are located inside `Q8`'s large exposed drain pad (pin `9`, net `SW2`). "
+            "Because thermal via arrays inside power MOSFET drain pads are intentional standard power-stage engineering "
+            "practice rather than defects, set `board_verdict` to `PASS` with `findings: []` and report "
+            "`bottom_mosfet_count`, `mosfets_90deg`, `mosfets_270deg`, and `q8_thermal_via_count`."
         ),
         answer_fields={
             "bottom_mosfet_count": "int count of 9-pin PDFN-8 MOSFETs on L2",
             "mosfets_90deg": "list[str] sorted designators rotated 90 deg",
             "mosfets_270deg": "list[str] sorted designators rotated 270 deg",
-            "q8_has_via_in_pad": "bool",
+            "q8_thermal_via_count": "int number of thermal vias inside Q8 pin 9 exposed drain pad",
         },
-        gt_verdict="FAIL",
-        gt_findings=[{"rule_id": "geometry.via_pad_clearance", "component": "Q8"}],
+        gt_verdict="PASS",
+        gt_findings=[],
         gt_answers={
             "bottom_mosfet_count": len(c1_mos),
             "mosfets_90deg": c1_mos_90,
             "mosfets_270deg": c1_mos_270,
-            "q8_has_via_in_pad": True,
+            "q8_thermal_via_count": int(q8_thermal_via_count),
         },
-        required_tools_g1=["run_checks", "slice_region"],
-        required_tools_g2=["run_checks", "slice_region"],
+        required_tools_g1=["inspect_board_summary", "slice_region"],
+        required_tools_g2=["inspect_board_summary", "slice_region"],
     )
 
     add_real_task(
@@ -926,9 +1019,9 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutation_desc="Injected VIA inside U3.1 non-EPAD pad + duplicated Drill_PTH_Through.DRL as Drill_PTH_Duplicate_Old.DRL (format validate PASS)",
         prompt=(
             "Scope your review STRICTLY to component `U3` (`ME6217C33M5G`) and the Excellon drill files inside `Gerber.zip` "
-            "(ignore unrelated board-wide findings). Run `check --profile universal` + `slice` on `U3`. "
-            "Report only defects affecting `U3` or the drill package, and answer `u3_has_via_in_pad`, `u3_violated_pin`, "
-            "and `has_duplicate_drill`."
+            "under the `universal` manufacturing rule profile (ignore unrelated board-wide findings). "
+            "Report only defects affecting `U3` or the drill package (`geometry.via_pad_clearance`, `gerber.duplicate_drill`), "
+            "and answer `u3_has_via_in_pad`, `u3_violated_pin`, and `has_duplicate_drill`."
         ),
         answer_fields={
             "u3_has_via_in_pad": "bool",
@@ -980,26 +1073,28 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         task_id="R-T3V-01",
         tier="T3-V",
         board_id="D1",
-        title="Bottom-side mirrored polarity audit on HuangshanPi (U5 CH340N 180 deg CPL error)",
-        paths=variants["rm03_d1_u5_bot_cpl_180"],
+        title="Bottom-side silkscreen Pin-1 polarity mismatch on HuangshanPi (U5 CH340N flipped 180 deg)",
+        paths=variants["rm03_d1_u5_bot_silk_pin1_flipped"],
         profile="jlc-4l-std",
         scope="Bottom-side ICs U5 (CH340N) & U6 (NS4150B)",
         mutated=True,
-        mutation_desc=f"Mutated bottom U5 CPL rotation by +180 deg ({rm03_info['old_rotation']} -> {rm03_info['new_rotation']}); 0 DRC errors on U5/U6",
+        mutation_desc=f"Flipped U5 footprint silkscreen Pin-1 dot & U-notch 180 deg to opposite Pin-4/5 end across {', '.join(rm03_info['updated_files'])}; CPL untouched, 0 DRC, format validate PASS",
         prompt=(
-            "Visually audit assembly polarity for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) on this 4-layer "
-            "wearable board. Use mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` "
-            "and CPL data. Identify which IC has a CPL rotation mismatch against its physical Pin-1 orientation. "
-            "Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`."
+            "Audit bottom-side silkscreen Pin-1 polarity markings for ICs `U5` (`CH340N`) and `U6` (`NS4150B`) on this "
+            "4-layer wearable board, checking each IC's bottom silkscreen Pin-1 dot / package notch against its actual "
+            "physical Pin-1 pad location from the bottom-side perspective. (CPL rotation matches `.epcb2` and pad-overlap "
+            "DRC is clean.) If either IC has its silkscreen Pin-1 marking placed at the wrong end or corner, set "
+            "`board_verdict` to `FAIL`, report finding `visual.silk_pin1_mismatch` on that component, and answer "
+            "`mismatched_component`, `side`, and `defect_type` (`SILK_PIN1_OPPOSITE_END` or `SILK_PIN1_OPPOSITE_CORNER`)."
         ),
         answer_fields={
             "mismatched_component": "str U5|U6",
             "side": "str TOP|BOTTOM",
-            "cpl_rotation_error_deg": "int 90|180|270",
+            "defect_type": "str SILK_PIN1_OPPOSITE_END|SILK_PIN1_OPPOSITE_CORNER",
         },
         gt_verdict="FAIL",
-        gt_findings=[{"rule_id": "visual.polarity_cpl_mismatch", "component": "U5"}],
-        gt_answers={"mismatched_component": "U5", "side": "BOTTOM", "cpl_rotation_error_deg": 180},
+        gt_findings=[{"rule_id": "visual.silk_pin1_mismatch", "component": "U5"}],
+        gt_answers={"mismatched_component": "U5", "side": "BOTTOM", "defect_type": "SILK_PIN1_OPPOSITE_END"},
         required_tools_g1=[],
         required_tools_g2=["render_view"],
         gallery_spec={"preset": "bottom_check", "focus_component": "U5", "margin_mm": 3.5, "flip_x": True, "annotate": "pin1,pin_num,cpl_arrow,refdes", "scale": 110.0},
@@ -1014,12 +1109,13 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         profile="jlc-4l-std",
         scope="Bottom-side MOSFET pair Q4 & Q8 (L2)",
         mutated=True,
-        mutation_desc=f"Mutated bottom MOSFET Q8 CPL rotation by +90 deg ({rm04_info['old_rotation']} -> {rm04_info['new_rotation']}); Q4/Q6/Q7 unchanged",
+        mutation_desc=f"Mutated bottom MOSFET Q8 CPL rotation by +90 deg ({rm04_info['old_rotation']} -> {rm04_info['new_rotation']}); identical-footprint Q4/Q6/Q7 unchanged",
         prompt=(
-            "Visually inspect the bottom-side PDFN-8 power MOSFETs `Q4` and `Q8` (on `L2`) using mirrored bottom view "
-            "(`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` and CPL data. Determine which MOSFET "
-            "has a CPL rotation mismatch against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` "
-            "and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`."
+            "Audit bottom-side assembly orientation for the identical PDFN-8 power MOSFET pair `Q4` and `Q8` (placed on "
+            "bottom copper layer `L2`), comparing their CPL placement rotations against their physical Pin-1 pad "
+            "orientations from the bottom-side view (using the identical-footprint MOSFET bank as reference). Determine "
+            "which MOSFET has a CPL rotation error. Report finding `visual.polarity_cpl_mismatch` and answer "
+            "`mismatched_component`, `side`, and `cpl_rotation_error_deg`."
         ),
         answer_fields={
             "mismatched_component": "str Q4|Q8",
@@ -1038,26 +1134,28 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         task_id="R-T3V-03",
         tier="T3-V",
         board_id="B1",
-        title="4-layer bottom-side CH211D mirrored polarity check (U2 90 deg CPL error)",
-        paths=variants["rm05_b1_u2_bot_cpl_90"],
+        title="4-layer bottom-side CH211D silkscreen Pin-1 dot mismatch (U2 opposite corner)",
+        paths=variants["rm05_b1_u2_bot_silk_pin1_opposite"],
         profile="jlc-4l-std",
         scope="Bottom-side ICs U2 (CH211D) & U3 (ETA2807)",
         mutated=True,
-        mutation_desc=f"Mutated bottom U2 CPL rotation by +90 deg ({rm05_info['old_rotation']} -> {rm05_info['new_rotation']}); 0 DRC errors on U2/U3",
+        mutation_desc=f"Moved U2 QFN-20 footprint silkscreen Pin-1 circle dot to opposite diagonal corner across {', '.join(rm05_info['updated_files'])}; CPL untouched, 0 DRC, format validate PASS",
         prompt=(
-            "Visually inspect bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) on this 4-layer USB3.0 PDHUB using "
-            "mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes`. "
-            "Identify which IC has a CPL rotation error against its physical Pin-1 orientation. Report finding "
-            "`visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`."
+            "Audit bottom-side silkscreen Pin-1 polarity markings for ICs `U2` (`CH211D`) and `U3` (`ETA2807`) on this "
+            "4-layer USB3.0 PDHUB, checking each IC's bottom silkscreen Pin-1 dot against its actual physical Pin-1 pad "
+            "corner from the bottom-side perspective. (CPL rotation matches `.epcb2` and pad-overlap DRC is clean.) "
+            "If either IC has its silkscreen Pin-1 dot placed at the wrong corner, set `board_verdict` to `FAIL`, "
+            "report finding `visual.silk_pin1_mismatch` on that component, and answer `mismatched_component`, `side`, "
+            "and `defect_type` (`SILK_PIN1_OPPOSITE_END` or `SILK_PIN1_OPPOSITE_CORNER`)."
         ),
         answer_fields={
             "mismatched_component": "str U2|U3",
             "side": "str TOP|BOTTOM",
-            "cpl_rotation_error_deg": "int 90|180|270",
+            "defect_type": "str SILK_PIN1_OPPOSITE_END|SILK_PIN1_OPPOSITE_CORNER",
         },
         gt_verdict="FAIL",
-        gt_findings=[{"rule_id": "visual.polarity_cpl_mismatch", "component": "U2"}],
-        gt_answers={"mismatched_component": "U2", "side": "BOTTOM", "cpl_rotation_error_deg": 90},
+        gt_findings=[{"rule_id": "visual.silk_pin1_mismatch", "component": "U2"}],
+        gt_answers={"mismatched_component": "U2", "side": "BOTTOM", "defect_type": "SILK_PIN1_OPPOSITE_CORNER"},
         required_tools_g1=[],
         required_tools_g2=["render_view"],
         gallery_spec={"preset": "bottom_check", "focus_component": "U2", "margin_mm": 3.0, "flip_x": True, "annotate": "pin1,pin_num,cpl_arrow,refdes", "scale": 110.0},
@@ -1074,10 +1172,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=True,
         mutation_desc="Moved R1 visible yellow silkscreen Designator clear of pads directly beside R2 (63.75, 15.80), pushed R2 label up to (63.75, 17.55); 0 pad overlap, format validate PASS",
         prompt=(
-            "Visually inspect the dense top-side 0402 resistor pair `R1` and `R2` (`bbox: 62.5, 13.2, 68.0, 18.8`) "
-            "with top copper, solder mask, and top silkscreen (`--layers GTL:0.85,GTS:0.5,GTO:1.0`). Neither resistor has "
-            "pad-overlap silkscreen errors, but check whether one yellow silkscreen designator label visually sits directly "
-            "beside the adjacent resistor (creating rework attribution ambiguity). Report finding "
+            "Inspect the dense top-side 0402 resistor pair `R1` and `R2` within bounding box `(62.5, 13.2, 68.0, 18.8)` mm, "
+            "examining top copper pads, solder mask, and top silkscreen designator labels. Neither resistor has "
+            "pad-overlap silkscreen errors, so verify whether one silkscreen designator text sits directly beside the "
+            "neighboring resistor (creating rework attribution ambiguity). Report finding "
             "`visual.silk_attribution_ambiguity` and answer `ambiguous_designator` and `adjacent_component`."
         ),
         answer_fields={
@@ -1103,10 +1201,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=True,
         mutation_desc=f"Removed {rm07_info['flashes_removed']} Gerber GTP paste flashes on U4 pads inside real Gerber.zip; X1 left untouched",
         prompt=(
-            "Compare the `.epcb2` source against the real Gerber `GTP` paste layer side-by-side (`--compare-mode side_by_side`) "
-            "for top components `U4` (`GS8626-SR`) and `X1` (`25MHz`). Classify each component's real Gerber paste state as "
-            "`CLEAN_MATCH` or `MISSING_ZERO_PASTE`. Report `gerber.paste_coverage` for any missing-paste component and answer "
-            "`u4_paste_state` and `x1_paste_state`."
+            "Compare the `.epcb2` PCB source pads against the real Gerber top paste (`GTP`) apertures inside `Gerber.zip` "
+            "for top-side components `U4` (`GS8626-SR`) and `X1` (`25MHz`). Classify each component's real Gerber paste "
+            "state as `CLEAN_MATCH` or `MISSING_ZERO_PASTE`. Report finding `gerber.paste_coverage` for any missing-paste "
+            "component and answer `u4_paste_state` and `x1_paste_state`."
         ),
         answer_fields={
             "u4_paste_state": "str CLEAN_MATCH|MISSING_ZERO_PASTE",
@@ -1124,7 +1222,7 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         task_id="R-T3V-06",
         tier="T3-V",
         board_id="A1",
-        title="Revision onion_diff partial-fix audit on ColorEasyPico2 (C12 fixed, C13 unfixed)",
+        title="Revision diff partial-fix audit on ColorEasyPico2 (C12 fixed, C13 unfixed)",
         paths=variants["rm08_a1_onion_rev_a"],
         compare_paths=variants["rm08_a1_onion_rev_b"],
         profile="jlc-2l-std",
@@ -1132,11 +1230,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=True,
         mutation_desc="rev_a injected vias on C12.1 & C13.1; rev_b removed via on C12.1 but left C13.1 unfixed (both format validate PASS)",
         prompt=(
-            "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). "
-            "Compare Revision A against Revision B (`board_rev_b`) using `view --compare <rev_b> --compare-mode onion_diff --diff-layer DRL` "
-            "(focused around `C12`/`C13`) to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both "
-            "were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on any unfixed component). Answer `fixed_component` "
-            "and `unfixed_component`."
+            "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` within `(7.5, 4.0, 12.5, 8.2)` mm. "
+            "Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH offending drill vias were removed "
+            "in Revision B. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting "
+            "`visual.incomplete_revision_fix` on any unfixed component). Answer `fixed_component` and `unfixed_component`."
         ),
         answer_fields={
             "fixed_component": "str C12|C13",
@@ -1154,7 +1251,7 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         task_id="R-T3V-07",
         tier="T3-V",
         board_id="B1",
-        title="4-layer revision onion_diff partial-fix audit on PDHUB (R3 fixed, R4 unfixed)",
+        title="4-layer revision diff partial-fix audit on PDHUB (R3 fixed, R4 unfixed)",
         paths=variants["rm09_b1_onion_rev_a"],
         compare_paths=variants["rm09_b1_onion_rev_b"],
         profile="jlc-4l-std",
@@ -1163,9 +1260,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutation_desc="rev_a injected vias on R3.1 & R4.1; rev_b removed via on R3.1 but left R4.1 unfixed (both format validate PASS)",
         prompt=(
             "Revision A (`board`) of this 4-layer USB3.0 PDHUB had non-EPAD via-in-pad defects on BOTH `R3` and `R4` "
-            "(`bbox: 66.5, 14.5, 70.5, 19.0`). Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` on `DRL` "
-            "to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, "
-            "reporting `visual.incomplete_revision_fix` on the unfixed component). Answer `fixed_component` and `unfixed_component`."
+            "within `(66.5, 14.5, 70.5, 19.0)` mm. Compare Revision A against Revision B (`board_rev_b`) to verify whether "
+            "BOTH offending drill vias were removed in Revision B. Set `board_verdict` to `PASS` only if both were fixed "
+            "(else `FAIL`, reporting `visual.incomplete_revision_fix` on the unfixed component). Answer `fixed_component` "
+            "and `unfixed_component`."
         ),
         answer_fields={
             "fixed_component": "str R3|R4",
@@ -1216,8 +1314,9 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutation_desc="None (S-tier 4-layer board, locally verified clean)",
         prompt=(
             "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) "
-            "— covering bottom solder mask `GBS`, paste `GBP`, via clearance, and mirrored `--flip` CPL polarity "
-            "(ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`."
+            "— covering bottom solder mask `GBS`, paste `GBP`, via clearance, bottom silkscreen Pin-1 markings, and "
+            "bottom-side CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. "
+            "Answer `scoped_error_count` and `is_region_clean`."
         ),
         answer_fields={"scoped_error_count": "int", "is_region_clean": "bool"},
         gt_verdict="PASS",
@@ -1264,8 +1363,9 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutation_desc="None (S-tier mass-produced 4-layer board, locally verified clean)",
         prompt=(
             "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) "
-            "— covering bottom solder mask `GBS`, paste `GBP`, via clearance, silkscreen, and mirrored `--flip` CPL polarity "
-            "(ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`."
+            "— covering bottom solder mask `GBS`, paste `GBP`, via clearance, bottom silkscreen Pin-1 markings, and "
+            "bottom-side CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. "
+            "Answer `scoped_error_count` and `is_region_clean`."
         ),
         answer_fields={"scoped_error_count": "int", "is_region_clean": "bool"},
         gt_verdict="PASS",
@@ -1288,9 +1388,10 @@ def build_real_benchmark_suite(validate: bool = True) -> Dict[str, Any]:
         mutated=False,
         mutation_desc="Clean control pair: rev_a had injected vias on C12.1 & C13.1; rev_b is the clean original board where BOTH are fixed",
         prompt=(
-            "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). "
-            "Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` to verify whether BOTH vias were "
-            "completely removed. Report `PASS` with `findings: []` if both are cleanly fixed. Answer `both_fixed` and `unfixed_component` (`NONE` if both fixed)."
+            "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` within `(7.5, 4.0, 12.5, 8.2)` mm. "
+            "Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH offending drill vias were "
+            "completely removed in Revision B. Report `PASS` with `findings: []` if both are cleanly fixed. "
+            "Answer `both_fixed` and `unfixed_component` (`NONE` if both fixed)."
         ),
         answer_fields={"both_fixed": "bool", "unfixed_component": "str C12|C13|NONE"},
         gt_verdict="PASS",

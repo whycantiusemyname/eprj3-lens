@@ -26,7 +26,7 @@
         "bom": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/BOM.csv",
         "cpl": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/CPL.csv"
       },
-      "prompt": "Inspect this 2-layer RP2350A board using `summary` and `slice` on `U1`. Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report `component_count`, `bottom_component_count`, `u1_pad_count`, and `u1_angle_deg`.",
+      "prompt": "Inspect this 2-layer RP2350A board and examine component `U1`'s footprint geometry. Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report `component_count`, `bottom_component_count`, `u1_pad_count`, and `u1_angle_deg`.",
       "expected_answer_fields": {
         "component_count": "int total components on PCB",
         "bottom_component_count": "int components placed on Bottom Layer (L2)",
@@ -50,7 +50,7 @@
         "bom": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/BOM.csv",
         "cpl": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/CPL.csv"
       },
-      "prompt": "Inspect this 4-layer USB3.0 PDHUB board using `summary` and `slice` on `U2`. Set `board_verdict` to `PASS` with `findings: []`, and report `component_count`, `bottom_component_count`, `u2_side` (`TOP`|`BOTTOM`), and `u2_pad_count`.",
+      "prompt": "Inspect this 4-layer USB3.0 PDHUB board and examine component `U2` (`CH211D`). Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report `component_count`, `bottom_component_count`, `u2_side` (`TOP`|`BOTTOM`), and `u2_pad_count`.",
       "expected_answer_fields": {
         "component_count": "int",
         "bottom_component_count": "int",
@@ -117,7 +117,7 @@
       "board_paths": {
         "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
         "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
-        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
         "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
         "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
         "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
@@ -146,7 +146,7 @@
         "bom": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/BOM.csv",
         "cpl": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/CPL.csv"
       },
-      "prompt": "Inspect `U1` (`CH32H417QEU6`) via `slice` and solve 2D IR-Drop on `3V3` at `0.8 A` (`1oz` `FR4`). Set `board_verdict` to `PASS` if `3V3` severity is `OK` (else `FAIL`), and report `u1_pad_count`, `u1_angle_deg`, `ir_drop_1oz_mv`, and `delta_t_1oz_c`.",
+      "prompt": "Inspect `U1` (`CH32H417QEU6`) footprint pad count and rotation angle, and solve 2D DC IR-Drop & thermal rise on net `3V3` at `0.8 A` (`1oz` `FR4`). Set `board_verdict` to `PASS` if `3V3` severity is `OK` (else `FAIL`), and report `u1_pad_count`, `u1_angle_deg`, `ir_drop_1oz_mv`, and `delta_t_1oz_c`.",
       "expected_answer_fields": {
         "u1_pad_count": "int",
         "u1_angle_deg": "int",
@@ -213,12 +213,12 @@
       "board_paths": {
         "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
         "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
-        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
         "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
         "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
         "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
       },
-      "prompt": "Combine `slice` on bottom-side ICs `U5` and `U6` with `physics return-path` on `PA_39_I2C3_SDA` over `GND`. Set `board_verdict` to `FAIL` if any split crossing exists (reporting `physics.return_path_split` on `PA_39_I2C3_SDA`). Report `reference_layer_id`, `signal_length_mm`, `split_count`, and `u5_device_name`.",
+      "prompt": "Inspect bottom-side ICs `U5` and `U6`, and analyze the return-path continuity of signal net `PA_39_I2C3_SDA` over its primary reference ground plane (`GND`). Set `board_verdict` to `FAIL` if any reference-plane split crossing exists (reporting `physics.return_path_split` on `PA_39_I2C3_SDA`), else `PASS`. Report `reference_layer_id`, `signal_length_mm`, `split_count`, and `u5_device_name`.",
       "expected_answer_fields": {
         "reference_layer_id": "int copper layer ID selected as GND reference (e.g. 15)",
         "signal_length_mm": "float signal trace length in mm",
@@ -231,9 +231,9 @@
       "tier": "T2",
       "board_id": "C1",
       "board_slug": "c1_buckboost_200w",
-      "title": "Bottom-side 8x PDFN-8 power MOSFET orientation & thermal via-in-pad audit",
+      "title": "Bottom-side 8x PDFN-8 power MOSFET orientation & drain thermal via inventory",
       "profile": "jlc-4l-std",
-      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2)",
+      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2) + Q8 pin 9 drain pad thermal via array",
       "board_paths": {
         "project_dir": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源",
         "epcb": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/pcb/功率板.epcb2",
@@ -242,12 +242,12 @@
         "bom": "real_suite_cache/base/c1_buckboost_200w/fab/BOM.csv",
         "cpl": "real_suite_cache/base/c1_buckboost_200w/fab/CPL.csv"
       },
-      "prompt": "Inspect the bottom-side 9-pin PDFN-8 MOSFET bank (`Q1`–`Q8` on `L2`) using `summary`/`slice` and `check`. Determine how many 9-pin MOSFETs are on `L2`, which ones are rotated `90°` vs `270°`, and whether `Q8` has `geometry.via_pad_clearance` thermal vias inside its SMD pads. Set `board_verdict` to `FAIL` if `Q8` triggers `geometry.via_pad_clearance` (reporting it on `Q8`).",
+      "prompt": "Inspect the bottom-side 9-pin PDFN-8 power MOSFET bank (`Q1`–`Q8` on bottom copper layer `L2`). Determine how many 9-pin PDFN-8 MOSFETs are placed on `L2`, which designators are rotated `90°` vs `270°`, and how many thermal vias are located inside `Q8`'s large exposed drain pad (pin `9`, net `SW2`). Because thermal via arrays inside power MOSFET drain pads are intentional standard power-stage engineering practice rather than defects, set `board_verdict` to `PASS` with `findings: []` and report `bottom_mosfet_count`, `mosfets_90deg`, `mosfets_270deg`, and `q8_thermal_via_count`.",
       "expected_answer_fields": {
         "bottom_mosfet_count": "int count of 9-pin PDFN-8 MOSFETs on L2",
         "mosfets_90deg": "list[str] sorted designators rotated 90 deg",
         "mosfets_270deg": "list[str] sorted designators rotated 270 deg",
-        "q8_has_via_in_pad": "bool"
+        "q8_thermal_via_count": "int number of thermal vias inside Q8 pin 9 exposed drain pad"
       }
     },
     {
@@ -266,7 +266,7 @@
         "bom": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/fab/CPL.csv"
       },
-      "prompt": "Scope your review STRICTLY to component `U3` (`ME6217C33M5G`) and the Excellon drill files inside `Gerber.zip` (ignore unrelated board-wide findings). Run `check --profile universal` + `slice` on `U3`. Report only defects affecting `U3` or the drill package, and answer `u3_has_via_in_pad`, `u3_violated_pin`, and `has_duplicate_drill`.",
+      "prompt": "Scope your review STRICTLY to component `U3` (`ME6217C33M5G`) and the Excellon drill files inside `Gerber.zip` under the `universal` manufacturing rule profile (ignore unrelated board-wide findings). Report only defects affecting `U3` or the drill package (`geometry.via_pad_clearance`, `gerber.duplicate_drill`), and answer `u3_has_via_in_pad`, `u3_violated_pin`, and `has_duplicate_drill`.",
       "expected_answer_fields": {
         "u3_has_via_in_pad": "bool",
         "u3_violated_pin": "str pin number on U3",
@@ -300,22 +300,22 @@
       "tier": "T3-V",
       "board_id": "D1",
       "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
-      "title": "Bottom-side mirrored polarity audit on HuangshanPi (U5 CH340N 180 deg CPL error)",
+      "title": "Bottom-side silkscreen Pin-1 polarity mismatch on HuangshanPi (U5 CH340N flipped 180 deg)",
       "profile": "jlc-4l-std",
       "scope": "Bottom-side ICs U5 (CH340N) & U6 (NS4150B)",
       "board_paths": {
-        "project_dir": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project",
-        "epcb": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project/pcb/黄山派核心板_PCB_V1.2.epcb2",
-        "esch": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
-        "gerber_zip": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/Gerber.zip",
-        "bom": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/BOM.csv",
-        "cpl": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/CPL.csv"
+        "project_dir": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/project",
+        "epcb": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/project/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/project/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm03_d1_u5_bot_silk_pin1_flipped/fab/CPL.csv"
       },
-      "prompt": "Visually audit assembly polarity for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) on this 4-layer wearable board. Use mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` and CPL data. Identify which IC has a CPL rotation mismatch against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "prompt": "Audit bottom-side silkscreen Pin-1 polarity markings for ICs `U5` (`CH340N`) and `U6` (`NS4150B`) on this 4-layer wearable board, checking each IC's bottom silkscreen Pin-1 dot / package notch against its actual physical Pin-1 pad location from the bottom-side perspective. (CPL rotation matches `.epcb2` and pad-overlap DRC is clean.) If either IC has its silkscreen Pin-1 marking placed at the wrong end or corner, set `board_verdict` to `FAIL`, report finding `visual.silk_pin1_mismatch` on that component, and answer `mismatched_component`, `side`, and `defect_type` (`SILK_PIN1_OPPOSITE_END` or `SILK_PIN1_OPPOSITE_CORNER`).",
       "expected_answer_fields": {
         "mismatched_component": "str U5|U6",
         "side": "str TOP|BOTTOM",
-        "cpl_rotation_error_deg": "int 90|180|270"
+        "defect_type": "str SILK_PIN1_OPPOSITE_END|SILK_PIN1_OPPOSITE_CORNER"
       }
     },
     {
@@ -334,7 +334,7 @@
         "bom": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/fab/CPL.csv"
       },
-      "prompt": "Visually inspect the bottom-side PDFN-8 power MOSFETs `Q4` and `Q8` (on `L2`) using mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` and CPL data. Determine which MOSFET has a CPL rotation mismatch against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "prompt": "Audit bottom-side assembly orientation for the identical PDFN-8 power MOSFET pair `Q4` and `Q8` (placed on bottom copper layer `L2`), comparing their CPL placement rotations against their physical Pin-1 pad orientations from the bottom-side view (using the identical-footprint MOSFET bank as reference). Determine which MOSFET has a CPL rotation error. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
       "expected_answer_fields": {
         "mismatched_component": "str Q4|Q8",
         "side": "str TOP|BOTTOM",
@@ -346,22 +346,22 @@
       "tier": "T3-V",
       "board_id": "B1",
       "board_slug": "b1_usb3_pdhub_ch634w6g",
-      "title": "4-layer bottom-side CH211D mirrored polarity check (U2 90 deg CPL error)",
+      "title": "4-layer bottom-side CH211D silkscreen Pin-1 dot mismatch (U2 opposite corner)",
       "profile": "jlc-4l-std",
       "scope": "Bottom-side ICs U2 (CH211D) & U3 (ETA2807)",
       "board_paths": {
-        "project_dir": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project",
-        "epcb": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project/pcb/PCB1.epcb2",
-        "esch": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project/sch/Schematic1/P1.esch2",
-        "gerber_zip": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/Gerber.zip",
-        "bom": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/BOM.csv",
-        "cpl": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/CPL.csv"
+        "project_dir": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/project",
+        "epcb": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm05_b1_u2_bot_silk_pin1_opposite/fab/CPL.csv"
       },
-      "prompt": "Visually inspect bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) on this 4-layer USB3.0 PDHUB using mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes`. Identify which IC has a CPL rotation error against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "prompt": "Audit bottom-side silkscreen Pin-1 polarity markings for ICs `U2` (`CH211D`) and `U3` (`ETA2807`) on this 4-layer USB3.0 PDHUB, checking each IC's bottom silkscreen Pin-1 dot against its actual physical Pin-1 pad corner from the bottom-side perspective. (CPL rotation matches `.epcb2` and pad-overlap DRC is clean.) If either IC has its silkscreen Pin-1 dot placed at the wrong corner, set `board_verdict` to `FAIL`, report finding `visual.silk_pin1_mismatch` on that component, and answer `mismatched_component`, `side`, and `defect_type` (`SILK_PIN1_OPPOSITE_END` or `SILK_PIN1_OPPOSITE_CORNER`).",
       "expected_answer_fields": {
         "mismatched_component": "str U2|U3",
         "side": "str TOP|BOTTOM",
-        "cpl_rotation_error_deg": "int 90|180|270"
+        "defect_type": "str SILK_PIN1_OPPOSITE_END|SILK_PIN1_OPPOSITE_CORNER"
       }
     },
     {
@@ -380,7 +380,7 @@
         "bom": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/fab/CPL.csv"
       },
-      "prompt": "Visually inspect the dense top-side 0402 resistor pair `R1` and `R2` (`bbox: 62.5, 13.2, 68.0, 18.8`) with top copper, solder mask, and top silkscreen (`--layers GTL:0.85,GTS:0.5,GTO:1.0`). Neither resistor has pad-overlap silkscreen errors, but check whether one yellow silkscreen designator label visually sits directly beside the adjacent resistor (creating rework attribution ambiguity). Report finding `visual.silk_attribution_ambiguity` and answer `ambiguous_designator` and `adjacent_component`.",
+      "prompt": "Inspect the dense top-side 0402 resistor pair `R1` and `R2` within bounding box `(62.5, 13.2, 68.0, 18.8)` mm, examining top copper pads, solder mask, and top silkscreen designator labels. Neither resistor has pad-overlap silkscreen errors, so verify whether one silkscreen designator text sits directly beside the neighboring resistor (creating rework attribution ambiguity). Report finding `visual.silk_attribution_ambiguity` and answer `ambiguous_designator` and `adjacent_component`.",
       "expected_answer_fields": {
         "ambiguous_designator": "str misplaced silkscreen designator label",
         "adjacent_component": "str neighboring component it visually sits beside"
@@ -402,7 +402,7 @@
         "bom": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/fab/CPL.csv"
       },
-      "prompt": "Compare the `.epcb2` source against the real Gerber `GTP` paste layer side-by-side (`--compare-mode side_by_side`) for top components `U4` (`GS8626-SR`) and `X1` (`25MHz`). Classify each component's real Gerber paste state as `CLEAN_MATCH` or `MISSING_ZERO_PASTE`. Report `gerber.paste_coverage` for any missing-paste component and answer `u4_paste_state` and `x1_paste_state`.",
+      "prompt": "Compare the `.epcb2` PCB source pads against the real Gerber top paste (`GTP`) apertures inside `Gerber.zip` for top-side components `U4` (`GS8626-SR`) and `X1` (`25MHz`). Classify each component's real Gerber paste state as `CLEAN_MATCH` or `MISSING_ZERO_PASTE`. Report finding `gerber.paste_coverage` for any missing-paste component and answer `u4_paste_state` and `x1_paste_state`.",
       "expected_answer_fields": {
         "u4_paste_state": "str CLEAN_MATCH|MISSING_ZERO_PASTE",
         "x1_paste_state": "str CLEAN_MATCH|MISSING_ZERO_PASTE"
@@ -413,7 +413,7 @@
       "tier": "T3-V",
       "board_id": "A1",
       "board_slug": "a1_lckfb_coloreasypico2",
-      "title": "Revision onion_diff partial-fix audit on ColorEasyPico2 (C12 fixed, C13 unfixed)",
+      "title": "Revision diff partial-fix audit on ColorEasyPico2 (C12 fixed, C13 unfixed)",
       "profile": "jlc-2l-std",
       "scope": "0402 capacitor pair C12 & C13 (rev_a vs rev_b)",
       "board_paths": {
@@ -424,7 +424,7 @@
         "bom": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/CPL.csv"
       },
-      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). Compare Revision A against Revision B (`board_rev_b`) using `view --compare <rev_b> --compare-mode onion_diff --diff-layer DRL` (focused around `C12`/`C13`) to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on any unfixed component). Answer `fixed_component` and `unfixed_component`.",
+      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` within `(7.5, 4.0, 12.5, 8.2)` mm. Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH offending drill vias were removed in Revision B. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on any unfixed component). Answer `fixed_component` and `unfixed_component`.",
       "expected_answer_fields": {
         "fixed_component": "str C12|C13",
         "unfixed_component": "str C12|C13|NONE"
@@ -443,7 +443,7 @@
       "tier": "T3-V",
       "board_id": "B1",
       "board_slug": "b1_usb3_pdhub_ch634w6g",
-      "title": "4-layer revision onion_diff partial-fix audit on PDHUB (R3 fixed, R4 unfixed)",
+      "title": "4-layer revision diff partial-fix audit on PDHUB (R3 fixed, R4 unfixed)",
       "profile": "jlc-4l-std",
       "scope": "0402 resistor pair R3 & R4 (rev_a vs rev_b)",
       "board_paths": {
@@ -454,7 +454,7 @@
         "bom": "real_suite_cache/mutated/rm09_b1_onion_rev_a/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm09_b1_onion_rev_a/fab/CPL.csv"
       },
-      "prompt": "Revision A (`board`) of this 4-layer USB3.0 PDHUB had non-EPAD via-in-pad defects on BOTH `R3` and `R4` (`bbox: 66.5, 14.5, 70.5, 19.0`). Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` on `DRL` to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on the unfixed component). Answer `fixed_component` and `unfixed_component`.",
+      "prompt": "Revision A (`board`) of this 4-layer USB3.0 PDHUB had non-EPAD via-in-pad defects on BOTH `R3` and `R4` within `(66.5, 14.5, 70.5, 19.0)` mm. Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH offending drill vias were removed in Revision B. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on the unfixed component). Answer `fixed_component` and `unfixed_component`.",
       "expected_answer_fields": {
         "fixed_component": "str R3|R4",
         "unfixed_component": "str R3|R4|NONE"
@@ -506,7 +506,7 @@
         "bom": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/BOM.csv",
         "cpl": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/CPL.csv"
       },
-      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, and mirrored `--flip` CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
+      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, bottom silkscreen Pin-1 markings, and bottom-side CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
       "expected_answer_fields": {
         "scoped_error_count": "int",
         "is_region_clean": "bool"
@@ -545,12 +545,12 @@
       "board_paths": {
         "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
         "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
-        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
         "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
         "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
         "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
       },
-      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, silkscreen, and mirrored `--flip` CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
+      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, bottom silkscreen Pin-1 markings, and bottom-side CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
       "expected_answer_fields": {
         "scoped_error_count": "int",
         "is_region_clean": "bool"
@@ -572,7 +572,7 @@
         "bom": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/BOM.csv",
         "cpl": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/CPL.csv"
       },
-      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` to verify whether BOTH vias were completely removed. Report `PASS` with `findings: []` if both are cleanly fixed. Answer `both_fixed` and `unfixed_component` (`NONE` if both fixed).",
+      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` within `(7.5, 4.0, 12.5, 8.2)` mm. Compare Revision A against Revision B (`board_rev_b`) to verify whether BOTH offending drill vias were completely removed in Revision B. Report `PASS` with `findings: []` if both are cleanly fixed. Answer `both_fixed` and `unfixed_component` (`NONE` if both fixed).",
       "expected_answer_fields": {
         "both_fixed": "bool",
         "unfixed_component": "str C12|C13|NONE"
