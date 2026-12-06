@@ -23,6 +23,19 @@
 
 ---
 
+## 立项目标验收表
+
+| 验收维度 | 完成状态 | 一键复现命令 | 实测结果 |
+|---|---|---|---|
+| **1. 自由组合视觉显微镜与离线交互 Workbench** | ✅ 已完成 | `eprj3-lens view <proj> --layers "GTL:0.9,GTS:0.55,GTP:0.75,GTO:0.95,DRL:1.0" --grid 0.5 --minimap --halo "pad:+0.15:#00d9ff" --annotate "pin1,pin_num,cpl_arrow,gto_strokes" -o out.png`<br>`eprj3-lens view <proj> --preset bottom_check --flip -o bot.png`<br>`eprj3-lens workbench <proj> --gerber fab/Gerber.zip --compare <other> -o workbench.html` | 纯离线 **46–165 ms** 出图；支持任意图层透明度、底面镜像翻转（`BOTTOM VIEW (MIRRORED)`）、三源统一与 `side_by_side` / `onion_diff` 对比；单文件 HTML5 工作台支持 19 层滑块、镜像、标注与可拖拽卷帘（见 `docs/images/view8a–8d` 与 `docs/*.html`） |
+| **2. 统一 mm 空间查询与纯只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary <proj>`<br>`eprj3-lens slice <proj> --focus U1 --margin 2.0`<br>`eprj3-lens physics ir-drop <proj> --net VBUS --current 2.0 --copper 1oz -o ir.png`<br>`eprj3-lens physics return-path <proj> --signal CLK_100M --ref GND -o rp.png`<br>`eprj3-lens physics decoupling <proj>` | 全栈统一毫米 Y-up `BoardModel`（含 `.epcb2` `RULE` 块解析与 Shapely STRtree 索引）；Case 4 `before` vs `redesigned` 100% 纯只读复算：`75.0 mV / ΔT=82.4°C [BLOCKER]` → **`21.5 mV / ΔT=4.0°C [OK]`**，`1 split / 1.13x` → **`0 splits / 0.93x [OK]`**（12–18 ms 求解） |
+| **3. ESLint / pytest 式可扩展规则框架** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile universal --gerber fab/Gerber.zip`<br>`eprj3-lens check <proj> --profile jlc-fpc --rules examples/custom_rules_demo.py` | 4 大只读 Fixture（`board`/`spatial`/`fab`/`physics`）+ `@rule` 装饰器 + **17 条内置规则** + **4 个 YAML Profile**（默认 `universal` 零 FPC 污染）；补齐过孔咬盘、`GBS` 背面阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗 4 类确定性盲区 |
+| **4. CLI / MCP / Python SDK 与独立 `SKILL.md`** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio`<br>`python -c "import eprj3_lens; from eprj3_lens.rules import run_checks, rule"` | 完整 CLI（`summary`/`slice`/`view`/`check`/`verify`/`workbench`/`physics`）、**6 工具纯只读原生 stdio MCP**、可导入 Python SDK；解耦审板 Playbook 沉淀于 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md)（同步根目录 [`SKILL.md`](SKILL.md)） |
+| **5. ≥4 个 `format validate` 公开案例与百器件真板只读压测** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | **4 组开源案例共 10/10 `.epcb2`/`.esch2` 全部通过 `lceda-pro format validate`**；`pytest -v` **8/8 PASS**；真实 **101 器件 / 14,329 行 `.epcb2` 复杂高密板**只读压测 0 崩溃（`234.2 ms` 解析，`universal` 零 FPC 污染、`jlc-fpc` 精准检出 3 器件 + 10 过孔补强净空，零私有数据入库） |
+| **6. 后续多模型视觉审查 Benchmark 计划** | 🗓️ 规划中 | 待基于本仓库 Case 1–4 及扩充变体集构建公开评测脚本 | 计划对比多模态模型在「无工具纯文本 vs 桌面整板糊图 vs `eprj3-lens` 自由组合显微镜 + 规则引擎」三组条件下的缺陷召回率、误报率与 Token 消耗 |
+
+---
+
 ## 一、实测真图：自由组合显微镜 + 源码/真光绘对比 + 2D 物理热像仪
 
 以下全部高清图片均由本仓库 100% 原创开源案例经 `eprj3-lens` **纯离线渲染（46–165 ms，无需打开桌面 GUI）** 生成：
@@ -238,4 +251,4 @@ eprj3-lens/
 
 ## License
 
-MIT License
+[MIT License](LICENSE)
