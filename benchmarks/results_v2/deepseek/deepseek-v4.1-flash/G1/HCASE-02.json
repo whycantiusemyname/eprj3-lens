@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "TOP silkscreen designator 'R33' (L3, 0.61 mm text) is placed at (15.10, 4.30) mm, 2.60 mm from R33's own body (17.55, 3.43) but only 2.47 mm from neighbouring 0-ohm resistor R51 (17.56, 4.53). The text lies on R51's row (y 4.30 vs R51 y 4.53, R33 y 3.43), 1.0 mm clear of R51's body edge, and has 0 pad overlap (nearest copper pad R51.1 at 2.05 mm, no silk_on_pad DRC hit), so it reads visually as R51's designator and creates R33/R51 rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens slice",
+    "eprj3-lens check",
+    "eprj3-lens physics"
+  ]
+}

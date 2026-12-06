@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated TSSOP-8 IC U12 (INA240A2PWR, top side, 8 SMD pads) has 0% solder paste in the exported Gerber GTP: all 8 pads U12.1-U12.8 are missing their paste openings (source .epcb2 expects 100% per pad; identical twin footprint U18 on the same board is fully covered). XOR diff of source paste vs real GTP shows all 8 U12 pad openings as source-only/missing (65.5% mismatch in the U12 window)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "Q6 (CJAC13TH06, PDFN-8, bottom side) CPL.csv Rotation is 180 deg while its PCB footprint is placed at 90 deg; the same CPL row's Pad X/Y (36.832, 27.305 mm = mid -2.792/-1.905) matches the 90 deg pad-1 direction, so the row is self-inconsistent by 90 deg. The seven identical sibling MOSFETs Q1-Q5/Q7/Q8 all have CPL Rotation equal to their footprint angle (90 or 270), confirming Q6 is the outlier; pick-and-place would rotate the part 90 deg from its copper pads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

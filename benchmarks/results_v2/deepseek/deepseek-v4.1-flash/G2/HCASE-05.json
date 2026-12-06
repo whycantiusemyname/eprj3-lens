@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "U5 (CH340N, SOP-8, BOT) silkscreen Pin-1 indicator is rotated 180 deg vs its copper Pin-1 pad: the GBO pin-1 dot (r=0.15 mm) is centred at ~(18.74, 26.08) mm, next to pad 5 (1.67 mm away, 5.31 mm from pad 1), and the U-notch and 45-deg chamfer mark the same (pad 4/5) end, while the electrical Pin-1 pad (net CH_USB_DP) is the diagonally opposite pad at (14.915, 22.392) mm (CPL Pad X/Y); a correct pin-1 dot exists on the assembly layer at the Pin-1 pad, confirming the fab silkscreen body is flipped 180 deg."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

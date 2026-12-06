@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (SOP-8) silkscreen pin-1 dots (both the inner body dot and the outer corner dot) are at the top-left corner next to pin 5, while electrical pad U4.1 is at the bottom-right corner (57.546, 41.910mm); the pin-1 indicator is on the opposite diagonal corner (180 deg off)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "CPL.csv lists LED2 rotation 0.0 deg while the placed footprint angle is 180 deg and identical sibling LEDs LED1/LED3 are both 180 deg in CPL and PCB; this 180 deg conflict reverses the polarized LED2 anode/cathode orientation during assembly."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

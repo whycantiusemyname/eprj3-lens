@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "CPL.csv lists Q2 Rotation=0.0 while its PCB footprint angle is 270.0 deg and its identical DFN-8 sibling Q1 is 270.0 deg; the part would be placed 90 deg out of orientation relative to its pads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

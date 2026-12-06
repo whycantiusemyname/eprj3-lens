@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Top-silkscreen Pin-1 dot is at (26.59, 8.32) mm in the top-right corner beside pad 5, while U4's electrical Pin-1 pad (QSPI_SS) is at (24.20, 5.29) mm in the bottom-left; the assembly-layer dot at (23.40, 5.09) mm is bottom-left, so the top-silk dot is 180 degrees misplaced."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "C10 designator at (11.75, 9.25) mm sits directly over the C11 body: 0.87 mm from C11 pin-1 pad (11.76, 8.38) and 0.97 mm from C11's center, versus 2.45 mm from C10's nearest pad (14.05, 8.38) and 2.86 mm from C10's own center; the text is clear of copper (0 pad overlap) but is visually assigned to C11, not C10."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

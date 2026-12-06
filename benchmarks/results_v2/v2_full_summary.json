@@ -579,6 +579,74 @@
       }
     },
     {
+      "vendor": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "provider": "dsh (opencode-go)",
+      "group": "G2",
+      "exact_board_match_rate": 0.75,
+      "exact_boards": 6,
+      "total_boards": 8,
+      "defect_f1": 0.9231,
+      "defect_recall": 0.8571,
+      "defect_precision": 1.0,
+      "tp": 12,
+      "fp": 0,
+      "fn": 2,
+      "clean_board_fpr": 0.0,
+      "mean_elapsed_s": 869.0,
+      "mean_view_calls": 26.75,
+      "per_task": {
+        "H-01": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-02": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-04": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-06": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-07": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
       "vendor": "openai",
       "model": "gpt-6-sol",
       "provider": "codex",
@@ -835,6 +903,74 @@
         "H-06": {
           "tp": 1,
           "fp": 1,
+          "fn": 1,
+          "exact": false
+        },
+        "H-07": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-08": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "vendor": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "provider": "dsh (opencode-go)",
+      "group": "G1",
+      "exact_board_match_rate": 0.125,
+      "exact_boards": 1,
+      "total_boards": 8,
+      "defect_f1": 0.5,
+      "defect_recall": 0.3571,
+      "defect_precision": 0.8333,
+      "tp": 5,
+      "fp": 1,
+      "fn": 9,
+      "clean_board_fpr": 0.0,
+      "mean_elapsed_s": 613.4,
+      "mean_view_calls": 0.0,
+      "per_task": {
+        "H-01": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-02": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "exact": false
+        },
+        "H-03": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "exact": false
+        },
+        "H-04": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-05": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "exact": false
+        },
+        "H-06": {
+          "tp": 1,
+          "fp": 0,
           "fn": 1,
           "exact": false
         },
@@ -2916,5 +3052,8 @@
       }
     }
   },
-  "prompt_protocol": "100% unified zero-hint review prompt across all 10 G2 models (Pilot models gpt-6.2-sol and gemini-4-neon re-run under identical Batch-2 zero-hint prompt)"
+  "prompt_protocol": "100% unified zero-hint review prompt across all 10 G2 models (Pilot models gpt-6.2-sol and gemini-4-neon re-run under identical Batch-2 zero-hint prompt)",
+  "vendors_count": 3,
+  "models_count": 11,
+  "total_runs": 112
 }

@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated QFN-64 hub IC U1 (65 SMD pads) has 0% solder paste on every pad in the exported Gerber GTP: all 65 paste openings are missing, while the .epcb2 defines paste fills expecting 99.8-100% (72.6% on EPAD pin 65)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check",
+    "physics.decoupling"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Silkscreen designator 'C12' (TOP_SILK, 10.15, 4.75 mm) is clear of all copper pads (no pad overlap) but is placed 0.65 mm from the body of neighbouring C13 versus 0.79 mm from its own C12 body (1.40 mm vs 1.54 mm centroid distance): it sits directly under C13's pad column in the same label column used by C13's own designator, while the three sibling labels C10/C11/C13 are all placed just beyond their own part. 0402 caps C12 and C13 are only 1.14 mm apart, so the label reads as C13 and creates clear assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check",
+    "physics"
+  ]
+}

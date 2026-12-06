@@ -271,18 +271,19 @@ pytest -v
 
 ## 零提示全板盲审高难基准（`eprj3-lens-bench v2-Hard`）
 
-在 `v1.0` 验证跨模型兼容性与 `G0 → G2` 收益后，我们进一步构建了**全板投板前盲审基准 `v2-Hard`**（8 块基于 OSHWHub 真实 2/4 层板的盲测任务，65–156 器件、含多缺陷复合板与 A/B 改版回归，共 14 处客观缺陷 + 1 块 156 器件干净板对照 `H-08`）：全部 10 个 `G2` 模型（80/80 独立盲测会话）使用**逐字节一致的统一零提示签核工单**（零器件/零坐标/零缺陷数提示），经 4 路独立红队轨迹审计验证 **0 越界偷看真值、0 静默重试、100% 确定性复现**；`G1` 对照组通过外部保险库 + 只读去敏代理 `lens_g1.py` 严格限定为无图结构查询（16/16 线程、214 条命令 **0 违规**）。
+在 `v1.0` 验证跨模型兼容性与 `G0 → G2` 收益后，我们进一步构建了**全板投板前盲审基准 `v2-Hard`**（8 块基于 OSHWHub 真实 2/4 层板的盲测任务，65–156 器件、含多缺陷复合板与 A/B 改版回归，共 14 处客观缺陷 + 1 块 156 器件干净板对照 `H-08`）：全部 **3 大厂商（OpenAI / Google / DeepSeek）11 个 `G2` 模型（88/88 独立盲测会话）**使用**逐字节一致的统一零提示签核工单**（零器件/零坐标/零缺陷数提示），经红队轨迹审计验证 **0 越界偷看真值、0 静默重试、100% 确定性复现**；3 大厂商 `G1` 对照组（24/24 会话）通过外部保险库 + 只读去敏代理 `lens_g1.py` 严格限定为无图结构查询（**0 违规**）。
 
-![v2-Hard 10 模型天梯与 G1→G2 全栈增益](docs/images/benchmark_v2_hard_zh.png)
+![v2-Hard 11 模型天梯与三厂商 G1→G2 全栈增益](docs/images/benchmark_v2_hard_zh.png)
 
-### `G1 → G2` 端到端全栈增益（双旗舰对照）
+### `G1 → G2` 端到端全栈增益（三大厂商对照）
 
-| 旗舰模型 | `G1` 受限结构代理（无 `view`/无原始制造包） | `G2` 完整 `eprj3-lens`（含 `view` + 工程区） | 端到端增益（`G2 - G1`） | 典型缺陷子类（`G1 → G2`） |
+| 厂商 / 模型 | `G1` 受限结构代理（无 `view`/无原始制造包） | `G2` 完整 `eprj3-lens`（含 `view` + 工程区） | 端到端增益（`G2 - G1`） | 典型缺陷子类（`G1 → G2`） |
 |---|---|---|---|---|
-| `gpt-6.2-sol` (`high`) | F1 `54.5%` / 整板全对 `12.5%` (`1/8`) | **F1 `96.6%` / 整板全对 `87.5%` (`7/8`)** | **`+42.0 pp` F1 / `+75.0 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `0/5 → 5/5` |
-| `gemini-4-neon` (`high`) | F1 `66.7%` / 整板全对 `25.0%` (`2/8`) | **F1 `100.0%` / 整板全对 `100.0%` (`8/8`)** | **`+33.3 pp` F1 / `+75.0 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `1/5 → 5/5` |
+| OpenAI `gpt-6.2-sol` (`high`) | F1 `54.5%` / 整板全对 `12.5%` (`1/8`) | **F1 `96.6%` / 整板全对 `87.5%` (`7/8`)** | **`+42.0 pp` F1 / `+75.0 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `0/5 → 5/5` |
+| Google `gemini-4-neon` (`high`) | F1 `66.7%` / 整板全对 `25.0%` (`2/8`) | **F1 `100.0%` / 整板全对 `100.0%` (`8/8`)** | **`+33.3 pp` F1 / `+75.0 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `1/5 → 5/5` |
+| DeepSeek `deepseek-v4.1-flash` (`dsh`) | F1 `50.0%` / 整板全对 `12.5%` (`1/8`) | **F1 `92.3%` / 整板全对 `75.0%` (`6/8`)** | **`+42.3 pp` F1 / `+62.5 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `0/5 → 5/5` |
 
-### 10 模型统一零提示 `v2-Hard G2` 完整天梯（80 组独立盲审，全员干净板 0.0% FPR）
+### 3 大厂商 11 模型统一零提示 `v2-Hard G2` 完整天梯（88 组独立盲审，全员干净板 0.0% FPR）
 
 | 排名 | 模型（厂商） | 整板全对率 | 缺陷 F1 | 召回率 (14) | 精确率 | 干净板误报 (`H-08`) | 单板平均耗时 | 平均 `view` 次数 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -294,8 +295,9 @@ pytest -v
 | **#6** | `gemini-4-hydrogen`（Google） | 87.5% (7/8) | 96.3% | 92.9% (13/14) | **100.0%** | **0.0%** | 848.1s | 18.5 |
 | **#7** | `gpt-6.1-terra`（OpenAI） | 87.5% (7/8) | 92.3% | 85.7% (12/14) | **100.0%** | **0.0%** | **98.4s** | **2.1** |
 | **#8** | `gpt-6.1-sol`（OpenAI） | 75.0% (6/8) | 92.9% | 92.9% (13/14) | 92.9% | **0.0%** | 237.3s | 11.4 |
-| **#9** | `gpt-6-sol`（OpenAI） | 50.0% (4/8) | 80.0% | 71.4% (10/14) | 90.9% | **0.0%** | 241.6s | 10.8 |
-| **#10** | `gpt-6-luna`（OpenAI） | 12.5% (1/8) | 11.1% | 7.1% (1/14) | 25.0% | **0.0%** | 169.2s | 4.2 |
+| **#9** | `deepseek-v4.1-flash`（DeepSeek） | 75.0% (6/8) | 92.3% | 85.7% (12/14) | **100.0%** | **0.0%** | 869.0s | 26.8 |
+| **#10** | `gpt-6-sol`（OpenAI） | 50.0% (4/8) | 80.0% | 71.4% (10/14) | 90.9% | **0.0%** | 241.6s | 10.8 |
+| **#11** | `gpt-6-luna`（OpenAI） | 12.5% (1/8) | 11.1% | 7.1% (1/14) | 25.0% | **0.0%** | 169.2s | 4.2 |
 
 > **方法学说明与透明披露**：`v2-Hard G2` 评测的是真实工程场景下的**全栈 Agent 审板能力**（模型同时使用 `eprj3-lens view` 显微镜与板卡文件/光绘/CPL 交叉核验），而 `G1` 代理未开放 `CPL.csv` 旋转角查询，因此 `G2 - G1` 度量的是完整工具链相比受限无图代理的端到端增益（非纯视觉单变量消融）。此外，本套件规模为 `N=8` 板（含 `1` 块干净板），且 `H-06` 注入 `C10` 回归时存在 `C11` 伴生上移 `+1.05 mm` 的边界情况（`gpt-6.2-sol` / `gpt-6.1-sol` 唯一的 FP 均落于此）。完整分板明细、缺陷子类分析与 4 路红队法证披露见 [`benchmarks/REPORT_V2.md`](benchmarks/REPORT_V2.md)。
 
@@ -310,7 +312,7 @@ pytest -v
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI、6 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
 | **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 20/20 PASS |
-| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --scan-results benchmarks/results_v2 --blind-map benchmarks/results_v2/blind_maps` | **`v1.0`**：11 模型 408 份提交，三旗舰 `G0→G2` F1 `+25.9~+38.5 pp`（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：10 模型统一零提示全板盲审（96 组独立会话），双旗舰 `G1→G2` 整板全对 `+75.0 pp`，`gpt-6.2-astra` / `gemini-4-neon` / `gemini-4-carbon` 达 `100.0%` 整板全对（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)） |
+| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --scan-results benchmarks/results_v2 --blind-map benchmarks/results_v2/blind_maps` | **`v1.0`**：11 模型 3 厂商（Anthropic/Google/OpenAI）408 份提交，三旗舰 `G0→G2` F1 `+25.9~+38.5 pp`（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：11 模型 3 厂商（OpenAI/Google/DeepSeek，共覆盖 **4 大厂商**）112 组统一零提示独立盲审，三厂商 `G1→G2` 整板全对 `+62.5~+75.0 pp`（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)） |
 
 ---
 

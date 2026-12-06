@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Silkscreen Pin-1 dot of U3 (ME6217C33M5G, SOT-23-5) is at board (14.73, 4.45) mm - the bottom-right diagonal corner of the body (footprint-local -1.524, +1.651) - while the actual copper Pin-1 pad is at (11.91, 7.05) mm at the opposite top-left corner (footprint-local +1.300, -0.950); marker is 3.84 mm from Pad 1 (180 deg flipped to the opposite diagonal). Sibling footprints U1/Q1/U4 all place their dots on Pad 1's own corner, and the GTO Gerber carries the same wrong dot."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Visible 'C12' designator on Top silk (bbox 10.150-10.550 x 4.750-5.050 mm) has 0 copper-pad overlap but sits only 0.34 mm from the neighbouring C13 pad column versus 0.58 mm from its own C12 body (C12 at 9.398, 6.096 / C13 at 10.541, 6.096), i.e. directly under C13 - clear assembly/rework misidentification risk. The other visible designators C10 (0.998 vs 1.046 mm) / C11 (0.698 vs 1.048 mm) / C13 (0.351 vs 0.547 mm) all sit nearer their own bodies."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

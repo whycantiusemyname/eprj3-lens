@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "U12 (INA240A2PWR, TSSOP-8, 8 SMD pads, top side) has 0% solder paste on every pad (U12.1-U12.8) in the exported Gerber GTP, while the .epcb2 source expects 100% paste (paste enabled, paste_exp 0.0, not disabled); no GTP paste apertures exist anywhere over the footprint. The identical sibling U18 (same TSSOP-8 footprint) shows full paste coverage, confirming complete paste loss on U12 - the part cannot be reflow-assembled."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens slice",
+    "eprj3-lens check",
+    "eprj3-lens physics decoupling"
+  ]
+}

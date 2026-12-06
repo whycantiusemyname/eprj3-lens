@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "QFN-20 U2 (CH211D, BOT): bottom silkscreen Pin-1 dot is at the package TOP-RIGHT corner (78.136, 11.021 mm), ~3.99 mm diagonally opposite the real electrical Pin-1 pad U2.1 at (74.731, 8.950 mm) which is at the bottom-left corner. The four silk corner brackets are centred on the body (74.43-78.24, 7.95-11.55 mm) and the L13 assembly-side pin-1 dot correctly sits at (74.326, 8.862 mm) next to pad 1, confirming the silk dot was moved to the opposite diagonal corner (180 deg flip). Pin numbering verified CCW: 1-5 left, 6-10 top, 11-15 right, 16-20 bottom."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "QFN-64 U1 (CH634W6G, TOP, 65 SMD pads) has 0% solder paste in the exported Gerber GTP: 0 paste primitives inside the U1 land pattern, while .epcb2 pads U1.1-U1.65 expect 99.8-100% paste (EPAD U1.65 72.6%, 28.62 mm^2). XOR diff of source TOP_PASTE_MASK vs real Gerber GTP shows 65/65 pads 'Source Only / MISSING in Gerber' with 0.00 mm^2 matched area. All other top-side parts (C2/C18/C32-C37/C40/C41/C46, L1, LED1, R1-R4/R6/R14/R16/R17, P1-P4, P5, USBC1) have full paste coverage, so the omission is specific to U1."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

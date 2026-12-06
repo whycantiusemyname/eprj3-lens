@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Rev B top-silkscreen designator 'C10' is placed at (11.75, 9.25) mm: only 0.60 mm from C11 pad 1 (11.759, 8.382) and 0.97 mm from C11's body centre, versus 2.10 mm from C10's own nearest pad and 2.86 mm from C10's body centre (14.478, 8.382), and it has 0 pad-overlap DRC. The label sits directly beneath the neighbouring C11 part and no longer under C10, so it reads as C11's designator; in Revision A the same text was correctly placed at (14.40, 9.65) under C10, i.e. this is a newly introduced Rev B silk regression."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens slice",
+    "eprj3-lens check",
+    "eprj3-lens physics decoupling"
+  ]
+}

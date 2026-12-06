@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "LED3",
+      "severity": "ERROR",
+      "message": "LED3 silkscreen pin-1/cathode dot is at the wrong end: it sits at (-0.75,-0.41) mm from the body centre, i.e. beside pad LED3.2 (net 3V3, anode), 1.61 mm away from copper pad LED3.1, whereas the identical sibling LEDs LED1/LED2 place the same dot at (+0.80,+0.40) mm beside pad 1 (net $1N30x, cathode) - LED3's indicator is rotated 180 deg and marks the anode end."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check",
+    "physics"
+  ]
+}
