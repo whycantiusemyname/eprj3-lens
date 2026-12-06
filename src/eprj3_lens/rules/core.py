@@ -804,11 +804,13 @@ def run_checks(
     param_overrides: Optional[Dict[str, Dict[str, Any]] | Sequence[str]] = None,
     external_rule_files: Optional[Sequence[str | Path]] = None,
     run_format_validate: bool = True,
+    no_format_validate: bool = False,
     out_dir: Optional[str | Path] = None,
     max_hotspot_pngs: int = 8,
     registry: Optional[RuleRegistry] = None,
 ) -> Dict[str, Any]:
     """Resolve and execute deterministic check rules and return a structured JSON-ready report."""
+    effective_run_fv = bool(run_format_validate) and (not bool(no_format_validate))
     working_registry = (registry or DEFAULT_REGISTRY).copy()
 
     external_ids: Set[str] = set()
@@ -855,7 +857,7 @@ def run_checks(
         board=board,
         fab=fab,
         params={},
-        run_format_validate=run_format_validate,
+        run_format_validate=effective_run_fv,
     )
 
     all_findings: List[Finding] = []
@@ -936,6 +938,7 @@ def run_checks(
         }
         if rule_ctx.skip_reason is not None:
             check_entry["skip_reason"] = rule_ctx.skip_reason
+            check_entry["skipped_reason"] = rule_ctx.skip_reason
         if rule_error is not None:
             check_entry["error"] = rule_error
         checks_summary[spec.id] = check_entry
@@ -978,11 +981,139 @@ def run_checks(
         "generated_snapshots": generated_snapshots,
     }
 
+    report_path_str: Optional[str] = None
     if out_dir is not None:
         out_p = Path(out_dir)
         out_p.mkdir(parents=True, exist_ok=True)
-        (out_p / "check_report.json").write_text(
+        rp = out_p / "check_report.json"
+        report_path_str = str(rp)
+        report["report_path"] = report_path_str
+        rp.write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
     return report
+
+
+def _natural_ref_key(ref: str) -> Tuple[str, int, str]:
+    import re as _re
+
+    m = _re.match(r"^([A-Za-z_]+)(\d+)(.*)$", ref.strip())
+    if m:
+        return (m.group(1).upper(), int(m.group(2)), m.group(3).upper())
+    return (ref.strip().upper(), 0, "")
+
+
+def summarize_check_report(
+    report: Dict[str, Any],
+    *,
+    max_components_per_rule: int = 10,
+    max_messages_per_rule: int = 3,
+    max_message_chars: int = 220,
+) -> Dict[str, Any]:
+    """Build a compact deterministic rule summary JSON (< ~8 KB) from a full ``run_checks`` report.
+
+    Preserves overall status/counts, optional ``report_path``, and per-rule affected component
+    slices + sample messages without flooding LLM context with hundreds of verbose findings.
+    """
+    findings_by_rule: Dict[str, List[Dict[str, Any]]] = {}
+    for f in report.get("findings", []):
+        if isinstance(f, dict):
+            rid = str(f.get("rule_id") or "")
+            findings_by_rule.setdefault(rid, []).append(f)
+
+    sev_rank = {"ERROR": 0, "WARNING": 1, "INFO": 2}
+    checks_map = report.get("checks") or {}
+    rule_order = list(report.get("rules_executed") or list(checks_map.keys()))
+
+    compact_rules: List[Dict[str, Any]] = []
+    for rid in rule_order:
+        chk = checks_map.get(rid) or {}
+        r_findings = findings_by_rule.get(rid, [])
+        r_findings_sorted = sorted(
+            r_findings,
+            key=lambda item: sev_rank.get(str(item.get("severity", "INFO")).upper(), 3),
+        )
+
+        # Collect unique affected component designators deterministically
+        comp_set: Set[str] = set()
+        for f in r_findings_sorted:
+            metrics = f.get("metrics") if isinstance(f.get("metrics"), dict) else {}
+            sv = f.get("suggested_view") if isinstance(f.get("suggested_view"), dict) else {}
+            for key in ("component", "designator"):
+                val = metrics.get(key)
+                if isinstance(val, str) and val.strip():
+                    comp_set.add(val.strip())
+            for key in ("affected_components", "affected_designators", "missing_in_bom", "missing_in_cpl"):
+                vals = metrics.get(key)
+                if isinstance(vals, list):
+                    for item in vals:
+                        if isinstance(item, str) and item.strip():
+                            comp_set.add(item.strip())
+            sv_comp = sv.get("component")
+            if isinstance(sv_comp, str) and sv_comp.strip():
+                comp_set.add(sv_comp.strip())
+
+        sorted_comps = sorted(comp_set, key=_natural_ref_key)
+        comps_total = len(sorted_comps)
+        comps_truncated = comps_total > max_components_per_rule
+
+        # Collect up to max_messages_per_rule unique concise messages
+        sample_msgs: List[str] = []
+        seen_msgs: Set[str] = set()
+        for f in r_findings_sorted:
+            msg = str(f.get("message") or "").strip()
+            if not msg or msg in seen_msgs:
+                continue
+            seen_msgs.add(msg)
+            if len(msg) > max_message_chars:
+                msg = msg[: max_message_chars - 3].rstrip() + "..."
+            sample_msgs.append(msg)
+            if len(sample_msgs) >= max_messages_per_rule:
+                break
+
+        r_status = str(chk.get("status") or ("FAIL" if any(f.get("severity") == "ERROR" for f in r_findings) else "PASS"))
+        err_cnt = int(chk.get("errors", sum(1 for f in r_findings if f.get("severity") == "ERROR")))
+        warn_cnt = int(chk.get("warnings", sum(1 for f in r_findings if f.get("severity") == "WARNING")))
+        info_cnt = int(chk.get("infos", sum(1 for f in r_findings if f.get("severity") == "INFO")))
+
+        if err_cnt > 0:
+            r_sev = "ERROR"
+        elif warn_cnt > 0:
+            r_sev = "WARNING"
+        elif info_cnt > 0:
+            r_sev = "INFO"
+        else:
+            r_sev = "NONE"
+
+        entry: Dict[str, Any] = {
+            "rule_id": rid,
+            "status": r_status,
+            "severity": r_sev,
+            "count": int(chk.get("finding_count", len(r_findings))),
+            "affected_components": sorted_comps[:max_components_per_rule],
+            "affected_components_total": comps_total,
+            "affected_components_truncated": comps_truncated,
+            "sample_messages": sample_msgs,
+        }
+        skip_reason = chk.get("skipped_reason") or chk.get("skip_reason")
+        if r_status == "SKIPPED" and skip_reason:
+            entry["skipped_reason"] = str(skip_reason)
+        compact_rules.append(entry)
+
+    raw_summary = dict(report.get("summary") or {})
+    raw_summary["status"] = report.get("status", "PASS")
+
+    out: Dict[str, Any] = {
+        "schema_version": "2.0",
+        "status": report.get("status", "PASS"),
+        "profile": report.get("profile", "universal"),
+        "board_title": report.get("board_title", ""),
+        "summary": raw_summary,
+        "report_path": report.get("report_path"),
+        "rules": compact_rules,
+    }
+    snaps = report.get("generated_snapshots") or []
+    if snaps:
+        out["generated_snapshots"] = list(snaps)
+    return out

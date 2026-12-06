@@ -24,6 +24,7 @@ from .core import (
     parse_param_overrides,
     rule,
     run_checks,
+    summarize_check_report,
 )
 
 __all__ = [
@@ -44,4 +45,5 @@ __all__ = [
     "parse_param_overrides",
     "rule",
     "run_checks",
+    "summarize_check_report",
 ]

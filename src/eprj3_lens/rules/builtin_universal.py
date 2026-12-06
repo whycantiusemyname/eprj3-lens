@@ -249,7 +249,7 @@ def _is_checkable_solder_mask_pad(pad: Pad, side: int) -> bool:
 )
 def rule_format_validate(ctx: CheckContext) -> List[Finding]:
     if not ctx.run_format_validate:
-        ctx.mark_skipped("run_format_validate=False")
+        ctx.mark_skipped("Skipped via --no-format-validate (external lceda-pro format validate disabled)")
         return []
 
     exe = shutil.which("lceda-pro")

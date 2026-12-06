@@ -79,10 +79,10 @@ def test_strict_readonly_no_autofix_residue():
                     phy_choices = set(p_act.choices.keys())
     assert phy_choices == {"ir-drop", "return-path", "decoupling", "sweep-copper"}
 
-    # MCP server must expose strictly 6 read-only tools (zero autofix)
+    # MCP server must expose strictly 7 read-only tools (zero autofix)
     mcp = create_mcp_server()
     tools = set(mcp._tool_manager._tools.keys())
-    assert len(tools) == 6
+    assert len(tools) == 7
     assert "autofix_physics" not in tools
     assert tools == {
         "inspect_board_summary",
@@ -91,6 +91,7 @@ def test_strict_readonly_no_autofix_residue():
         "run_checks",
         "generate_workbench",
         "analyze_physics",
+        "diff_revisions",
     }
 
 
@@ -453,7 +454,7 @@ def test_case4_readonly_physics_before_vs_redesigned(tmp_path: Path, capsys):
     by_cap = {d.cap_ref: d for d in dcs}
     assert by_cap["C2"].total_loop_mm > by_cap["C1"].total_loop_mm * 3.0
 
-    # CLI check --profile + --rules smoke test
+    # CLI check --profile + --rules smoke test (default compact summary + --full-json)
     rc = cli_main([
         "check", str(c4_root / "before" / "case4_before"),
         "--profile", "universal",
@@ -463,7 +464,19 @@ def test_case4_readonly_physics_before_vs_redesigned(tmp_path: Path, capsys):
     ])
     assert rc == 2  # custom.clock_continuous_ref ERROR fired!
     cli_rep = json.loads(capsys.readouterr().out)
-    assert any(f["rule_id"] == "custom.clock_continuous_ref" for f in cli_rep["findings"])
+    assert any(r["rule_id"] == "custom.clock_continuous_ref" and r["status"] == "FAIL" for r in cli_rep["rules"])
+
+    rc_full = cli_main([
+        "check", str(c4_root / "before" / "case4_before"),
+        "--profile", "universal",
+        "--rules", str(EXAMPLES_DIR / "custom_rules_demo.py"),
+        "--select", "custom",
+        "--no-format-validate",
+        "--full-json",
+    ])
+    assert rc_full == 2
+    full_rep = json.loads(capsys.readouterr().out)
+    assert any(f["rule_id"] == "custom.clock_continuous_ref" for f in full_rep["findings"])
 
 
 def test_real_board_compatibility_fixes(tmp_path: Path):
