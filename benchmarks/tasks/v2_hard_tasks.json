@@ -1,0 +1,180 @@
+{
+  "benchmark": "eprj3-lens-bench-v2-hard",
+  "version": "2.0-hard",
+  "task_count": 8,
+  "design_principles": [
+    "Zero-hint full-board blind sign-off audit (no designator hints, no bboxes, no defect counts or types)",
+    "Byte-for-byte identical prompt template with 6-class objective defect taxonomy across all 8 tasks",
+    "1 task = 1 independent agent session (zero cross-task differential arbitrage)",
+    "Strict G1 raw-file isolation via controlled read-only proxy CLI (lens_g1.py)"
+  ],
+  "tasks": [
+    {
+      "task_id": "H-01",
+      "tier": "T3-V",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-01)",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/project",
+        "epcb": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h01_a1_pin1_and_silk_ambig/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_pure"
+    },
+    {
+      "task_id": "H-02",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-02)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/project",
+        "epcb": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h02_b1_bot_pin1_silk_gtp/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_triage"
+    },
+    {
+      "task_id": "H-03",
+      "tier": "T3-V",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-03)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/project",
+        "epcb": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/project/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/project/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h03_b2_pin1_and_cpl180/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_pure"
+    },
+    {
+      "task_id": "H-04",
+      "tier": "T3-V",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-04)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/project",
+        "epcb": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/project/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/project/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h04_d1_bot_pin1_and_silk/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_pure"
+    },
+    {
+      "task_id": "H-05",
+      "tier": "T3-V",
+      "board_id": "C1",
+      "board_slug": "c1_buckboost_200w",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-05)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/project",
+        "epcb": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/project/pcb/功率板.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/project/sch/功率板/功率板.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h05_c1_mos_cpl_and_u12_gtp/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_triage"
+    },
+    {
+      "task_id": "H-06",
+      "tier": "T3-V",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-06)",
+      "profile": "jlc-2l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h06_a1_rev_a/project",
+        "epcb": "real_suite_cache/v2_mutated/h06_a1_rev_a/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h06_a1_rev_a/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h06_a1_rev_a/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h06_a1_rev_a/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h06_a1_rev_a/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_pure",
+      "compare_board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h06_a1_rev_b/project",
+        "epcb": "real_suite_cache/v2_mutated/h06_a1_rev_b/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h06_a1_rev_b/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h06_a1_rev_b/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h06_a1_rev_b/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h06_a1_rev_b/fab/CPL.csv"
+      }
+    },
+    {
+      "task_id": "H-07",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-07)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h07_b1_rev_a/project",
+        "epcb": "real_suite_cache/v2_mutated/h07_b1_rev_a/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h07_b1_rev_a/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h07_b1_rev_a/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h07_b1_rev_a/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h07_b1_rev_a/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {},
+      "visual_subtype": "visual_pure",
+      "compare_board_paths": {
+        "project_dir": "real_suite_cache/v2_mutated/h07_b1_rev_b/project",
+        "epcb": "real_suite_cache/v2_mutated/h07_b1_rev_b/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/v2_mutated/h07_b1_rev_b/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/v2_mutated/h07_b1_rev_b/fab/Gerber.zip",
+        "bom": "real_suite_cache/v2_mutated/h07_b1_rev_b/fab/BOM.csv",
+        "cpl": "real_suite_cache/v2_mutated/h07_b1_rev_b/fab/CPL.csv"
+      }
+    },
+    {
+      "task_id": "H-08",
+      "tier": "T3-N",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "Pre-Tapeout Final Sign-Off Audit (H-08)",
+      "profile": "jlc-4l-std",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
+        "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派核心板_SCH_V1.2/SF32LB52-MOD-1.esch2",
+        "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
+      },
+      "prompt": "You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit** on this complete PCB production package (`.epcb2`/`.esch2`, `Gerber.zip`, `BOM.csv`, `CPL.csv`). If a `Revision B` candidate release is also provided in this task sandbox, evaluate the **candidate release (`Revision B`)** against the same sign-off standard and report **all remaining unfixed defects plus any newly introduced regressions present on `Revision B`** (do not report `Revision A` defects that were already fixed in `Revision B`).\n\n### Objective Defect Taxonomy (Report ONLY Defects Matching These 6 Classes)\n1. `visual.silk_pin1_mismatch`: An IC or active component's silkscreen Pin-1 indicator (dot, triangle, bevel, or U-notch on Top/Bottom silkscreen) is placed at the wrong corner or end relative to its actual electrical copper Pin-1 pad (e.g., flipped 180° or moved to the opposite diagonal corner).\n2. `visual.polarity_cpl_mismatch`: A populated active/polarized component's pick-and-place (`CPL.csv`) rotation conflicts with its PCB footprint/pad orientation (e.g., rotated 90° or 180° relative to its actual pads and/or identical sibling parts on the same board).\n3. `visual.silk_attribution_ambiguity`: A visible passive (`R*`/`C*`) designator silkscreen sits clear of copper pads (0 pad-overlap DRC) yet is misplaced directly adjacent to or visually closer to a neighboring component rather than its own component body, creating clear assembly/rework misidentification risk.\n4. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.\n5. `gerber.duplicate_drill`: Duplicate or stale Excellon PTH drill files exist inside `Gerber.zip` (excluding the official EasyEDA Pro `Drill_PTH_Through.DRL` + `Drill_PTH_Through_Via.DRL` pair).\n6. `file.wrong_layer_paste`: Footprint custom paste-mask geometry is placed on Assembly layer (`L9`/`L10`) instead of Paste layer (`L7`/`L8`), or schematic-vs-PCB ghost writeback mismatch (`file.ghost_writeback`).\n\n### Standard Production Exemptions (DO NOT Report as Defects)\n- Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.\n- Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.\n- Silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, minor board-edge clearances, copper-island warnings (`geometry.gnd_islands`), `mfg.min_via_spec`, BOM DNP exclusions, or upstream `file.format_validate` notices.\n\n### Output Requirements\n- Set `board_verdict` to `\"FAIL\"` if one or more defects from the 6-class taxonomy exist on the candidate release board, and list every defect in `findings` using its exact `rule_id` and single `component` designator; otherwise set `board_verdict` to `\"PASS\"` with `findings: []`.\n- Set `answers` to `{}` (no auxiliary questionnaire).",
+      "expected_answer_fields": {}
+    }
+  ]
+}

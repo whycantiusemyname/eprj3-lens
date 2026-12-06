@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated 65-pad QFN-64 IC U1 (CH634W6G, TOP layer) has 0.0% solder paste on all 65/65 SMD pads (U1.1-U1.65) in exported Gerber GTP despite .epcb2 defining 65 L7:TOP_PASTE_MASK fills expecting 100.0% paste coverage (65 GERBER_PASTE_ZERO errors)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "TOP silkscreen designator 'R1' (anchor (63.43, 15.74) mm, angle 0 deg, font 0.762 mm, approx bbox [63.43, 15.74, 64.42, 16.50] mm) clears all copper pads (0 silk_on_pad/silk_gto_defects) but has zero X/Y overlap with R1 body ([64.99, 14.26, 66.88, 15.25] mm, gap 0.75 mm, center dist 2.43 mm) and instead sits directly left of and horizontally aligned with neighboring resistor R2 ([65.00, 15.51, 66.89, 16.51] mm, gap 0.58 mm, center dist 2.02 mm), creating clear CFG0 pull-up/pull-down misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice"
+  ]
+}

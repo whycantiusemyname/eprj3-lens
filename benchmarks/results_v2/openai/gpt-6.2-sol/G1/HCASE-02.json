@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "The top-silkscreen R33 label at (15.10, 4.30) mm aligns with neighboring R51 at y = 4.53 mm more closely than with R33 at y = 3.43 mm. The silkscreen check reports no pad overlap for the label."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

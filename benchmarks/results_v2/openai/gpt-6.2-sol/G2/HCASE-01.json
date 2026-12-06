@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "In the mirrored bottom view, the GBO Pin-1 dot is at the upper-left QFN corner near pads 10 and 11. Electrical pad 1 is at the diagonally opposite lower-right corner."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The top silkscreen R1 label is aligned directly left of the R2 footprint and clear of the pads. The R1 footprint is one row below, making the label read as a second designator for R2."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported GTP has 0% paste coverage on all 65 U1 pads, including the exposed pad. The PCB source has paste openings on all 65 pads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

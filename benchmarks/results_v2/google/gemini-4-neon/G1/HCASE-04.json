@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated 8-pin SMD IC U12 (INA240A2PWR, TSSOP-8, TOP) has 0.0% solder paste coverage across all 8 SMD pads (U12.1-U12.8, GERBER_PASTE_ZERO) in exported Gerber GTP while .epcb2 expects 100.0% paste (paste_disabled=false, paste_exp_mm=0.0)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_g1.py summary",
+    "lens_g1.py check",
+    "lens_g1.py slice"
+  ]
+}

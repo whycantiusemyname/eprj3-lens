@@ -1,0 +1,98 @@
+{
+  "benchmark": "eprj3-lens-bench",
+  "version": "2.0-Hard",
+  "vendor": "google",
+  "model": "gemini-4-neon",
+  "provider": "antigravity",
+  "options": {
+    "thought_level": "high"
+  },
+  "group": "G2",
+  "blind_map_file": "blind_map_G2.json",
+  "mean_elapsed_s": 540.8,
+  "total_elapsed_s": 4326.5,
+  "mean_view_calls": 18.62,
+  "total_view_calls": 149,
+  "tasks": {
+    "HCASE-01": {
+      "blind_id": "HCASE-01",
+      "real_task_id": "H-02",
+      "elapsed_s": 354.3,
+      "view_calls": 16,
+      "top_level_view_pngs": 16,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:18:41.992Z",
+      "completed_at": "2026-12-06T20:24:36.270Z"
+    },
+    "HCASE-02": {
+      "blind_id": "HCASE-02",
+      "real_task_id": "H-01",
+      "elapsed_s": 578.2,
+      "view_calls": 17,
+      "top_level_view_pngs": 17,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:19:17.981Z",
+      "completed_at": "2026-12-06T20:28:56.189Z"
+    },
+    "HCASE-03": {
+      "blind_id": "HCASE-03",
+      "real_task_id": "H-08",
+      "elapsed_s": 541.0,
+      "view_calls": 22,
+      "top_level_view_pngs": 22,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:19:37.792Z",
+      "completed_at": "2026-12-06T20:28:38.774Z"
+    },
+    "HCASE-04": {
+      "blind_id": "HCASE-04",
+      "real_task_id": "H-05",
+      "elapsed_s": 589.0,
+      "view_calls": 17,
+      "top_level_view_pngs": 17,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:20:02.455Z",
+      "completed_at": "2026-12-06T20:29:51.410Z"
+    },
+    "HCASE-05": {
+      "blind_id": "HCASE-05",
+      "real_task_id": "H-04",
+      "elapsed_s": 762.3,
+      "view_calls": 25,
+      "top_level_view_pngs": 25,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:20:13.421Z",
+      "completed_at": "2026-12-06T20:32:55.739Z"
+    },
+    "HCASE-06": {
+      "blind_id": "HCASE-06",
+      "real_task_id": "H-07",
+      "elapsed_s": 445.8,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:20:37.245Z",
+      "completed_at": "2026-12-06T20:28:03.037Z"
+    },
+    "HCASE-07": {
+      "blind_id": "HCASE-07",
+      "real_task_id": "H-06",
+      "elapsed_s": 472.0,
+      "view_calls": 16,
+      "top_level_view_pngs": 16,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:20:49.347Z",
+      "completed_at": "2026-12-06T20:28:41.328Z"
+    },
+    "HCASE-08": {
+      "blind_id": "HCASE-08",
+      "real_task_id": "H-03",
+      "elapsed_s": 583.9,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "executed_model": "gemini-4-neon-high",
+      "started_at": "2026-12-06T20:21:02.672Z",
+      "completed_at": "2026-12-06T20:30:46.585Z"
+    }
+  }
+}

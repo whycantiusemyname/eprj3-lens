@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated QFN-64 IC U1 (CH634W6G, 65 SMD pads including EPAD) has 0.0% solder paste coverage on all 65 pads in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects ~100% paste on pins 1-64 and 72.6% on EPAD pin 65 (30.43 mm^2 missing in GTP XOR diff)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom-side QFN-20 IC U2 (CH211D) has its GBO silkscreen Pin-1 indicator dot placed at the opposite diagonal corner (adjacent to pins 10/11, top-left in mirrored bottom view) instead of the actual electrical copper Pin-1 pad (pin 1 SPI_MISO/SDA at bottom-right in mirrored bottom view, 74.73, 8.95 mm) — a 180-degree diagonal mismatch verified in both .epcb2 and real Gerber GBO."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top-side 0402 resistor R1 (populated 10k) has its GTO silkscreen designator 'R1' sitting clear of copper pads (0 pad-overlap DRC) at (63.43, 15.74) mm, shifted upward from R1's body at (65.93, 14.76) mm to sit directly left-adjacent to and horizontally aligned with neighboring resistor R2 at (65.95, 16.01) mm, leaving R1 unlabeled and creating direct assembly/rework misidentification risk with R2."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

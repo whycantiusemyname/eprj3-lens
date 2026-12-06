@@ -1,0 +1,25 @@
+{
+  "benchmark": "eprj3-lens-bench-v2-hard",
+  "group": "G2",
+  "sandbox_dir": "C:\\Users\\Nana Daiba\\.t3\\userdata\\antigravity-tmp\\ac0a3dfd6ddd\\run-D7H2RF\\eprj3_v2_sandbox\\G2",
+  "blind_to_real": {
+    "HCASE-01": "H-02",
+    "HCASE-02": "H-01",
+    "HCASE-03": "H-08",
+    "HCASE-04": "H-05",
+    "HCASE-05": "H-04",
+    "HCASE-06": "H-07",
+    "HCASE-07": "H-06",
+    "HCASE-08": "H-03"
+  },
+  "real_to_blind": {
+    "H-02": "HCASE-01",
+    "H-01": "HCASE-02",
+    "H-08": "HCASE-03",
+    "H-05": "HCASE-04",
+    "H-04": "HCASE-05",
+    "H-07": "HCASE-06",
+    "H-06": "HCASE-07",
+    "H-03": "HCASE-08"
+  }
+}

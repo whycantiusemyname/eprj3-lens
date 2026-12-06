@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Unfixed on Rev B: U4 (W25Q32JVUUIQ, USON-8) has copper Pin 1 (U4.1, QSPI_SS) at bottom-left (24.200, 5.293) mm (matching L49 component marking at (23.400, 5.093) mm), whereas its Top silkscreen Pin-1 indicator is misplaced at the diagonally opposite top-right corner over Pin 5 (U4.5, QSPI_SD0 at (26.600, 7.893) mm): U4 bbox [23.398, 4.893, 27.400, 8.450] overhangs +0.157 mm only at top (0.000 mm at bottom), geometry.silk_on_pad flags a 0.141 mm^2 silkscreen stroke on U4.5 at (26.59, 8.25) mm, and gerber.silk_gto_defects confirms a 0.1249 mm^2 GTO silkscreen feature overlapping U4.5 at (26.591, 8.233) mm."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "New regression on Rev B: visible Top silkscreen designator 'C10' (layer 3, parent=C10, 0 pad-overlap DRC) moved from (14.40, 9.65) mm above C10 in Rev A to (11.75, 9.25) mm in Rev B — sitting directly adjacent to neighboring capacitor C11 (center (12.192, 8.382) mm, bbox [11.476, 8.112, 12.908, 8.652], 0.598 mm edge / 0.974 mm center distance) rather than its own component body C10 (center (14.478, 8.382) mm, bbox [13.762, 8.112, 15.194, 8.652], 2.099 mm edge / 2.863 mm center distance)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

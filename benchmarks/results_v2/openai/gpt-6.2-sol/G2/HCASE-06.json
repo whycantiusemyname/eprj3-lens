@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Revision B CPL specifies 0° for bottom-side Q2. The PCB places Q2 at 270°, with the same DFN-8 pad orientation and Pin-1 position relative to its center as Q1, whose CPL specifies 270°. The Q2 CPL rotation is off by 90°."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "The exported top paste Gerber (GTP) has 0% coverage on all 65 SMD pads, including the exposed pad. The PCB source specifies paste openings for all 65 pads."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The top silkscreen label anchored at (63.43, 15.74) mm clears the pads and sits directly left of the R2 row at y=16.01 mm. The R1 body is in the lower row at y=14.76 mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

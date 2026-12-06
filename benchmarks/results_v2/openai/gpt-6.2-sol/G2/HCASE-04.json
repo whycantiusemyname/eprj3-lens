@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "The bottom-side CPL specifies 180°, while the PCB specifies 90°. Q6 and Q3 have the same copper pad orientation in the mirrored bottom view, and Q3's CPL specifies 90°."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "The top paste Gerber (GTP) has 0% coverage on all eight pads. The PCB source expects paste on each pad, and the GTP difference view shows all eight openings missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

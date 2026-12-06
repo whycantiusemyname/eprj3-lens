@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom-side SOP-8 IC U5 (CH340N) has its silkscreen U-notch at the top edge and circular Pin-1 dot at the top-left corner adjacent to Pin 5 (5:CH_3V3), flipped 180 degrees opposite its actual electrical copper Pin-1 pad (1:CH_USB_DP) at the bottom-right corner (14.915, 22.392) mm in mirrored bottom view (verified in both .epcb2 and Gerber GBO)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Top-side 0402 resistor R33 (body at 17.547, 3.429 mm) has its visible GTO silkscreen designator (origin 15.227, 4.173 mm; center ~15.88, 4.62 mm) sitting clear of copper pads yet shifted upward onto the exact horizontal row of neighboring 0402 resistor R51 (17.563, 4.529 mm), directly adjacent to R51's left pad and visually closer to R51 (1.69 mm) than to its own body R33 (2.05 mm), leaving R33 unlabeled below."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

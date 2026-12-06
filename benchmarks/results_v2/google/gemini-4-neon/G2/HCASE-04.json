@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated 8-pin SMD IC U12 (INA240A2PWR, TSSOP-8, Top layer) has 0% solder paste on all 8 SMD pads (pins 1-8) in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects 100% paste coverage; confirmed by eprj3-lens check and GTP XOR/side-by-side Gerber visual diff."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side MOSFET Q6 (CJAC13TH06, PDFN-8, Layer B) has CPL.csv Rotation=180.0 conflicting by 90 deg with its PCB footprint angle (90.0 deg) and identical bottom-side siblings Q3, Q2, and Q7 (all PCB 90.0 deg, CPL 90 deg, identical Pin-1 offset -2.792,-1.905 mm); confirmed visually via mirrored bottom-side view with CPL orientation arrows."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

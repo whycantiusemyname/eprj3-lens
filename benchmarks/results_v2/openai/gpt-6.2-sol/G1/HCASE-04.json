@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "The exported top paste Gerber (GTP) has 0% coverage on all eight U12 SMD pads, each of which expects 100% coverage in the PCB."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

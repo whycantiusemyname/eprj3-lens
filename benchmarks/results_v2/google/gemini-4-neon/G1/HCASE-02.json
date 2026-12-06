@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Visible TOP silkscreen designator 'R33' at (15.100, 4.300) mm (font 0.61 mm, angle 0 deg, 0 pad-overlap DRC) is placed on the exact y=4.300 mm row of neighboring 0402 resistor R51 (bbox [16.839, 4.204, 18.287, 4.854] mm, center (17.563, 4.529) mm; matching R51's label at (18.420, 4.300) mm) immediately adjacent to R51's left pad (~0.19 mm horizontal gap), rather than its own component body R33 (bbox [16.823, 3.104, 18.271, 3.754] mm, center (17.547, 3.429) mm, 1.10 mm below R51), creating clear assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

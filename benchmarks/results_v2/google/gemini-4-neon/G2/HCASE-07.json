@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Top silkscreen Pin-1 circular dot on U4 (W25Q32JVUUIQ USON-8) is placed at the top-right corner directly above pad 5 (~26.60, 8.20 mm), diagonally opposite (180 deg) from actual electrical copper Pin-1 pad at bottom-left (24.20, 5.29 mm). Confirmed in both .epcb2 and exported Gerber GTO."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator C10 was shifted in Revision B to (11.75, 9.25 mm) (Gerber GTO stroke center 11.86, 9.32 mm), sitting clear of copper pads yet directly above neighboring capacitor C11 (0.63 mm pad-edge / 0.99 mm center distance to C11 vs 1.92 mm pad-edge / 2.78 mm center distance to its own body C10)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C11",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator C11 was shifted upward in Revision B to (11.75, 10.35 mm) (Gerber GTO stroke center 11.84, 10.42 mm), sitting clear of copper pads in the D2/D3 area closer to D3 (1.12 mm pad-edge), D2 (1.17 mm pad-edge), and R15 (1.72 mm pad-edge) than to its own body C11 (1.73 mm pad-edge / 2.07 mm center distance), while C10's label occupies the space directly above C11."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

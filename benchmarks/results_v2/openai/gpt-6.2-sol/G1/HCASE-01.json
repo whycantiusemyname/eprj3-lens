@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Top silkscreen C10 at (11.75, 9.25) mm sits 0.60 mm from the C11 footprint boundary and 2.10 mm from its own. The pad-overlap check reports no overlap at the label."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C11",
+      "severity": "ERROR",
+      "message": "Top silkscreen C11 at (11.75, 10.35) mm is closer to the D3 and D2 footprint boundaries (1.10 and 1.20 mm) than to its own (1.70 mm). C10 now labels the area next to C11, and the pad-overlap check reports no overlap at the displaced C11 label."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

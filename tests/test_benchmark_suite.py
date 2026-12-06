@@ -451,3 +451,41 @@ def test_grader_p0_anti_gaming_strict_matching_and_blind_remap(tmp_path: Path):
     assert p_entry["by_tier"]["T3-V (Pure)"]["verdict_accuracy"] == 1.0
     assert p_entry["by_tier"]["T3-V (Pure)"]["exact_board_match_rate"] == 0.0
     assert "| 0.0% | 100.0% |" in lb["markdown"]
+
+
+def test_v2_hard_suite_zero_hint_and_results_v2_grading():
+    """Verify v2-Hard suite has byte-for-byte identical prompts, zero GT leakage, and reproducible results_v2 grades."""
+    v2_tasks_path = BENCH_ROOT / "tasks" / "v2_hard_tasks.json"
+    v2_gt_path = BENCH_ROOT / "answer_key" / "v2_hard_ground_truth.json"
+    v2_res_root = BENCH_ROOT / "results_v2"
+
+    tasks_payload = json.loads(v2_tasks_path.read_text(encoding="utf-8"))
+    gt_payload = json.loads(v2_gt_path.read_text(encoding="utf-8"))
+    tasks = tasks_payload["tasks"]
+    gt_map = gt_payload["ground_truth"]
+
+    assert len(tasks) == 8
+    assert len(gt_map) == 8
+    # Unified prompt: every single-board task and every revision task share the exact same zero-hint work order body
+    prompts = {t["prompt"] for t in tasks}
+    assert len(prompts) == 1, f"Expected byte-for-byte identical unified prompt across all 8 tasks, got {len(prompts)}"
+    raw_tasks = v2_tasks_path.read_text(encoding="utf-8")
+    assert '"board_verdict"' not in raw_tasks
+    assert '"ground_truth"' not in raw_tasks
+
+    # Re-grade persisted pilot results deterministically
+    from benchmarks.grade import load_submissions
+
+    for vendor, model in [("openai", "gpt-6.2-sol"), ("google", "gemini-4-neon")]:
+        bmap_g1 = v2_res_root / "blind_maps" / "blind_map_G1.json"
+        bmap_g2 = v2_res_root / "blind_maps" / "blind_map_G2.json"
+        subs_g1, _ = load_submissions(v2_res_root / vendor / model / "G1")
+        subs_g2, _ = load_submissions(v2_res_root / vendor / model / "G2")
+        r1 = grade_submissions(subs_g1, ground_truth_path=v2_gt_path, group="G1", blind_map_path=bmap_g1)
+        r2 = grade_submissions(subs_g2, ground_truth_path=v2_gt_path, group="G2", blind_map_path=bmap_g2)
+        assert r1["overall"]["submitted_count"] == 8
+        assert r2["overall"]["submitted_count"] == 8
+        assert r2["overall"]["defect_recall"] == 1.0
+        assert r2["overall"]["clean_board_fpr"] == 0.0
+        assert r2["overall"]["exact_board_match_rate"] > r1["overall"]["exact_board_match_rate"]
+

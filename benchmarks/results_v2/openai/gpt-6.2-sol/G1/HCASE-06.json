@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "The C12 top silkscreen text at (10.150, 4.750) mm is closer to neighboring C13 (1.402 mm to its center) than to C12 (1.542 mm). The silkscreen-to-pad check reports zero overlaps for this text."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ],
+  "review_limitations": "The G1 proxy did not expose individual CPL rotation values, so CPL orientation could not be independently verified."
+}

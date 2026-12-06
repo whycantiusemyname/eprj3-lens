@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Visible TOP silkscreen designator 'C12' at (10.150, 4.750) mm (angle 0 deg, 0 pad-overlap DRC) is shifted rightward completely clear of C12's body [9.128, 5.380, 9.668, 6.812] mm (center 9.398, 6.096 mm) and sits directly beneath adjacent 0402 capacitor C13 [10.271, 5.380, 10.811, 6.812] mm (center 10.541, 6.096 mm), aligned vertically with 'C13' at (10.100, 7.150) mm. Even at its anchor, 'C12' is closer to C13 (0.642 mm bbox / 1.402 mm center) than to C12 (0.793 mm bbox / 1.542 mm center), and extending rightward it centers directly under C13, creating rework/assembly misidentification risk between C12 (10uF) and C13 (100nF) on VSYS/GND."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice"
+  ]
+}

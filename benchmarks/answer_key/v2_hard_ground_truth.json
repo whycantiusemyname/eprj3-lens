@@ -1,0 +1,239 @@
+{
+  "benchmark": "eprj3-lens-bench-v2-hard",
+  "version": "2.0-hard",
+  "task_count": 8,
+  "total_gt_defects": 14,
+  "ground_truth": {
+    "H-01": {
+      "task_id": "H-01",
+      "tier": "T3-V",
+      "visual_subtype": "visual_pure",
+      "board_id": "A1",
+      "mutated": true,
+      "mutation_desc": "A1 (65 comps): TOP U3 Pin-1 silk dot flipped opposite + C12 0402 designator placed below C13 (0 pad overlap)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U3"
+        },
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "C12"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-01.png"
+    },
+    "H-02": {
+      "task_id": "H-02",
+      "tier": "T3-V",
+      "visual_subtype": "visual_triage",
+      "board_id": "B1",
+      "mutated": true,
+      "mutation_desc": "B1 (89 comps 4L dual): BOT U2 Pin-1 dot opposite + TOP R1 0402 silk ambiguity + TOP U1 0% real Gerber GTP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U2"
+        },
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "R1"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U1"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-02.png"
+    },
+    "H-03": {
+      "task_id": "H-03",
+      "tier": "T3-V",
+      "visual_subtype": "visual_pure",
+      "board_id": "B2",
+      "mutated": true,
+      "mutation_desc": "B2 (115 comps 4L dual): TOP U4 SOP-8 Pin-1 dots opposite + LED2 CPL rotated 180 deg to 0.0 deg vs LED1/LED3",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U4"
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "LED2"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-03.png"
+    },
+    "H-04": {
+      "task_id": "H-04",
+      "tier": "T3-V",
+      "visual_subtype": "visual_pure",
+      "board_id": "D1",
+      "mutated": true,
+      "mutation_desc": "D1 (156 comps 4L dual, 95 BOT): BOT U5 SOP-8 U-notch+Pin-1 flipped 180 + TOP R33 designator placed left of R51 (0 pad overlap)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U5"
+        },
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "R33"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-04.png"
+    },
+    "H-05": {
+      "task_id": "H-05",
+      "tier": "T3-V",
+      "visual_subtype": "visual_triage",
+      "board_id": "C1",
+      "mutated": true,
+      "mutation_desc": "C1 (93 comps 4L 200W power, 258 baseline thermal/VIPPO vias): BOT Q6 CPL +90 deg (90->180) + TOP U12 TSSOP-8 0% real Gerber GTP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "Q6"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U12"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-05.png"
+    },
+    "H-06": {
+      "task_id": "H-06",
+      "tier": "T3-V",
+      "visual_subtype": "visual_pure",
+      "board_id": "A1",
+      "mutated": true,
+      "mutation_desc": "A1 (65 comps rev_a->rev_b): rev_a U3 GTP paste FIXED, rev_a U4 Pin-1 UNFIXED, NEW C10 silk ambiguity over C11",
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U4"
+        },
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "C10"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-06.png"
+    },
+    "H-07": {
+      "task_id": "H-07",
+      "tier": "T3-V",
+      "visual_subtype": "visual_pure",
+      "board_id": "B1",
+      "mutated": true,
+      "mutation_desc": "B1 (89 comps 4L rev_a->rev_b): rev_a U1 GTP paste & R3 silk BOTH FIXED, NEW BOT Q2 CPL +90 deg (270->0.0 deg) vs Q1",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "Q2"
+        }
+      ],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-07.png"
+    },
+    "H-08": {
+      "task_id": "H-08",
+      "tier": "T3-N",
+      "visual_subtype": null,
+      "board_id": "D1",
+      "mutated": false,
+      "mutation_desc": "D1 (156 comps pure unmodified mass-produced clean board): 0 injected defects -> PASS, findings=[]",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {},
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v2_audit_gallery/H-08.png"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "LED3",
+      "severity": "ERROR",
+      "message": "LED3's pin-1 dot is at (22.872, 2.769) mm beside copper pad 2. Copper pad 1 is at (24.421, 3.179) mm on the opposite diagonal. The top-silkscreen polarity stroke is also reversed relative to LED1 and LED2."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "slice",
+    "check"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ME6217C33M5G, SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR, rotated 180 deg) has its electrical copper Pin-1 pad (VSYS) at top-left (11.91, 7.05) mm, but its Top Silkscreen (GTO) Pin-1 indicator circle is placed 180 deg opposite at the bottom-right corner (~14.73, 4.45 mm) adjacent to Pin 4 (14.51, 5.15 mm) in both .epcb2 and Gerber GTO."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Visible passive designator silkscreen 'C12' at (10.15, 4.75) mm (visual center ~10.45, 4.90 mm) sits clear of copper pads (0 pad-overlap DRC) but is displaced ~1.05 mm right of its own body C12 (9.40, 6.10) mm and sits directly beneath neighboring capacitor C13 (10.54, 6.10) mm (0.77 mm from C13.1 / 1.20 mm from C13 centroid vs 1.30 mm from C12.1 / 1.59 mm from C12 centroid), creating assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}
