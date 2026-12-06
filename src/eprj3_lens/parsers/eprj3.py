@@ -537,6 +537,8 @@ def discover_project_files(path: Union[str, Path]) -> Tuple[Path, List[Path]]:
         if not candidates:
             raise FileNotFoundError(f"No .epcb2 file found under {project_root}")
         epcb_path = candidates[0]
+        if epcb_path.parent.name.lower() == "pcb":
+            project_root = epcb_path.parent.parent
 
     sch_dir = project_root / "sch"
     esch_files: List[Path] = []
