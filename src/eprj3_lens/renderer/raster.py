@@ -1129,8 +1129,14 @@ def _draw_pure_fact_annotations(
     placer: _LabelPlacer,
     fab_pack: Optional[FabPack] = None,
     legend_items: Optional[List[Tuple[str, RGBA]]] = None,
+    visible_sides: Optional[set] = None,
 ) -> Image.Image:
-    """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow, gto_strokes."""
+    """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow, gto_strokes.
+
+    When `visible_sides` is provided (e.g. `{2}` for bottom-only / mirrored views or `{1}` for top-only views),
+    only components and pads belonging to the visible board side are annotated so opposite-side pad numbers
+    never bleed into single-sided views.
+    """
     if not annotate_set:
         return canvas
     win = vp.bbox
@@ -1153,7 +1159,26 @@ def _draw_pure_fact_annotations(
         for entry in fab_pack.cpl:
             cpl_rot_map[entry.designator] = entry.rotation
 
-    comps_in_view = [c for c in board.components.values() if bbox_intersects(c.bbox, win)]
+    def _comp_visible(c: Any) -> bool:
+        if not visible_sides:
+            return True
+        return int(c.layer_id) in visible_sides
+
+    def _pad_visible(p: Any) -> bool:
+        if not visible_sides:
+            return True
+        lid = int(p.layer_id)
+        if lid in visible_sides:
+            return True
+        # Multi-layer (PTH, layer_id==11) pads are visible on both sides, unless owned by an opposite-side SMD-only component
+        if lid == 11:
+            if p.designator and p.designator in board.components:
+                comp = board.components[p.designator]
+                return int(comp.layer_id) in visible_sides or any(int(cp.layer_id) == 11 for cp in comp.pads)
+            return True
+        return False
+
+    comps_in_view = [c for c in board.components.values() if bbox_intersects(c.bbox, win) and _comp_visible(c)]
     comps_in_view.sort(key=lambda c: len(c.pads), reverse=True)
 
     # 2. Pin-1 gold indicator dots/markers
@@ -1211,7 +1236,7 @@ def _draw_pure_fact_annotations(
                     ad.rectangle(list(pos), fill=(8, 28, 38, 215), outline=arrow_col, width=1)
                     ad.text((pos[0] + 2, pos[1] + 1), lbl, fill=(190, 250, 255, 255), font=font_sm)
         if legend_items is not None:
-            legend_items.append(("CPL Orientation Arrow", arrow_col))
+            legend_items.append(("CPL Orientation Arrow (CPL rot)", arrow_col))
 
     # 4. Component designator badges (refdes)
     if "refdes" in annotate_set:
@@ -1231,6 +1256,8 @@ def _draw_pure_fact_annotations(
         want_pin = "pin_num" in annotate_set
         want_net = "net" in annotate_set
         for p in board.pads:
+            if not _pad_visible(p):
+                continue
             if not bbox_intersects((p.cx - p.width, p.cy - p.height, p.cx + p.width, p.cy + p.height), win):
                 continue
             px, py = vp.to_px(p.cx, p.cy)
@@ -2143,15 +2170,33 @@ def _render_single_panel(
             for txt in board.texts:
                 if not txt.visible or txt.layer_id not in silk_lids or not txt.text.strip():
                     continue
-                if not bbox_intersects((txt.x - 2, txt.y - 2, txt.x + 8, txt.y + 4), win):
+                phys_h_mm = max(0.35, float(txt.font_size or 1.0))
+                est_w_mm = phys_h_mm * max(1.0, len(txt.text) * 0.65)
+                if not bbox_intersects(
+                    (txt.x - est_w_mm, txt.y - phys_h_mm * 1.5, txt.x + est_w_mm + 1.0, txt.y + phys_h_mm * 1.5),
+                    win,
+                ):
                     continue
                 px, py = vp.to_px(txt.x, txt.y)
-                fsize = max(9, min(26, int(round(vp.len_px(txt.font_size) * 0.95))))
+                # Scale faithfully to physical font height in mm (never clamp large banners down to 26 px)
+                fsize = max(6, min(260, int(round(vp.len_px(phys_h_mm) * 0.92))))
                 op = lop("TOP_SILK") if txt.layer_id == 3 else lop("BOT_SILK")
                 col = _scale_alpha(LAYER_COLORS["TOP_SILK"] if txt.layer_id == 3 else LAYER_COLORS["BOT_SILK"], op)
                 if has_hl:
                     col = _dim_rgba(col, 0.45)
-                sd.text((px, py - fsize), txt.text, fill=col, font=_load_font(fsize, bold=False, text=txt.text))
+                tfont = _load_font(fsize, bold=False, text=txt.text)
+                ang = float(getattr(txt, "angle", 0.0) or 0.0) % 360.0
+                if abs(ang) < 1.0 or abs(ang - 360.0) < 1.0:
+                    sd.text((px, py - fsize), txt.text, fill=col, font=tfont)
+                else:
+                    tb = sd.textbbox((0, 0), txt.text, font=tfont)
+                    tw = max(4, tb[2] - tb[0] + 6)
+                    th = max(4, tb[3] - tb[1] + 6)
+                    timg = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+                    ImageDraw.Draw(timg, "RGBA").text((2, 2), txt.text, fill=col, font=tfont)
+                    rot_ang = -ang if vp.flip_x else ang
+                    rimg = timg.rotate(rot_ang, expand=True, resample=Image.Resampling.BICUBIC)
+                    slayer.alpha_composite(rimg, (int(round(px - rimg.width / 2)), int(round(py - rimg.height / 2))))
             canvas = Image.alpha_composite(canvas, slayer)
             if lop("TOP_SILK") > 0 and not has_hl:
                 legend_items.append(("Top Silkscreen (GTO)", _scale_alpha(LAYER_COLORS["TOP_SILK"], lop("TOP_SILK"))))
@@ -2187,18 +2232,36 @@ def _render_single_panel(
         canvas = _draw_halos(canvas, vp, board, halos, legend_items)
 
     # =========================================================================
-    # Pure-Fact Annotations (--annotate or default smart labels)
+    # Pure-Fact Annotations (--annotate or default smart labels, filtered by visible board side)
     # =========================================================================
+    has_top_layers = any(
+        layer_opacities.get(k, 0.0) > 0.0 for k in ("TOP_COPPER", "TOP_MASK", "TOP_PASTE", "TOP_SILK")
+    )
+    has_bot_layers = any(
+        layer_opacities.get(k, 0.0) > 0.0 for k in ("BOT_COPPER", "BOT_MASK", "BOT_PASTE", "BOT_SILK")
+    )
+    visible_sides: Optional[set] = None
+    if has_bot_layers and not has_top_layers:
+        visible_sides = {2}
+    elif has_top_layers and not has_bot_layers:
+        visible_sides = {1}
+    elif options.flip_x and has_bot_layers:
+        visible_sides = {2}
+
     if options.annotate_spec:
         ann_set = parse_annotate_spec(options.annotate_spec)
-        canvas = _draw_pure_fact_annotations(canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items)
+        canvas = _draw_pure_fact_annotations(
+            canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items, visible_sides=visible_sides
+        )
     elif options.show_labels:
         default_ann = {"refdes"}
         if vp.scale >= 35.0:
             default_ann.add("pin_num")
         if vp.scale >= 75.0:
             default_ann.add("net")
-        canvas = _draw_pure_fact_annotations(canvas, vp, board, default_ann, placer, fab_pack=fab_pack, legend_items=None)
+        canvas = _draw_pure_fact_annotations(
+            canvas, vp, board, default_ann, placer, fab_pack=fab_pack, legend_items=None, visible_sides=visible_sides
+        )
 
     # Draw defect / measurement annotations on top of everything
     _draw_annotations(canvas, vp, extra_annotations, placer)

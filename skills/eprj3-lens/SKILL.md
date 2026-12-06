@@ -71,7 +71,8 @@ eprj3-lens view <project> -o bottom_mirrored.png \
   --halo "outline:-0.5:#ff5252" \
   --annotate "pin1,refdes,cpl_arrow" --cpl fab/CPL.csv
 ```
-   - 画面左上角自动带 `BOTTOM VIEW (MIRRORED)` 徽章，X 轴标尺同步镜像翻转。
+   - 画面左上角自动带 `BOTTOM VIEW (MIRRORED)` 徽章，X 轴标尺同步镜像翻转，且 `--annotate` 自动仅标注当前可见面的器件与焊盘（不会混入对侧焊盘号）。
+   - **图例说明**：`CPL Orientation Arrow (CPL rot)` 箭头代表 `CPL.csv` 贴片坐标表记录的元件贴片旋转角向量（未传入 `--cpl` 时回退显示 `.epcb2` 封装角度）；`Pin-1 Marker (P1)` 标注物理 1 脚焊盘位置。
 3. **纯真光绘视角（脱离源码直接审查发给板厂的真实 Gerber）**：
 ```bash
 eprj3-lens view <project> -o fab_gerber.png \

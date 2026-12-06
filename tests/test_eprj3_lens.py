@@ -555,3 +555,59 @@ def test_real_board_compatibility_fixes(tmp_path: Path):
     assert f_cjk is not None
     if Path(r"C:\Windows\Fonts\msyh.ttc").is_file():
         assert "msyh" in str(getattr(f_cjk, "path", "")).lower() or "sim" in str(getattr(f_cjk, "path", "")).lower()
+
+    # 7. verifier.run_lceda_format_validate MUST reject inner value.ok=false even when CLI exits 0
+    import subprocess
+    from unittest.mock import patch
+    from eprj3_lens.verifier import run_lceda_format_validate
+
+    dummy_epcb = tmp_path / "dummy.epcb2"
+    dummy_epcb.write_text("{}", encoding="utf-8")
+    fake_fail = subprocess.CompletedProcess(
+        args=["lceda-pro", "format", "validate"],
+        returncode=0,
+        stdout='{"ok":true,"value":{"ok":false,"summary":{"error":1,"warning":1},"problems":[{"severity":"error","code":"SCHEMA_REQUIRED"}]}}\n',
+        stderr="",
+    )
+    with patch("eprj3_lens.verifier.shutil.which", return_value="lceda-pro"), patch(
+        "eprj3_lens.verifier.subprocess.run", return_value=fake_fail
+    ):
+        vres = run_lceda_format_validate(dummy_epcb)
+        assert vres["status"] == "FAIL"
+        assert vres["ok"] is False
+        assert vres["error_count"] == 1
+        assert vres["warning_count"] == 1
+
+    # 8. renderer/raster.py visible-side annotation filtering & physical silkscreen font scaling
+    from eprj3_lens.models import Component, Pad, TextItem
+
+    b_dual = BoardModel(title="dual_side_test", epcb_path="")
+    b_dual.board_outline = [[(0, 0), (20, 0), (20, 20), (0, 20), (0, 0)]]
+    p_top = Pad(pad_id="pt1", component_id="c_top", designator="U_TOP", pin_num="57", net="N1", layer_id=1, cx=10.0, cy=10.0, shape="RECT", width=1.0, height=1.0, angle=0.0)
+    p_bot = Pad(pad_id="pb1", component_id="c_bot", designator="U_BOT", pin_num="1", net="N2", layer_id=2, cx=10.0, cy=10.0, shape="RECT", width=1.0, height=1.0, angle=0.0)
+    b_dual.pads.extend([p_top, p_bot])
+    b_dual.components["U_TOP"] = Component(comp_id="c_top", designator="U_TOP", footprint_uuid="fp1", footprint_name="FP1", device_name="TOP_IC", layer_id=1, x=10.0, y=10.0, angle=0.0, pads=[p_top], bbox=(9.5, 9.5, 10.5, 10.5))
+    b_dual.components["U_BOT"] = Component(comp_id="c_bot", designator="U_BOT", footprint_uuid="fp2", footprint_name="FP2", device_name="BOT_IC", layer_id=2, x=10.0, y=10.0, angle=0.0, pads=[p_bot], bbox=(9.5, 9.5, 10.5, 10.5))
+    b_dual.texts.append(TextItem(text_id="s1", layer_id=4, text="BIG", x=4.0, y=15.0, font_size=2.5, stroke_width=0.2, visible=True))
+
+    # Render bottom_check + flip: must succeed cleanly and scale 2.5mm silkscreen proportionally without crashing
+    out_dual = tmp_path / "dual_bot.png"
+    r_dual = render_board_view(
+        b_dual,
+        RenderOptions(preset="bottom_check", flip_x=True, annotate_spec="pin1,pin_num,refdes,cpl_arrow", scale_px_per_mm=60.0),
+        output_path=out_dual,
+    )
+    assert out_dual.is_file() and r_dual.width_px > 400
+    # Verify _draw_pure_fact_annotations excludes U_TOP when visible_sides={2}
+    from PIL import Image
+    from eprj3_lens.renderer.raster import _LabelPlacer, _Viewport, _draw_pure_fact_annotations
+
+    vp_test = _Viewport((0.0, 0.0, 20.0, 20.0), scale=40.0, flip_x=True)
+    img_bot = Image.new("RGBA", (vp_test.width, vp_test.height), (0, 0, 0, 0))
+    placer_bot = _LabelPlacer(vp_test.width, vp_test.height)
+    _draw_pure_fact_annotations(img_bot, vp_test, b_dual, {"refdes", "pin_num"}, placer_bot, visible_sides={2})
+    img_both = Image.new("RGBA", (vp_test.width, vp_test.height), (0, 0, 0, 0))
+    placer_both = _LabelPlacer(vp_test.width, vp_test.height)
+    _draw_pure_fact_annotations(img_both, vp_test, b_dual, {"refdes", "pin_num"}, placer_both, visible_sides=None)
+    # Bottom-only view places fewer label boxes than both-sides view (U_TOP refdes & pin 57 excluded!)
+    assert len(placer_bot.boxes) < len(placer_both.boxes)
