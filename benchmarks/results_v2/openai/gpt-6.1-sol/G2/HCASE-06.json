@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Revision B CPL.csv specifies Q2 rotation 0 degrees, but its PCB footprint is rotated 270 degrees, a 90-degree mismatch. Q1 uses the identical DFN-8 footprint with the same pad orientation and correctly specifies 270 degrees; Q2 copper and silkscreen also retain this orientation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Unfixed defect on Revision B: U4 (W25Q32JVUUIQ, USON-8) electrical copper Pin-1 pad (QSPI_SS) is at the bottom-left corner (24.20, 5.29) mm, whereas the Top silkscreen (GTO) Pin-1 circular dot is placed at the opposite diagonal top-right corner (26.75, 8.35) mm adjacent to Pad 5 (QSPI_SD0 at 26.60, 7.89 mm)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Newly introduced regression on Revision B: visible Top silkscreen designator 'C10' (at 11.75, 9.25 mm; GTO glyph center 11.86, 9.32 mm) sits clear of copper pads (0 pad-overlap DRC) but is misplaced directly above neighboring capacitor C11 (100nF at 12.19, 8.38 mm; 0.99 mm center / 0.63 mm pad-edge distance) rather than its own C10 body (10uF at 14.48, 8.38 mm; 2.78 mm center / 1.92 mm pad-edge distance)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view",
+    "physics"
+  ]
+}

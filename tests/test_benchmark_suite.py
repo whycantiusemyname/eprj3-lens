@@ -473,12 +473,13 @@ def test_v2_hard_suite_zero_hint_and_results_v2_grading():
     assert '"board_verdict"' not in raw_tasks
     assert '"ground_truth"' not in raw_tasks
 
-    # Re-grade persisted pilot results deterministically
+    # Re-grade all persisted v2-Hard results deterministically (2 G1 baselines + 10 G2 models)
     from benchmarks.grade import load_submissions
 
+    bmap_g1 = v2_res_root / "blind_maps" / "blind_map_G1.json"
+    bmap_g2 = v2_res_root / "blind_maps" / "blind_map_G2.json"
+
     for vendor, model in [("openai", "gpt-6.2-sol"), ("google", "gemini-4-neon")]:
-        bmap_g1 = v2_res_root / "blind_maps" / "blind_map_G1.json"
-        bmap_g2 = v2_res_root / "blind_maps" / "blind_map_G2.json"
         subs_g1, _ = load_submissions(v2_res_root / vendor / model / "G1")
         subs_g2, _ = load_submissions(v2_res_root / vendor / model / "G2")
         r1 = grade_submissions(subs_g1, ground_truth_path=v2_gt_path, group="G1", blind_map_path=bmap_g1)
@@ -488,4 +489,28 @@ def test_v2_hard_suite_zero_hint_and_results_v2_grading():
         assert r2["overall"]["defect_recall"] == 1.0
         assert r2["overall"]["clean_board_fpr"] == 0.0
         assert r2["overall"]["exact_board_match_rate"] > r1["overall"]["exact_board_match_rate"]
+
+    all_g2_models = [
+        ("openai", "gpt-6.2-astra"),
+        ("google", "gemini-4-carbon"),
+        ("openai", "gpt-6.2-sol"),
+        ("google", "gemini-4-neon"),
+        ("openai", "gpt-6-astra"),
+        ("google", "gemini-4-hydrogen"),
+        ("openai", "gpt-6.1-terra"),
+        ("openai", "gpt-6.1-sol"),
+        ("openai", "gpt-6-sol"),
+        ("openai", "gpt-6-luna"),
+    ]
+    for vendor, model in all_g2_models:
+        subs_g2, _ = load_submissions(v2_res_root / vendor / model / "G2")
+        rg2 = grade_submissions(subs_g2, ground_truth_path=v2_gt_path, group="G2", blind_map_path=bmap_g2)
+        assert rg2["overall"]["submitted_count"] == 8
+        assert rg2["overall"]["clean_board_fpr"] == 0.0
+    # Verify top co-champions hit 100% Exact-Board Match
+    for vendor, model in [("openai", "gpt-6.2-astra"), ("google", "gemini-4-carbon")]:
+        subs_top, _ = load_submissions(v2_res_root / vendor / model / "G2")
+        rtop = grade_submissions(subs_top, ground_truth_path=v2_gt_path, group="G2", blind_map_path=bmap_g2)
+        assert rtop["overall"]["exact_board_match_rate"] == 1.0
+        assert rtop["overall"]["defect_f1"] == 1.0
 

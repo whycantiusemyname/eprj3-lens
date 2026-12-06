@@ -1,0 +1,26 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom-side SOP-8 IC U5 (CH340N at 17.598, 24.297 mm) has its bottom silkscreen (GBO) Pin-1 dot (18.614, 26.202 mm) and package end U-notch (17.598, 26.479 mm) flipped 180 degrees to the Pin-5 (CH_3V3 at 20.280, 26.202 mm) / Pin-4 end instead of electrical copper Pin 1 (CH_USB_DP at 14.915, 22.392 mm)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Top silkscreen (GTO) designator 'R33' (rendered bbox 15.110, 4.419 to 16.178, 4.981 mm) sits clear of all copper/solder-mask openings (0.355 mm min GTS clearance, 0 pad-overlap DRC) but is misplaced onto neighboring R51's horizontal row (0.660 mm left of R51 body vs 0.926 mm from R33 body at 17.547, 3.429 mm below), flanking R51 as 'R33 [R51] R51' while leaving R33 unlabeled."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view",
+    "physics"
+  ]
+}

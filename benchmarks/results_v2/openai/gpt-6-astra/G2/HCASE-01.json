@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "BOM-populated U1 has 0% exported GTP paste coverage on all 65 SMD pads, including the exposed pad, although the PCB source contains paste openings. Source-versus-Gerber rendering confirms the entire U1 stencil pattern is missing."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "U2 bottom-silkscreen pin-1 dot is at the opposite diagonal corner from electrical pad 1: in the mirrored bottom view the dot is upper-left beside pads 10/11, while pad 1 is lower-right."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

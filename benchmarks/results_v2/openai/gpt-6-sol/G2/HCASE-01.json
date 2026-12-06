@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated 65-pad QFN U1 expects top paste in .epcb2, but exported GTP has 0% paste on all 65 pads; source-versus-Gerber view confirms no openings."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen dot sits beside the upper-left pad-10 end in mirrored bottom view, while electrical pad 1 is at the lower-right corner."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C27",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen C27 is displaced about 3.50 mm from C27 body and lies nearer the neighboring P5 connector region (about 1.53 mm), despite clear pads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

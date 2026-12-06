@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen pin-1 dot lies beside pad 5, diagonally opposite electrical pad 1; the U-notch is at the pad 4/5 end instead of the pad 1/8 end. Confirmed in PCB and exported GBO."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Top silkscreen R33 at (15.10, 4.30) mm is clear of pads but aligned directly beside R51 at (17.563, 4.529) mm, rather than its own body at (17.547, 3.429) mm. Exported GTO preserves the misleading placement."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

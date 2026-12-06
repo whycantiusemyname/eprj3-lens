@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "On Revision B, U4 (W25Q32JVUUIQ, USON-8_L4.0-W3.0-P0.80-BL_WINBOND_UU) has its electrical copper Pin-1 pad (QSPI_SS) at the bottom-left corner (24.200, 5.293) mm, whereas the Top Silkscreen (GTO) Pin-1 dot is placed at the opposite diagonal top-right corner (26.590, 8.320) mm directly overlapping Pin 5 (QSPI_SD0)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "On Revision B, the visible Top Silkscreen (GTO) designator 'C10' at (11.750, 9.250) mm sits clear of copper pads (0 pad-overlap DRC) but is misplaced ~0.97 mm directly above neighboring capacitor C11 at (12.192, 8.382) mm while its own component body C10 is ~2.57 mm away at (14.478, 8.382) mm, creating assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

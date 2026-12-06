@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Revision B U4 USON-8 top-silkscreen pin-1 dot is beside the upper-right pad 5, diagonally opposite the actual copper pin-1 pad at the lower-left corner."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens view"
+  ]
+}

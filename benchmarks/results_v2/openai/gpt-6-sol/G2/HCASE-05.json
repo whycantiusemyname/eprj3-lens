@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Top silkscreen R33 designator is displaced to (15.10, 4.30) mm, about 2.60 mm from R33 at (17.55, 3.43) mm and closer to neighboring R51 at (17.56, 4.53) mm; it is clear of pads but visually attributes to the wrong resistor row."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

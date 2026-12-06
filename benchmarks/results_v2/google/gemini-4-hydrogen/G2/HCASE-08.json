@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Top silkscreen Pin-1 indicator dots on U4 (SOP-8 GS8626-SR, angle 90.0 deg) are placed at the top-left corner next to Pin 5 (54.095, 45.720 mm and 52.182, 46.487 mm), flipped 180 deg opposite the actual copper Pin-1 pad at the bottom-right corner (57.546, 41.910 mm)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "CPL.csv rotation for LED2 (NCD0603B1, LED0603-RD) is 0.0 deg, conflicting by 180 deg with its .epcb2 footprint/pad orientation (180.0 deg, Pin-1 cathode on right at 24.371, 4.953 mm) and identical sibling LEDs LED1 and LED3 (both 180 deg in .epcb2 and CPL.csv)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

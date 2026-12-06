@@ -1,0 +1,11 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

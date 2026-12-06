@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported top Gerber GTP has 0% solder paste openings across U1's 64 perimeter SMD pads; the PCB source expects paste on these pads. The 0% coverage is visible in the U1 microscope view."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

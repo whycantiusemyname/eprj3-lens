@@ -1,0 +1,106 @@
+{
+  "benchmark": "eprj3-lens-bench",
+  "version": "2.0-Hard",
+  "vendor": "openai",
+  "model": "gpt-6-astra",
+  "provider": "codex",
+  "options": {
+    "reasoningEffort": "high"
+  },
+  "group": "G2",
+  "blind_map_file": "blind_map_G2.json",
+  "mean_elapsed_s": 191.2,
+  "total_elapsed_s": 1529.8,
+  "mean_view_calls": 10.38,
+  "total_view_calls": 83,
+  "tasks": {
+    "HCASE-01": {
+      "blind_id": "HCASE-01",
+      "real_task_id": "H-02",
+      "elapsed_s": 183.7,
+      "view_calls": 8,
+      "top_level_view_pngs": 8,
+      "total_work_pngs": 16,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:48:27.324Z",
+      "completed_at": "2026-12-06T20:51:31.064Z"
+    },
+    "HCASE-02": {
+      "blind_id": "HCASE-02",
+      "real_task_id": "H-01",
+      "elapsed_s": 177.1,
+      "view_calls": 9,
+      "top_level_view_pngs": 9,
+      "total_work_pngs": 17,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:48:27.844Z",
+      "completed_at": "2026-12-06T20:51:24.910Z"
+    },
+    "HCASE-03": {
+      "blind_id": "HCASE-03",
+      "real_task_id": "H-08",
+      "elapsed_s": 194.6,
+      "view_calls": 11,
+      "top_level_view_pngs": 11,
+      "total_work_pngs": 19,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:48:50.658Z",
+      "completed_at": "2026-12-06T20:52:05.236Z"
+    },
+    "HCASE-04": {
+      "blind_id": "HCASE-04",
+      "real_task_id": "H-05",
+      "elapsed_s": 177.2,
+      "view_calls": 9,
+      "top_level_view_pngs": 9,
+      "total_work_pngs": 17,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:49:40.102Z",
+      "completed_at": "2026-12-06T20:52:37.339Z"
+    },
+    "HCASE-05": {
+      "blind_id": "HCASE-05",
+      "real_task_id": "H-04",
+      "elapsed_s": 265.8,
+      "view_calls": 22,
+      "top_level_view_pngs": 25,
+      "total_work_pngs": 33,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:51:15.295Z",
+      "completed_at": "2026-12-06T20:55:41.137Z"
+    },
+    "HCASE-06": {
+      "blind_id": "HCASE-06",
+      "real_task_id": "H-07",
+      "elapsed_s": 174.5,
+      "view_calls": 9,
+      "top_level_view_pngs": 9,
+      "total_work_pngs": 9,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:51:15.667Z",
+      "completed_at": "2026-12-06T20:54:10.146Z"
+    },
+    "HCASE-07": {
+      "blind_id": "HCASE-07",
+      "real_task_id": "H-06",
+      "elapsed_s": 161.4,
+      "view_calls": 5,
+      "top_level_view_pngs": 5,
+      "total_work_pngs": 13,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:51:46.307Z",
+      "completed_at": "2026-12-06T20:54:27.750Z"
+    },
+    "HCASE-08": {
+      "blind_id": "HCASE-08",
+      "real_task_id": "H-03",
+      "elapsed_s": 195.5,
+      "view_calls": 10,
+      "top_level_view_pngs": 10,
+      "total_work_pngs": 18,
+      "executed_model": "gpt-6-astra",
+      "started_at": "2026-12-06T20:52:04.862Z",
+      "completed_at": "2026-12-06T20:55:20.343Z"
+    }
+  }
+}

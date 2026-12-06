@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "C12's top-silkscreen label at (10.150, 4.750) mm is displaced below neighboring C13 (10.541, 6.096 mm), visibly closer to C13 than its own footprint at (9.398, 6.096) mm. Source and exported GTO show the same misleading placement with no pad overlap."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

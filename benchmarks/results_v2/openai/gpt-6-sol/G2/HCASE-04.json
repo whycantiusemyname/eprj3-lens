@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "All eight populated U12 SMD pads (1–8) expect top paste in .epcb2, but the exported GTP has 0% paste coverage on every pad."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "Bottom-side Q6 footprint and pin-1 pad are oriented at 90° on the PCB, while CPL.csv specifies 180°; this 90° mismatch conflicts with its actual pad pattern."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

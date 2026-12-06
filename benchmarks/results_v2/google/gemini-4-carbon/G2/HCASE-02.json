@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ME6217C33M5G, SOT-23-5 at 13.21, 6.10 mm) has its Top Silkscreen (L3/GTO) Pin-1 circular dot placed at (14.73, 4.45) mm adjacent to Pad 4 (bottom-right, 0.74 mm away), flipped 180 degrees to the opposite diagonal corner from its actual electrical Pin-1 copper pad U3.1 (VSYS at 11.91, 7.05 mm, top-left, 3.84 mm away)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Visible Top Silkscreen (L3/GTO) designator 'C12' at (10.15, 4.75) mm sits clear of copper pads (0 pad-overlap DRC) but is displaced rightward directly underneath neighboring capacitor C13 (100nF at 10.54, 6.10 mm; 0.54 mm pad-edge / 1.31 mm center distance) rather than its own C12 body (10uF at 9.40, 6.10 mm; 0.73 mm pad-edge / 1.54 mm center distance), creating clear assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

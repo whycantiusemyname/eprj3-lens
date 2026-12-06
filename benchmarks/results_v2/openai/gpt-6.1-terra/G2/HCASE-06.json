@@ -1,0 +1,18 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "CPL rotation is 0 degrees, while Q2 and identical sibling Q1 have the same PCB pad orientation; Q1 CPL rotation is 270 degrees."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

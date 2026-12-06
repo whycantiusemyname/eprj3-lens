@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "The bottom silkscreen notch and dot mark the end opposite the electrical pin 1 pad."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "The R33 silkscreen designator is displaced beside R51, above and away from the R33 footprint."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Revision B source and exported GTO place U4's pin-1 dot at the upper-right corner beside pad 5; electrical pad 1 is at the diagonally opposite lower-left corner (24.2, 5.293 mm)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "The pad-clear C10 silkscreen is at (11.75, 9.25 mm), directly above neighboring C11 (12.192, 8.382 mm), rather than its own body at (14.478, 8.382 mm), creating a clear C10/C11 identification ambiguity."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C11",
+      "severity": "ERROR",
+      "message": "The pad-clear C11 silkscreen has moved to (11.75, 10.35 mm), remote from its body at (12.192, 8.382 mm) and between that body and R15 at (12.192, 12.446 mm). The rendered marking lies toward R15 and no longer clearly identifies C11."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side MOSFET Q6 (CJAC13TH06, PDFN-8) has pick-and-place Rotation=180.0 in CPL.csv, conflicting by 90 degrees with its actual PCB footprint/pad orientation (angle=90.0 deg, Pin-1 pad at (36.832, 27.305) mm) and identical sibling MOSFETs Q3, Q2, and Q7 (all Rotation=90 in CPL.csv)."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated 8-pin SMD IC U12 (INA240A2PWR, TSSOP-8) has 0.0% solder paste coverage across all 8 SMD pads (U12.1 through U12.8) in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 expects 100.0% paste."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

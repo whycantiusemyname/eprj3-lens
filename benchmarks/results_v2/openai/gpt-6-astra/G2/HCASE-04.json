@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side Q6 has CPL rotation 180 degrees but PCB footprint rotation 90 degrees, a 90-degree placement mismatch. Its identical sibling Q3 has the same pad orientation and correctly uses 90 degrees."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "BOM-populated U12 has 0% exported GTP solder-paste coverage on all eight SMD pads (pins 1-8), while the PCB expects 100% on each. Source-versus-Gerber rendering confirms all eight openings are absent."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

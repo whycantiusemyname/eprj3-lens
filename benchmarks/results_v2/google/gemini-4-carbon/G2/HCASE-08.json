@@ -1,0 +1,26 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (GS8626-SR, SOP-8) top silkscreen (GTO/L3) Pin-1 indicator dots at (52.18, 46.52) mm and (54.10, 45.85) mm are placed at the top-left corner adjacent to Pin 5 (52.182, 45.720) mm, diagonally 180° opposite its actual electrical copper Pin-1 pad at (57.546, 41.910) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "LED2 (NCD0603B1, LED0603-RD) has Rotation=0.0° in CPL.csv, conflicting 180° with its PCB footprint orientation (180.0°), copper pad polarity (Pin 2 anode on 3V3 at x=22.873 mm, Pin 1 cathode on R27 net at x=24.371 mm), top silkscreen cathode marker, and identical sibling LEDs LED1 and LED3 (both Rotation=180° in CPL.csv)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view",
+    "physics"
+  ]
+}

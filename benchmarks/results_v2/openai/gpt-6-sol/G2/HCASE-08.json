@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 top silkscreen pin-1 dot is at the upper-left of the SOP-8 body, while copper pad 1 is at the lower-right corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "CPL.csv gives LED2 rotation 0 degrees, while its PCB footprint is 180 degrees; identical LED1 and LED3 are both 180 degrees in CPL."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

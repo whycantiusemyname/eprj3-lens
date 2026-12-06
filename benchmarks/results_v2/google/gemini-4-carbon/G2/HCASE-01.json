@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated 65-pad QFN-64 IC U1 (CH634W6G on Top layer) has 0.0% solder paste coverage across all 65 SMD pads (U1.1-U1.64 perimeter pads and U1.65 EPAD) in Gerber_TopPasteMaskLayer.GTP while .epcb2 TOP_PASTE_MASK (L7) expects 100.0% paste (33.35 mm^2 missing openings)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom-side QFN-20 IC U2 (CH211D) has its electrical copper Pin-1 pad (U2.1, SPI_MISO/SDA) at (74.731, 8.950) mm, whereas its Bottom silkscreen (GBO/BOT_SILK) Pin-1 dot is placed at the opposite diagonal corner (78.136, 11.020) mm adjacent to Pins 10/11 (3.97 mm away)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top-side passive R1 (R0402, 10kOhm at (65.931, 14.755) mm) has its visible Top silkscreen designator 'R1' (bbox [63.43, 15.74, 64.53, 16.50] mm, 0 pad-overlap DRC) misplaced upward to y=16.12 mm directly beside neighboring DNP resistor R2 ((65.945, 16.013) mm; 0.70 mm to R2 pads vs 0.99 mm to R1 pads), leaving R1 unlabeled next to its body."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "In the PCB top view, the silkscreen dot sits beside pad 4 at the lower-right corner. Electrical pad 1 is diagonally opposite at (11.908, 7.046) mm."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "The C12 silkscreen label clears the pads but sits directly below C13. Its anchor is at x = 10.150 mm, and the text extends right toward C13 (x = 10.541 mm), away from C12 (x = 9.398 mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

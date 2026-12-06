@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 electrical pad 1 is at the upper-left (11.908, 7.046 mm), but its top-silkscreen pin-1 dot is at the opposite lower-right beside pad 4. The mismatch is visible in both PCB and exported Gerber."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "The visible C12 silkscreen at (10.15, 4.75 mm) lies directly below neighboring C13 (10.541, 6.096 mm), closer to C13 than its own C12 body (9.398, 6.096 mm). It is clear of pads, creating an unflagged component-attribution ambiguity."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

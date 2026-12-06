@@ -269,6 +269,38 @@ pytest -v
 
 ---
 
+## 零提示全板盲审高难基准（`eprj3-lens-bench v2-Hard`）
+
+在 `v1.0` 验证跨模型兼容性与 `G0 → G2` 收益后，我们进一步构建了**零提示全板投板前签核基准 `v2-Hard`**（8 块基于 OSHWHub 真实 2/4 层板的盲测任务，65–156 器件、含多缺陷复合板与 A/B 改版回归，共 14 处客观缺陷 + 1 块 156 器件干净板对照 `H-08`）：8 题使用**逐字节一致的统一签核工单**（零器件/零坐标/零缺陷数提示），1 题 1 独立盲测会话，且 `G1` 对照组通过**物理隔离外部保险库 + 只读去敏代理 `lens_g1.py`**彻底杜绝原始文件直读（自动化轨迹审计 16/16 线程、214 条命令 **0 违规**）。
+
+![v2-Hard 10 模型天梯与 G1→G2 视觉净增益](docs/images/benchmark_v2_hard.png)
+
+### `G1 → G2` 严格受控视觉净增益（双旗舰消融）
+
+| 旗舰模型 | `G1` 仅结构化/DRC（无 `view`） | `G2` 完整 `eprj3-lens`（含 `view`） | 视觉净增益（`G2 - G1`） | 纯视觉子类（`G1 → G2`） |
+|---|---|---|---|---|
+| `gpt-6.2-sol` (`high`) | F1 `54.5%` / 整板全对 `12.5%` (`1/8`) | **F1 `96.6%` / 整板全对 `87.5%` (`7/8`)** | **`+42.0 pp` F1 / `+75.0 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `0/5 → 5/5` |
+| `gemini-4-neon` (`high`) | F1 `66.7%` / 整板全对 `25.0%` (`2/8`) | **F1 `96.6%` / 整板全对 `87.5%` (`7/8`)** | **`+29.9 pp` F1 / `+62.5 pp` 整板全对** | CPL 极性 `0/3 → 3/3`；1 脚丝印 `1/5 → 5/5` |
+
+### 10 模型 `v2-Hard G2` 完整天梯（80 组独立盲审，全员干净板 0.0% FPR）
+
+| 排名 | 模型（厂商） | 整板全对率 | 缺陷 F1 | 召回率 (14) | 精确率 | 干净板误报 (`H-08`) | 单板平均耗时 | 平均 `view` 次数 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| **#1** | **`gpt-6.2-astra`**（OpenAI） | **100.0% (8/8)** | **100.0%** | **100.0% (14/14)** | **100.0%** | **0.0%** | **163.2s** | **9.2** |
+| **#2** | **`gemini-4-carbon`**（Google） | **100.0% (8/8)** | **100.0%** | **100.0% (14/14)** | **100.0%** | **0.0%** | 1203.5s | 13.6 |
+| **#3** | `gpt-6.2-sol`（OpenAI） | 87.5% (7/8) | 96.6% | **100.0% (14/14)** | 93.3% | **0.0%** | 181.2s | 17.6 |
+| **#4** | `gemini-4-neon`（Google） | 87.5% (7/8) | 96.6% | **100.0% (14/14)** | 93.3% | **0.0%** | 540.8s | 18.6 |
+| **#5** | `gpt-6-astra`（OpenAI） | 87.5% (7/8) | 96.3% | 92.9% (13/14) | **100.0%** | **0.0%** | 191.2s | 10.4 |
+| **#6** | `gemini-4-hydrogen`（Google） | 87.5% (7/8) | 96.3% | 92.9% (13/14) | **100.0%** | **0.0%** | 848.1s | 18.5 |
+| **#7** | `gpt-6.1-terra`（OpenAI） | 87.5% (7/8) | 92.3% | 85.7% (12/14) | **100.0%** | **0.0%** | **98.4s** | **2.1** |
+| **#8** | `gpt-6.1-sol`（OpenAI） | 75.0% (6/8) | 92.9% | 92.9% (13/14) | 92.9% | **0.0%** | 237.3s | 11.4 |
+| **#9** | `gpt-6-sol`（OpenAI） | 50.0% (4/8) | 80.0% | 71.4% (10/14) | 90.9% | **0.0%** | 241.6s | 10.8 |
+| **#10** | `gpt-6-luna`（OpenAI） | 12.5% (1/8) | 11.1% | 7.1% (1/14) | 25.0% | **0.0%** | 169.2s | 4.2 |
+
+> **关键发现**：`v2-Hard` 在零提示条件下彻底拉开代际与模型梯度（OpenAI `Sol` 系列 `50.0% → 75.0% → 87.5%` 整板全对，`Astra` 系列 `87.5% → 100.0%`）；`gpt-6.2-astra`（`163.2s`）与 `gemini-4-carbon`（`1203.5s`）并列 **100.0% 整板全对 / 100.0% F1**，`gpt-6.1-terra` 以仅 `98.4s` / `2.1` 次 `view` 达到 `87.5%` 整板全对与 `100%` 精确率。完整分板明细、缺陷子类分析与 `G1` 合规审计报告见 [`benchmarks/REPORT_V2.md`](benchmarks/REPORT_V2.md)。
+
+---
+
 ## 立项目标验收表
 
 | 验收维度 | 状态 | 复现命令 | 实测结果 |
@@ -277,8 +309,8 @@ pytest -v
 | **2. 统一毫米空间查询与只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary` / `slice` / `physics ir-drop` / `sweep-copper` / `return-path` / `decoupling` | 全链路统一 mm 坐标系与 `.epcb2` `RULE` 解析；Case 4 改版前后 2D 压降求解 12–18 ms（`75.0 mV / 82.4°C` → `21.5 mV / 4.0°C`），回流绕行 `1.13x` → `0.93x` |
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI、6 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
-| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 17/17 PASS |
-| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --scan-results benchmarks/results --ground-truth benchmarks/answer_key/real_ground_truth.json --leaderboard benchmarks/results/leaderboard.md` | 基于 5 个 OSHWHub 真实板构建 24 项盲测任务，实测 11 模型 17 组共 408 份提交：三旗舰 `G0 → G2` 缺陷 F1 提升 `+25.9~+38.5 pp`、物理量化提升 `+87.5~+93.8 pp`；`9/11` 模型达 `100.0% F1 / 0.0% FPR`（详见 [`benchmarks/REPORT.md`](benchmarks/REPORT.md)） |
+| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 19/19 PASS |
+| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --submissions benchmarks/results_v2/openai/gpt-6.2-astra/G2 --group G2 --blind-map benchmarks/results_v2/blind_maps/blind_map_G2.json` | **`v1.0`**：11 模型 408 份提交，三旗舰 `G0→G2` F1 `+25.9~+38.5 pp`（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：零提示全板盲审 10 模型 96 组独立会话，双旗舰 `G1→G2` 整板全对 `+62.5~+75.0 pp`，`gpt-6.2-astra` / `gemini-4-carbon` 达 `100.0%` 整板全对（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)） |
 
 ---
 

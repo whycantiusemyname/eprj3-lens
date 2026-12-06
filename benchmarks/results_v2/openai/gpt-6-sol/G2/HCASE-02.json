@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "Top-silkscreen C12 designator at (10.15, 4.75) mm is clear of pads but lies below and visually closer to neighboring C13 (10.541, 6.096) than its own C12 body (9.398, 6.096), risking assembly misidentification."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

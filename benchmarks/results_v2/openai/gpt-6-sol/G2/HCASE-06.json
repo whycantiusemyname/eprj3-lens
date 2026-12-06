@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Revision B Q2 bottom-side DFN-8 footprint is at 270° with pin 1 at the upper-left in mirrored bottom view, matching sibling Q1; CPL.csv gives Q2 rotation 0° while Q1 is 270°, a 90° placement mismatch."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

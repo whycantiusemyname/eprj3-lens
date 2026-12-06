@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "In the mirrored bottom view, U5's silkscreen dot is beside pad 5 at the upper-left corner and its notch is at the upper end, while electrical pad 1 is at the lower-right corner. The 180-degree marking mismatch is also present in exported GBO."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "The visible top-silkscreen R33 label at (15.100, 4.300) mm is clear of pads but aligned beside neighboring R51 at (17.563, 4.529) mm, above its own R33 body at (17.547, 3.429) mm, making it visually attributable to R51."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

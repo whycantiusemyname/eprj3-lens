@@ -1,0 +1,24 @@
+{
+  "findings": [
+    {
+      "severity": "ERROR",
+      "component": "U3",
+      "rule_id": "visual.silk_pin1_mismatch",
+      "message": "The silkscreen dot is at the lower right of U3, opposite the electrical pin 1 pad at the upper left."
+    },
+    {
+      "severity": "ERROR",
+      "component": "C12",
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "message": "The C12 silkscreen designator is positioned adjacent to C13 and closer to C13 than to C12."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ],
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL"
+}

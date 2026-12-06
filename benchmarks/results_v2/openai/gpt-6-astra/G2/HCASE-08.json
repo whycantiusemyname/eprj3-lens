@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "PCB and exported GTO place U4's pin-1 silkscreen dots at the upper-left/pad-5 corner, diagonally opposite electrical pad 1 at (57.546, 41.910) mm in the lower-right corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "CPL.csv specifies LED2 rotation 0 degrees, while its PCB footprint rotation is 180 degrees. LED2 has the same right-side pad-1 orientation as adjacent LED1 and LED3, whose CPL rotations are both 180 degrees."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

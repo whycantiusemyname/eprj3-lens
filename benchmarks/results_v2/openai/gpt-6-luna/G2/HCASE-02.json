@@ -1,0 +1,30 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "H1",
+      "severity": "ERROR",
+      "message": "Gerber GTP has 0% solder-paste coverage on populated SMD pad H1.4; the PCB source expects 100%."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "C1",
+      "severity": "ERROR",
+      "message": "Gerber GTP has 0% solder-paste coverage on both SMD pads C1.1 and C1.2; the PCB source expects 100%."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "C3",
+      "severity": "ERROR",
+      "message": "Gerber GTP has 0% solder-paste coverage on both SMD pads C3.1 and C3.2; the PCB source expects 100%."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

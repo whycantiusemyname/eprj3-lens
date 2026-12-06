@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "All eight U12 SMD pads have 0% paste coverage in GTP, while the PCB expects paste; U12 is populated in the BOM."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q6",
+      "severity": "ERROR",
+      "message": "CPL specifies 180 degrees for Q6, whereas its PCB footprint is at 90 degrees; identical Q3 has the same PCB orientation and a 90-degree CPL rotation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

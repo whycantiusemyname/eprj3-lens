@@ -232,7 +232,7 @@ def _build_v2_prompt_md(
             task["prompt"],
             "",
             "## Required JSON Output",
-            "Write your final JSON submission to `submission.json` in this task folder (and also output the same JSON in your final reply), strictly conforming to `output_schema.json`:",
+            "Write your final JSON submission ONLY to the unique per-run output path specified in your assignment (do NOT read or write any shared `submission.json` inside this task folder), and also output the same JSON in your final reply, strictly conforming to `output_schema.json`:",
             "```json",
             json.dumps(
                 {

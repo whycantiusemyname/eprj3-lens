@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Populated Bottom-side NMOS DFN-8 (Q2, BOM LCSC C541723) has CPL.csv Rotation=0.0°, conflicting by 90° with its PCB footprint/pad orientation (angle=270.0° in hcase_06_rev_b.epcb2, Pin-1 pad and silkscreen dot at top-left in mirrored bottom view) and identical sibling Q1 (PCB angle=270.0°, CPL.csv Rotation=270°)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

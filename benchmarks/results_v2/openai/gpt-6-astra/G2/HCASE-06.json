@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Revision B CPL specifies Q2 at 0 degrees, but its PCB footprint is rotated 270 degrees: a 90-degree placement error. Q1 uses the identical footprint and pad orientation with the correct CPL rotation of 270 degrees. Q2 is populated in BOM."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

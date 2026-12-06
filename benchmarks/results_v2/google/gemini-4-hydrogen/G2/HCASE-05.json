@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) U-notch and Pin-1 dot on U5 (CH340N, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL) are flipped 180 degrees to the opposite end/corner (adjacent to Pin 5, net CH_3V3) relative to electrical copper Pin-1 pad (Pin 1, net CH_USB_DP, at 14.915, 22.392 mm). Verified in .epcb2, source view, and real Gerber GBO/GBL."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "Visible top silkscreen (GTO) designator 'R33' is placed at (15.10, 4.30) mm, clear of all copper pads and solder mask openings (0 pad-overlap DRC hits), yet sits 2.60 mm away from its own body at (17.547, 3.429) mm and aligned on the y=4.30 mm row beside neighboring R51 (17.563, 4.529 mm; distance 2.47 mm) and CN3 pad 11, creating assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

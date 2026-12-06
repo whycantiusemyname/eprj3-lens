@@ -1,0 +1,24 @@
+{
+  "task_id": "HCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "The silkscreen pin-1 dot is at the upper-left end, while electrical pad 1 is at the opposite lower-right corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "LED2",
+      "severity": "ERROR",
+      "message": "CPL rotation is 0 degrees, whereas identically oriented LED1 and LED3 are 180 degrees; their pin-1 pads are on the same side."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "view"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "task_id": "HCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q2",
+      "severity": "ERROR",
+      "message": "Revision B CPL.csv sets populated bottom-side NMOS DFN-8 Q2 (DFN-8_L5.8-W4.9-P1.27-LS6.1-BL-2 at (76.53, 22.01) mm) Rotation to 0.0 deg (regressed from 270 deg in Revision A), conflicting by 90 deg with its PCB footprint orientation (angle 270.0 deg, pins 1-4 at x=79.43 mm and drain tab/pins 5-8 at x=73.63-76.02 mm) and its identically oriented sibling Q1 (PCB angle 270.0 deg, CPL Rotation 270 deg)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

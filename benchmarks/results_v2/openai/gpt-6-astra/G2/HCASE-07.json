@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Revision B source and exported GTO place U4's pin-1 dot at the upper-right corner beside pad 5; electrical pad 1 is at the diagonally opposite lower-left corner (24.200, 5.293 mm)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Revision B's visible C10 silkscreen at (11.750, 9.250 mm) is clear of pads but sits directly above C11 (12.192, 8.382 mm), rather than its own component at (14.478, 8.382 mm), creating clear rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "In both the PCB and the exported top silkscreen, U4's dot marks the upper-right corner beside pad 5. Electrical pad 1 is diagonally opposite at the lower left."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "The C10 silkscreen sits clear of the pads directly above C11. Its text anchor is 0.97 mm from C11's center and 2.86 mm from C10's center."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

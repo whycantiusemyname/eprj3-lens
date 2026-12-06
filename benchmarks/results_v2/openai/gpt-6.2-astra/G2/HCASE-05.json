@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "The bottom silkscreen dot lies nearest pad 5, diagonally opposite electrical pad 1. The exported GBO shows the same misplaced dot and notch."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R33",
+      "severity": "ERROR",
+      "message": "The R33 legend clears the pads but sits directly left of R51, on the same row as the R51 legend. The actual R33 footprint is 1.10 mm below R51."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}

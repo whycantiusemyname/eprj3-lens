@@ -1,0 +1,104 @@
+{
+  "benchmark": "eprj3-lens-bench",
+  "version": "2.0-Hard",
+  "vendor": "google",
+  "model": "gemini-4-hydrogen",
+  "provider": "antigravity",
+  "options": {},
+  "group": "G2",
+  "blind_map_file": "blind_map_G2.json",
+  "mean_elapsed_s": 848.1,
+  "total_elapsed_s": 6784.9,
+  "mean_view_calls": 18.5,
+  "total_view_calls": 148,
+  "tasks": {
+    "HCASE-01": {
+      "blind_id": "HCASE-01",
+      "real_task_id": "H-02",
+      "elapsed_s": 1161.4,
+      "view_calls": 22,
+      "top_level_view_pngs": 22,
+      "total_work_pngs": 30,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T20:59:02.150Z",
+      "completed_at": "2026-12-06T21:18:23.512Z"
+    },
+    "HCASE-02": {
+      "blind_id": "HCASE-02",
+      "real_task_id": "H-01",
+      "elapsed_s": 637.6,
+      "view_calls": 14,
+      "top_level_view_pngs": 14,
+      "total_work_pngs": 22,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T20:59:02.334Z",
+      "completed_at": "2026-12-06T21:09:39.923Z"
+    },
+    "HCASE-03": {
+      "blind_id": "HCASE-03",
+      "real_task_id": "H-08",
+      "elapsed_s": 980.6,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "total_work_pngs": 26,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:00:28.584Z",
+      "completed_at": "2026-12-06T21:16:49.181Z"
+    },
+    "HCASE-04": {
+      "blind_id": "HCASE-04",
+      "real_task_id": "H-05",
+      "elapsed_s": 720.2,
+      "view_calls": 15,
+      "top_level_view_pngs": 15,
+      "total_work_pngs": 23,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:00:31.246Z",
+      "completed_at": "2026-12-06T21:12:31.466Z"
+    },
+    "HCASE-05": {
+      "blind_id": "HCASE-05",
+      "real_task_id": "H-04",
+      "elapsed_s": 1009.9,
+      "view_calls": 28,
+      "top_level_view_pngs": 28,
+      "total_work_pngs": 36,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:01:07.418Z",
+      "completed_at": "2026-12-06T21:17:57.318Z"
+    },
+    "HCASE-06": {
+      "blind_id": "HCASE-06",
+      "real_task_id": "H-07",
+      "elapsed_s": 567.6,
+      "view_calls": 18,
+      "top_level_view_pngs": 18,
+      "total_work_pngs": 26,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:01:09.399Z",
+      "completed_at": "2026-12-06T21:10:36.973Z"
+    },
+    "HCASE-07": {
+      "blind_id": "HCASE-07",
+      "real_task_id": "H-06",
+      "elapsed_s": 771.4,
+      "view_calls": 19,
+      "top_level_view_pngs": 0,
+      "total_work_pngs": 35,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:01:32.924Z",
+      "completed_at": "2026-12-06T21:14:24.317Z"
+    },
+    "HCASE-08": {
+      "blind_id": "HCASE-08",
+      "real_task_id": "H-03",
+      "elapsed_s": 936.2,
+      "view_calls": 14,
+      "top_level_view_pngs": 14,
+      "total_work_pngs": 22,
+      "executed_model": "gemini-4-hydrogen-high",
+      "started_at": "2026-12-06T21:01:35.844Z",
+      "completed_at": "2026-12-06T21:17:11.995Z"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated 65-pad QFN-64 IC U1 (CH634W6G, Top side) has 0% solder paste openings on all 65 SMD pads (64 perimeter pads + central EPAD) in exported Gerber_TopPasteMaskLayer.GTP while .epcb2 defines 30.30 mm2 of TOP_PASTE_MASK openings."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom-side QFN-20 IC U2 (CH211D, QFN-20_L3.0-W3.0-P0.40-TL-EP1.7) has its Bottom Silkscreen (GBO) Pin-1 dot placed at the opposite diagonal corner (adjacent to pads 10/11, top-left in mirrored bottom view; footprint local +75.00,-50.00 mil) from the actual electrical copper Pin-1 pad (pad 1 SPI_MISO/SDA at board 74.731,8.950 mm, bottom-right in mirrored bottom view; footprint local -59.06,+31.51 mil)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

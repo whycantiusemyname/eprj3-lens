@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Populated U1 has 0% exported GTP paste coverage on all 65 SMD pads, including its exposed pad, while the PCB source expects paste openings."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "U2 bottom silkscreen pin-1 dot is at the opposite diagonal corner from electrical pad 1: in mirrored bottom view the dot is upper-left beside pads 10/11, while pad 1 is lower-right. Both PCB source and exported GBO show the mismatch."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "R1 top silkscreen designator is misplaced directly left of and aligned with neighboring R2, above its own R1 body. It clears copper pads but visually identifies R2 as R1; the same placement is present in exported GTO."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

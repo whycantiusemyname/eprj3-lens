@@ -1,5 +1,7 @@
 # `eprj3-lens-bench v2-Hard` Pilot Report (Zero-Hint Full-Board Blind Sign-Off)
 
+> **Full 10-Model Leaderboard Available**: This pilot report (`gpt-6.2-sol` + `gemini-4-neon`, `G1` vs `G2`) has been expanded on the exact same frozen boards, ground truth, and `blind_map_G2.json` to **10 models (`80` G2 + `16` G1 = `96` independent runs)** in **[`benchmarks/REPORT_V2.md`](REPORT_V2.md)** (with chart [`docs/images/benchmark_v2_hard.png`](../docs/images/benchmark_v2_hard.png)).
+
 **Date**: 2026-12-07  
 **Suite Version**: `v2.0-Hard` (`benchmarks/tasks/v2_hard_tasks.json`, `benchmarks/answer_key/v2_hard_ground_truth.json`)  
 **Results Directory**: `benchmarks/results_v2/` (preserves `v1` results in `benchmarks/results/` untouched)

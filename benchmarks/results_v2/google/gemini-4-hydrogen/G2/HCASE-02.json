@@ -1,0 +1,25 @@
+{
+  "task_id": "HCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ME6217C33M5G, SOT-23-5 at (13.208, 6.096) mm, rot=180 deg) has its copper Pin-1 pad (VSYS) at the top-left corner (11.908, 7.046) mm, whereas the Top silkscreen Pin-1 dot (POLY e22 in footprint 1c7d69c725c44b4080da821fe749591e and exported in Gerber_TopSilkscreenLayer.GTO) is placed at the diagonally opposite bottom-right corner (14.732, 4.445) mm adjacent to Pin 4 (NC)."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C12",
+      "severity": "ERROR",
+      "message": "The visible Top silkscreen designator 'C12' (ATTR e4-e16, LEFT_BOTTOM anchor at (10.150, 4.750) mm, clear of copper pads with 0 pad-overlap DRC) is shifted horizontally underneath neighboring capacitor C13 at (10.541, 6.096) mm (0.642 mm from C13 pad bbox) rather than its own component C12 at (9.398, 6.096) mm (0.794 mm from C12 pad bbox), creating assembly/rework misidentification risk."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "eprj3-lens summary",
+    "eprj3-lens check",
+    "eprj3-lens slice",
+    "eprj3-lens view"
+  ]
+}

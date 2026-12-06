@@ -1,0 +1,31 @@
+{
+  "task_id": "HCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "The exported top paste layer has 0% coverage on all 65 pads of populated U1, including exposed pad 65. The PCB source specifies paste on all 65."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "In the mirrored bottom view, U2's silkscreen dot marks the upper-left corner beside pads 10 and 11. Electrical pad 1 is at the diagonally opposite lower-right corner."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The R1 top silkscreen label sits clear of the pads directly left of R2, aligned with R2's pad row. R1 occupies the row below."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "view"
+  ]
+}
