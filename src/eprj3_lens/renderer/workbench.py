@@ -58,7 +58,8 @@ def _encode_ir_heatmap_data_url(ir_result: Any) -> Optional[Dict[str, Any]]:
     rgba = np.zeros((ny, nx, 4), dtype=np.uint8)
     valid = combined_mask & np.isfinite(combined_drop)
     if np.any(valid):
-        idx = np.rint(np.clip(combined_drop / vmax, 0.0, 1.0) * 255.0).astype(np.uint8)
+        safe_drop = np.where(valid, combined_drop, 0.0)
+        idx = np.rint(np.clip(safe_drop / vmax, 0.0, 1.0) * 255.0).astype(np.uint8)
         rgba[valid, :3] = _THERMAL_LUT[idx][valid]
         rgba[valid, 3] = 215
     # Flip vertically because grid row 0 is y_min (Y-up) while image row 0 is y_max (Y-down)

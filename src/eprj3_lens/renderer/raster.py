@@ -765,7 +765,8 @@ def _render_grid_array_onto_viewport(
         finite_mask = sampled_mask & np.isfinite(sampled_vals)
         if np.any(finite_mask):
             denom = max(vmax, 1e-6)
-            norm = np.clip(sampled_vals / denom, 0.0, 1.0)
+            safe_vals = np.where(finite_mask, sampled_vals, 0.0)
+            norm = np.clip(safe_vals / denom, 0.0, 1.0)
             idx = np.rint(norm * 255.0).astype(np.uint8)
             rgb = _THERMAL_LUT[idx]
             sub[finite_mask, :3] = rgb[finite_mask]

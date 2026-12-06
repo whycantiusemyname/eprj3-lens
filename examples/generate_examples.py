@@ -1133,6 +1133,83 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
         extra_texts=[{"x": 10.0, "y": 19.6, "text": "CASE3: CLEAN PROD READY", "size_mm": 0.9}],
     )
 
+    # =========================================================================
+    # CASE 4: 2D Physics Stress Board (IR-Drop Narrow Neck + Overloaded Single
+    #         Vias + High-Speed CLK_100M Split-Plane Geodesic Detour + Decap)
+    # =========================================================================
+    fp_c4_u1 = "fp_qfn16_phys_c4"
+    fp_c4_0603 = "fp_0603_phys_c4"
+    fp_c4_hdr = "fp_hdr4_phys_c4"
+
+    c4_fps = [
+        _build_qfn_footprint(fp_c4_u1, "QFN16_PWR_LOAD", pins_per_side=4, body_mm=3.0, epad_mm=1.60, epad_paste_mode="quad_l7", silk_on_pad_bug=False),
+        _build_0603_footprint(fp_c4_0603, "C0603_DECAP"),
+        _build_header_footprint(fp_c4_hdr, "HDR_PWR_IN"),
+    ]
+    c4_comps = [
+        {"designator": "J1", "device": "PWR_IN_HDR4", "fp_uuid": fp_c4_hdr, "fp_name": "HDR_PWR_IN", "x": 4.5, "y": 14.0, "angle": 0, "des_dy": 5.8,
+         "pin_nets": {"1": "GND", "2": "CLK_100M", "3": "VBUS", "4": "VBUS"}},
+        {"designator": "U1", "device": "SOC_LOAD_QFN16", "fp_uuid": fp_c4_u1, "fp_name": "QFN16_PWR_LOAD", "x": 38.0, "y": 14.0, "angle": 0, "des_dy": 2.6,
+         "pin_nets": {"1": "VBUS", "2": "VBUS", "3": "CLK_100M", "4": "GND", "9": "GND", "16": "VBUS", "EP": "GND"}},
+        # C1 placed close to U1 (tight decoupling loop)
+        {"designator": "C1", "device": "100nF_NEAR", "fp_uuid": fp_c4_0603, "fp_name": "C0603_DECAP", "x": 38.0, "y": 9.2, "angle": 0, "des_dy": 1.3,
+         "pin_nets": {"1": "VBUS", "2": "GND"}},
+        # C2 placed far away on the left (long decoupling loop!)
+        {"designator": "C2", "device": "10uF_FAR", "fp_uuid": fp_c4_0603, "fp_name": "C0603_DECAP", "x": 11.5, "y": 23.0, "angle": 0, "des_dy": 1.3,
+         "pin_nets": {"1": "VBUS", "2": "GND"}},
+    ]
+    c4_tracks = [
+        # VBUS power trunk: wide 1.8mm entry -> narrow 0.25mm neck -> single via to L2 -> narrow 0.30mm L2 -> single via to L1 -> wide feed to U1
+        {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 15.27, "x2": 14.0, "y2": 19.5, "w": 1.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 17.81, "x2": 14.0, "y2": 19.5, "w": 1.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 14.0, "y1": 19.5, "x2": 22.0, "y2": 19.5, "w": 0.25},  # HOT NARROW NECK!
+        {"net": "VBUS", "layer_id": 2, "x1": 22.0, "y1": 19.5, "x2": 30.0, "y2": 19.5, "w": 0.30},  # L2 NARROW BRIDGE!
+        {"net": "VBUS", "layer_id": 1, "x1": 30.0, "y1": 19.5, "x2": 36.4, "y2": 14.75, "w": 1.40},
+        {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.75, "x2": 36.4, "y2": 14.25, "w": 0.60},
+        {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.25, "x2": 37.25, "y2": 9.2, "w": 0.50},
+        {"net": "VBUS", "layer_id": 1, "x1": 10.75, "y1": 23.0, "x2": 14.0, "y2": 19.5, "w": 0.50},
+        # High-speed CLK_100M running straight across the L2 GND split slot at x=21..25, y=10.5!
+        {"net": "CLK_100M", "layer_id": 1, "x1": 4.5, "y1": 12.73, "x2": 12.0, "y2": 9.0, "w": 0.20},
+        {"net": "CLK_100M", "layer_id": 1, "x1": 12.0, "y1": 9.0, "x2": 32.0, "y2": 9.0, "w": 0.20},
+        {"net": "CLK_100M", "layer_id": 1, "x1": 32.0, "y1": 9.0, "x2": 36.4, "y2": 13.75, "w": 0.20},
+    ]
+    c4_vias = [
+        {"net": "VBUS", "x": 22.0, "y": 19.5, "od": 0.50, "hd": 0.20},  # OVERLOADED SINGLE VIA #1!
+        {"net": "VBUS", "x": 30.0, "y": 19.5, "od": 0.50, "hd": 0.20},  # OVERLOADED SINGLE VIA #2!
+        {"net": "GND", "x": 38.0, "y": 14.0, "od": 0.50, "hd": 0.25},   # U1 EPAD thermal via
+        {"net": "GND", "x": 39.8, "y": 9.2, "od": 0.55, "hd": 0.25},    # C1 GND via
+        {"net": "GND", "x": 12.8, "y": 23.0, "od": 0.55, "hd": 0.25},   # C2 GND via
+    ]
+    # U-shaped L2 GND plane with a deep 2.4mm vertical split slot from y=1.0 up to y=17.0 (bridge only at y=22.5..26.5)
+    # Forces CLK_100M (at y=9.0) return current to detour all the way around the top bridge!
+    gnd_u_shape = [
+        (1.0, 1.0), (20.8, 1.0), (20.8, 22.2), (25.2, 22.2), (25.2, 1.0), (45.0, 1.0),
+        (45.0, 27.0), (1.0, 27.0), (1.0, 1.0),
+    ]
+    c4_pours = [
+        {
+            "name": "BOT_GND_WITH_SPLIT_SLOT",
+            "net": "GND",
+            "layer_id": 2,
+            "boundary": _rect_pts(23.0, 14.0, 44.0, 26.0),
+            "islands": [gnd_u_shape],
+        }
+    ]
+    created["case4"] = _emit_project(
+        base_dir / "case4_physics_ir_thermal_return_path",
+        "case4_physics_ir_thermal_return_path",
+        width_mm=46.0,
+        height_mm=28.0,
+        pcb_footprints=c4_fps,
+        sch_footprints=c4_fps,
+        components=c4_comps,
+        tracks=c4_tracks,
+        vias=c4_vias,
+        pours=c4_pours,
+        extra_polys=[],
+        extra_texts=[{"x": 14.0, "y": 25.0, "text": "CASE4: 2D IR-DROP + VIA OVERLOAD + SPLIT RETURN", "size_mm": 0.9}],
+    )
+
     return created
 
 

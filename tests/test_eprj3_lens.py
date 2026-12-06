@@ -215,6 +215,90 @@ def test_case3_clean_production_ready_zero_false_positives(tmp_path: Path):
     assert res.diff_stats["iou"] >= 0.96
 
 
+def test_case4_physics_ir_return_decoupling_and_autofix(tmp_path: Path):
+    from eprj3_lens.physics import (
+        RailConfig,
+        ReturnPathSpec,
+        StackupConfig,
+        analyze_return_path,
+        apply_physics_autofix,
+        auto_detect_signal_and_ref_layers,
+        evaluate_all_decoupling_loops,
+        infer_rail_ports,
+        solve_rail_ir_drop,
+        sweep_copper_weights,
+    )
+
+    root = EXAMPLES_DIR / "case4_physics_ir_thermal_return_path"
+    proj = root / "case4_physics_ir_thermal_return_path"
+    board = parse_eprj3(proj)
+    stackup = StackupConfig.from_copper("1oz", "FR4", grid_pitch_mm=0.15)
+
+    # 1. 2D DC IR-Drop & IPC-2152 thermal on narrow-neck VBUS rail (2.0 A)
+    ports = infer_rail_ports(board, "VBUS", nominal_voltage_v=5.0, current_a=2.0, source_spec="J1", sink_spec="U1")
+    rail = RailConfig(net_name="VBUS", nominal_voltage_v=5.0, ports=ports)
+    ir_before = solve_rail_ir_drop(board, rail, stackup)
+    assert ir_before.severity == "BLOCKER"
+    assert ir_before.max_ir_drop_mv > 50.0
+    assert ir_before.max_delta_t_c > 40.0
+    assert len(ir_before.via_results) == 2
+    assert ir_before.via_results[0].current_a == pytest.approx(2.0, rel=0.05)
+
+    # 2. Copper thickness sweep (monotonic IR drop scaling 1/3oz > 1/2oz > 1oz > 2oz)
+    sweep = sweep_copper_weights(board, rail, base_stackup=stackup)
+    drops = [row["max_ir_drop_mv"] for row in sweep]
+    assert drops[0] > drops[1] > drops[2] > drops[3]
+
+    # 3. 8-neighbor Dijkstra return-path split crossing
+    sl, rl = auto_detect_signal_and_ref_layers(board, "CLK_100M", "GND")
+    assert (sl, rl) == (1, 2)
+    rp_spec = ReturnPathSpec(signal_net="CLK_100M", reference_net="GND", signal_layer=sl, reference_layer=rl)
+    rp_before = analyze_return_path(board, rp_spec, pitch_mm=0.20)
+    assert rp_before.has_split_crossing is True
+    assert len(rp_before.split_crossings) == 1
+    assert rp_before.detour_ratio > 1.05
+
+    # 4. Decoupling loop evaluation (C2 far > C1 near)
+    dcs = evaluate_all_decoupling_loops(board, stackup)
+    by_cap = {d.cap_ref: d for d in dcs}
+    assert "C1" in by_cap and "C2" in by_cap
+    assert by_cap["C2"].total_loop_mm > by_cap["C1"].total_loop_mm * 3.0
+
+    # 5. Visual overlays (--overlay ir_drop, --overlay return_path) & workbench.html
+    ir_png = tmp_path / "ir_before.png"
+    rp_png = tmp_path / "rp_before.png"
+    r_ir = render_board_view(board, RenderOptions(overlay="ir_drop", margin_mm=1.8), output_path=ir_png, ir_result=ir_before)
+    r_rp = render_board_view(board, RenderOptions(overlay="return_path", margin_mm=1.8), output_path=rp_png, return_path_result=rp_before)
+    assert ir_png.is_file() and ir_png.stat().st_size > 5000 and r_ir.physics_report is not None
+    assert rp_png.is_file() and rp_png.stat().st_size > 5000 and r_rp.physics_report is not None
+
+    wb_path = tmp_path / "case4_workbench.html"
+    generate_workbench_html(board, wb_path, ir_result=ir_before, return_path_result=rp_before)
+    wb_txt = wb_path.read_text(encoding="utf-8")
+    assert "physics_ir" in wb_txt and "CLK_100M" in wb_txt
+
+    # 6. Closed-loop surgical .epcb2 autofix -> dramatic IR/thermal/split remediation
+    fixed_epcb = tmp_path / "case4_fixed.epcb2"
+    fix_res = apply_physics_autofix(
+        board,
+        fixed_epcb,
+        stackup,
+        rail_results=[ir_before],
+        return_path_results=[rp_before],
+        target_delta_t_c=8.0,
+        run_validate=False,
+    )
+    assert fix_res["action_count"] >= 4
+    board_after = parse_eprj3(fixed_epcb)
+    ir_after = solve_rail_ir_drop(board_after, rail, stackup)
+    rp_after = analyze_return_path(board_after, rp_spec, pitch_mm=0.20)
+    assert ir_after.max_ir_drop_mv < ir_before.max_ir_drop_mv * 0.5
+    assert ir_after.max_delta_t_c < 10.0
+    assert ir_after.severity == "OK"
+    assert len(rp_after.split_crossings) == 0
+    assert rp_after.severity == "OK"
+
+
 def test_cli_and_mcp_registration(tmp_path: Path, capsys):
     proj = str(EXAMPLES_DIR / "case3_clean_production_ready" / "case3_clean_production_ready")
     rc = cli_main(["summary", proj])
@@ -222,6 +306,18 @@ def test_cli_and_mcp_registration(tmp_path: Path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["counts"]["components"] == 5
 
-    # Verify MCP server registers our 5 high-level tools
+    # Test physics CLI subcommand on case4
+    c4_proj = str(EXAMPLES_DIR / "case4_physics_ir_thermal_return_path" / "case4_physics_ir_thermal_return_path")
+    rc2 = cli_main(["physics", "ir-drop", c4_proj, "--net", "VBUS", "--current", "1.0", "--copper", "1oz"])
+    assert rc2 in (0, 2)
+    ir_out = json.loads(capsys.readouterr().out)
+    assert ir_out["net_name"] == "VBUS"
+    assert ir_out["max_ir_drop_mv"] > 10.0
+
+    # Verify MCP server registers our 7 concise high-level tools (<= 7)
     mcp = create_mcp_server()
     assert mcp is not None
+    tools = list(mcp._tool_manager._tools.keys())
+    assert len(tools) == 7
+    assert "analyze_physics" in tools
+    assert "autofix_physics" in tools
