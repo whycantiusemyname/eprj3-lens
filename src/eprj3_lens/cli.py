@@ -177,15 +177,8 @@ def _cmd_view(args: argparse.Namespace) -> int:
 def _cmd_check(args: argparse.Namespace) -> int:
     if getattr(args, "list_rules", False):
         rules_info = [
-            {
-                "id": spec.rule_id,
-                "category": spec.category,
-                "tags": list(spec.tags),
-                "default_severity": spec.default_severity,
-                "default_params": spec.default_params,
-                "description": spec.description,
-            }
-            for spec in sorted(DEFAULT_REGISTRY.all_rules(), key=lambda s: s.rule_id)
+            spec.to_dict()
+            for spec in sorted(DEFAULT_REGISTRY.list_rules(), key=lambda s: s.id)
         ]
         print(
             json.dumps(

@@ -853,7 +853,9 @@ def _emit_project(
     gtl_polys: List[List[Tuple[float, float]]] = []
     gbl_polys: List[List[Tuple[float, float]]] = []
     gts_polys: List[List[Tuple[float, float]]] = []
+    gbs_polys: List[List[Tuple[float, float]]] = []
     gtp_polys: List[List[Tuple[float, float]]] = []
+    gto_lines: List[Tuple[float, float, float, float, float]] = []
     drill_hits: List[Tuple[float, float, float]] = []
 
     for p in board.pads:
@@ -865,10 +867,17 @@ def _emit_project(
             gts_polys.append(list(pad_to_polygon(p, expansion_mm=sm_exp).exterior.coords))
         if p.layer_id in (2, 12):
             gbl_polys.append(coords)
+            sm_exp_b = p.bot_solder_expansion if p.bot_solder_expansion is not None else 0.0508
+            gbs_polys.append(list(pad_to_polygon(p, expansion_mm=sm_exp_b).exterior.coords))
         if p.layer_id == 1 and p.is_smd and not p.paste_disabled:
             gtp_polys.append(list(pad_to_polygon(p, expansion_mm=(p.top_paste_expansion or 0.0)).exterior.coords))
         if p.hole_diameter > 0:
             drill_hits.append((p.cx, p.cy, p.hole_diameter))
+
+    for poly in board.polys:
+        if poly.layer_id == 3 and len(poly.points) >= 2:
+            for a, b in zip(poly.points[:-1], poly.points[1:]):
+                gto_lines.append((a[0], a[1], b[0], b[1], max(0.12, poly.width)))
 
     for f in board.fills:
         g = fill_to_polygon(f)
@@ -909,7 +918,9 @@ def _emit_project(
         zf.writestr("Gerber_TopLayer.GTL", _write_gerber_regions("TopLayer", gtl_polys, gtl_lines))
         zf.writestr("Gerber_BottomLayer.GBL", _write_gerber_regions("BottomLayer", gbl_polys, gbl_lines))
         zf.writestr("Gerber_TopSolderMaskLayer.GTS", _write_gerber_regions("TopSolderMaskLayer", gts_polys))
+        zf.writestr("Gerber_BottomSolderMaskLayer.GBS", _write_gerber_regions("BottomSolderMaskLayer", gbs_polys))
         zf.writestr("Gerber_TopPasteMaskLayer.GTP", _write_gerber_regions("TopPasteMaskLayer", gtp_polys))
+        zf.writestr("Gerber_TopSilkscreenLayer.GTO", _write_gerber_regions("TopSilkscreenLayer", [], gto_lines))
         zf.writestr("Gerber_BoardOutlineLayer.GKO", _write_gerber_regions("BoardOutlineLayer", [], gko_lines))
         zf.writestr("Drill_PTH_Through.DRL", _write_excellon_drl(drill_hits, "Primary PTH Drill"))
         if duplicate_drill:
@@ -1026,6 +1037,8 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
         # R2 is only ~0.35mm from the stiffener edge at x=26.0 (inside 0.8mm danger band!)
         {"designator": "R2", "device": "22R_0603", "fp_uuid": fp_c2_0603, "fp_name": "R0603", "x": 24.5, "y": 19.0, "angle": 0, "des_dy": 1.2, "pin_nets": {"1": "SPI_MOSI", "2": "SPI_MOSI_OUT"}},
         {"designator": "C4", "device": "100nF_0603", "fp_uuid": fp_c2_0603, "fp_name": "R0603", "x": 34.0, "y": 13.0, "angle": 0, "des_dy": 1.2, "pin_nets": {"1": "V3V3", "2": "GND"}},
+        # Bottom-side resistor R3 (layer_id=2) to demonstrate --flip bottom-side mirrored inspection!
+        {"designator": "R3", "device": "1k_0603_BOT", "fp_uuid": fp_c2_0603, "fp_name": "R0603", "layer_id": 2, "x": 12.0, "y": 6.5, "angle": 90, "des_dy": 1.3, "pin_nets": {"1": "SPI_MOSI", "2": "GND"}},
         {"designator": "J1", "device": "FPC_HDR_4P", "fp_uuid": fp_c2_hdr, "fp_name": "HDR_1x4", "x": 4.0, "y": 13.0, "angle": 0, "des_dy": 5.4, "pin_nets": {"1": "VBUS", "2": "SPI_CLK", "3": "SPI_MOSI", "4": "GND"}},
     ]
     c2_tracks = [
@@ -1134,8 +1147,9 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
     )
 
     # =========================================================================
-    # CASE 4: 2D Physics Stress Board (IR-Drop Narrow Neck + Overloaded Single
-    #         Vias + High-Speed CLK_100M Split-Plane Geodesic Detour + Decap)
+    # CASE 4: Read-Only 2D Physics Comparison — Static `before` vs `redesigned`
+    #         (Narrow Neck + Single Overloaded Via + Split GND vs Clean Bus +
+    #          3-Via Cluster + Continuous GND Bridge; 100% read-only, no autofix)
     # =========================================================================
     fp_c4_u1 = "fp_qfn16_phys_c4"
     fp_c4_0603 = "fp_0603_phys_c4"
@@ -1151,63 +1165,100 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
          "pin_nets": {"1": "GND", "2": "CLK_100M", "3": "VBUS", "4": "VBUS"}},
         {"designator": "U1", "device": "SOC_LOAD_QFN16", "fp_uuid": fp_c4_u1, "fp_name": "QFN16_PWR_LOAD", "x": 38.0, "y": 14.0, "angle": 0, "des_dy": 2.6,
          "pin_nets": {"1": "VBUS", "2": "VBUS", "3": "CLK_100M", "4": "GND", "9": "GND", "16": "VBUS", "EP": "GND"}},
-        # C1 placed close to U1 (tight decoupling loop)
         {"designator": "C1", "device": "100nF_NEAR", "fp_uuid": fp_c4_0603, "fp_name": "C0603_DECAP", "x": 38.0, "y": 9.2, "angle": 0, "des_dy": 1.3,
          "pin_nets": {"1": "VBUS", "2": "GND"}},
-        # C2 placed far away on the left (long decoupling loop!)
         {"designator": "C2", "device": "10uF_FAR", "fp_uuid": fp_c4_0603, "fp_name": "C0603_DECAP", "x": 11.5, "y": 23.0, "angle": 0, "des_dy": 1.3,
          "pin_nets": {"1": "VBUS", "2": "GND"}},
     ]
-    c4_tracks = [
-        # VBUS power trunk: wide 1.8mm entry -> narrow 0.25mm neck -> single via to L2 -> narrow 0.30mm L2 -> single via to L1 -> wide feed to U1
+    # --- 4A: BEFORE (narrow 0.25/0.30mm neck, single 0.20mm vias, split GND slot) ---
+    c4_before_tracks = [
         {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 15.27, "x2": 14.0, "y2": 19.5, "w": 1.80},
         {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 17.81, "x2": 14.0, "y2": 19.5, "w": 1.80},
-        {"net": "VBUS", "layer_id": 1, "x1": 14.0, "y1": 19.5, "x2": 22.0, "y2": 19.5, "w": 0.25},  # HOT NARROW NECK!
-        {"net": "VBUS", "layer_id": 2, "x1": 22.0, "y1": 19.5, "x2": 30.0, "y2": 19.5, "w": 0.30},  # L2 NARROW BRIDGE!
+        {"net": "VBUS", "layer_id": 1, "x1": 14.0, "y1": 19.5, "x2": 22.0, "y2": 19.5, "w": 0.25},
+        {"net": "VBUS", "layer_id": 2, "x1": 22.0, "y1": 19.5, "x2": 30.0, "y2": 19.5, "w": 0.30},
         {"net": "VBUS", "layer_id": 1, "x1": 30.0, "y1": 19.5, "x2": 36.4, "y2": 14.75, "w": 1.40},
         {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.75, "x2": 36.4, "y2": 14.25, "w": 0.60},
         {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.25, "x2": 37.25, "y2": 9.2, "w": 0.50},
         {"net": "VBUS", "layer_id": 1, "x1": 10.75, "y1": 23.0, "x2": 14.0, "y2": 19.5, "w": 0.50},
-        # High-speed CLK_100M running straight across the L2 GND split slot at x=21..25, y=10.5!
         {"net": "CLK_100M", "layer_id": 1, "x1": 4.5, "y1": 12.73, "x2": 12.0, "y2": 9.0, "w": 0.20},
         {"net": "CLK_100M", "layer_id": 1, "x1": 12.0, "y1": 9.0, "x2": 32.0, "y2": 9.0, "w": 0.20},
         {"net": "CLK_100M", "layer_id": 1, "x1": 32.0, "y1": 9.0, "x2": 36.4, "y2": 13.75, "w": 0.20},
     ]
-    c4_vias = [
-        {"net": "VBUS", "x": 22.0, "y": 19.5, "od": 0.50, "hd": 0.20},  # OVERLOADED SINGLE VIA #1!
-        {"net": "VBUS", "x": 30.0, "y": 19.5, "od": 0.50, "hd": 0.20},  # OVERLOADED SINGLE VIA #2!
-        {"net": "GND", "x": 38.0, "y": 14.0, "od": 0.50, "hd": 0.25},   # U1 EPAD thermal via
-        {"net": "GND", "x": 39.8, "y": 9.2, "od": 0.55, "hd": 0.25},    # C1 GND via
-        {"net": "GND", "x": 12.8, "y": 23.0, "od": 0.55, "hd": 0.25},   # C2 GND via
+    c4_before_vias = [
+        {"net": "VBUS", "x": 22.0, "y": 19.5, "od": 0.50, "hd": 0.20},
+        {"net": "VBUS", "x": 30.0, "y": 19.5, "od": 0.50, "hd": 0.20},
+        {"net": "GND", "x": 38.0, "y": 14.0, "od": 0.50, "hd": 0.25},
+        {"net": "GND", "x": 39.8, "y": 9.2, "od": 0.55, "hd": 0.25},
+        {"net": "GND", "x": 12.8, "y": 23.0, "od": 0.55, "hd": 0.25},
     ]
-    # U-shaped L2 GND plane with a deep 2.4mm vertical split slot from y=1.0 up to y=17.0 (bridge only at y=22.5..26.5)
-    # Forces CLK_100M (at y=9.0) return current to detour all the way around the top bridge!
     gnd_u_shape = [
         (1.0, 1.0), (20.8, 1.0), (20.8, 22.2), (25.2, 22.2), (25.2, 1.0), (45.0, 1.0),
         (45.0, 27.0), (1.0, 27.0), (1.0, 1.0),
     ]
-    c4_pours = [
-        {
-            "name": "BOT_GND_WITH_SPLIT_SLOT",
-            "net": "GND",
-            "layer_id": 2,
-            "boundary": _rect_pts(23.0, 14.0, 44.0, 26.0),
-            "islands": [gnd_u_shape],
-        }
+    c4_before_pours = [
+        {"name": "BOT_GND_WITH_SPLIT_SLOT", "net": "GND", "layer_id": 2, "boundary": _rect_pts(23.0, 14.0, 44.0, 26.0), "islands": [gnd_u_shape]}
     ]
-    created["case4"] = _emit_project(
-        base_dir / "case4_physics_ir_thermal_return_path",
-        "case4_physics_ir_thermal_return_path",
+    c4_root = base_dir / "case4_physics_ir_thermal_return_path"
+    created["case4_before"] = _emit_project(
+        c4_root / "before",
+        "case4_before",
         width_mm=46.0,
         height_mm=28.0,
         pcb_footprints=c4_fps,
         sch_footprints=c4_fps,
         components=c4_comps,
-        tracks=c4_tracks,
-        vias=c4_vias,
-        pours=c4_pours,
+        tracks=c4_before_tracks,
+        vias=c4_before_vias,
+        pours=c4_before_pours,
         extra_polys=[],
-        extra_texts=[{"x": 14.0, "y": 25.0, "text": "CASE4: 2D IR-DROP + VIA OVERLOAD + SPLIT RETURN", "size_mm": 0.9}],
+        extra_texts=[{"x": 14.0, "y": 25.0, "text": "CASE4 BEFORE: NARROW NECK + SPLIT GND", "size_mm": 0.9}],
+    )
+
+    # --- 4B: REDESIGNED (1.4mm bus + 3-via clusters + continuous GND plane) ---
+    c4_red_tracks = [
+        {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 15.27, "x2": 14.0, "y2": 19.5, "w": 1.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 4.5, "y1": 17.81, "x2": 14.0, "y2": 19.5, "w": 1.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 14.0, "y1": 19.5, "x2": 22.0, "y2": 19.5, "w": 1.40},
+        {"net": "VBUS", "layer_id": 1, "x1": 22.0, "y1": 18.6, "x2": 22.0, "y2": 20.4, "w": 0.90},
+        {"net": "VBUS", "layer_id": 2, "x1": 22.0, "y1": 18.6, "x2": 22.0, "y2": 20.4, "w": 0.90},
+        {"net": "VBUS", "layer_id": 2, "x1": 22.0, "y1": 19.5, "x2": 30.0, "y2": 19.5, "w": 1.40},
+        {"net": "VBUS", "layer_id": 1, "x1": 30.0, "y1": 18.6, "x2": 30.0, "y2": 20.4, "w": 0.90},
+        {"net": "VBUS", "layer_id": 2, "x1": 30.0, "y1": 18.6, "x2": 30.0, "y2": 20.4, "w": 0.90},
+        {"net": "VBUS", "layer_id": 1, "x1": 30.0, "y1": 19.5, "x2": 36.4, "y2": 14.75, "w": 1.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.75, "x2": 36.4, "y2": 14.25, "w": 0.80},
+        {"net": "VBUS", "layer_id": 1, "x1": 36.4, "y1": 14.25, "x2": 37.25, "y2": 9.2, "w": 0.60},
+        {"net": "VBUS", "layer_id": 1, "x1": 10.75, "y1": 23.0, "x2": 14.0, "y2": 19.5, "w": 0.50},
+        {"net": "CLK_100M", "layer_id": 1, "x1": 4.5, "y1": 12.73, "x2": 12.0, "y2": 9.0, "w": 0.20},
+        {"net": "CLK_100M", "layer_id": 1, "x1": 12.0, "y1": 9.0, "x2": 32.0, "y2": 9.0, "w": 0.20},
+        {"net": "CLK_100M", "layer_id": 1, "x1": 32.0, "y1": 9.0, "x2": 36.4, "y2": 13.75, "w": 0.20},
+    ]
+    c4_red_vias = [
+        {"net": "VBUS", "x": 22.0, "y": 19.5, "od": 0.60, "hd": 0.30},
+        {"net": "VBUS", "x": 22.0, "y": 20.35, "od": 0.60, "hd": 0.30},
+        {"net": "VBUS", "x": 22.0, "y": 18.65, "od": 0.60, "hd": 0.30},
+        {"net": "VBUS", "x": 30.0, "y": 19.5, "od": 0.60, "hd": 0.30},
+        {"net": "VBUS", "x": 30.0, "y": 20.35, "od": 0.60, "hd": 0.30},
+        {"net": "VBUS", "x": 30.0, "y": 18.65, "od": 0.60, "hd": 0.30},
+        {"net": "GND", "x": 38.0, "y": 14.0, "od": 0.50, "hd": 0.25},
+        {"net": "GND", "x": 39.8, "y": 9.2, "od": 0.55, "hd": 0.25},
+        {"net": "GND", "x": 12.8, "y": 23.0, "od": 0.55, "hd": 0.25},
+    ]
+    c4_red_pours = [
+        {"name": "BOT_GND_CONTINUOUS", "net": "GND", "layer_id": 2, "boundary": _rect_pts(23.0, 14.0, 44.0, 26.0), "islands": [_rect_pts(23.0, 14.0, 44.0, 26.0)]}
+    ]
+    created["case4_redesigned"] = _emit_project(
+        c4_root / "redesigned",
+        "case4_redesigned",
+        width_mm=46.0,
+        height_mm=28.0,
+        pcb_footprints=c4_fps,
+        sch_footprints=c4_fps,
+        components=c4_comps,
+        tracks=c4_red_tracks,
+        vias=c4_red_vias,
+        pours=c4_red_pours,
+        extra_polys=[],
+        extra_texts=[{"x": 14.0, "y": 25.0, "text": "CASE4 REDESIGNED: 1.4mm BUS + 3-VIA + CONTINUOUS GND", "size_mm": 0.9}],
     )
 
     return created

@@ -1077,10 +1077,13 @@ def _check_solder_mask_side(
         ctx.mark_skipped("No FabPack provided")
         return []
 
-    mask_geom = ctx.fab_geom(role)
-    if mask_geom is None:
+    if ctx.fab_layer(role) is None:
         ctx.mark_skipped(f"Gerber {role} layer not present in FabPack")
         return []
+
+    mask_geom = ctx.fab_geom(role)
+    if mask_geom is None:
+        mask_geom = Polygon()  # Layer file exists with 0 openings -> 0.0% opening coverage!
 
     min_exp = float(ctx.param("min_expansion_mm", 0.015))
     board = ctx.board

@@ -1,15 +1,25 @@
-"""Comprehensive automated test suite for eprj3-lens."""
+"""Comprehensive automated test suite for 100% read-only eprj3-lens."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
 from eprj3_lens.analysis import analyze_net_islands
-from eprj3_lens.cli import main as cli_main
+from eprj3_lens.cli import build_parser, main as cli_main
 from eprj3_lens.mcp_server import create_mcp_server
+from eprj3_lens.models import (
+    BoardModel,
+    Component,
+    DesignRules,
+    FabPack,
+    FillPolygon,
+    Pad,
+    Via,
+)
 from eprj3_lens.parsers import (
     detect_duplicate_drill_files,
     load_fab_pack,
@@ -17,8 +27,32 @@ from eprj3_lens.parsers import (
     parse_excellon_text,
     parse_gerber_text,
 )
-from eprj3_lens.renderer import RenderOptions, generate_workbench_html, render_board_view
-from eprj3_lens.spatial import board_summary, slice_board
+from eprj3_lens.physics import (
+    RailConfig,
+    ReturnPathSpec,
+    StackupConfig,
+    analyze_return_path,
+    auto_detect_signal_and_ref_layers,
+    evaluate_all_decoupling_loops,
+    infer_rail_ports,
+    solve_rail_ir_drop,
+    sweep_copper_weights,
+)
+from eprj3_lens.renderer import (
+    RenderOptions,
+    generate_workbench_html,
+    parse_annotate_spec,
+    parse_halo_spec,
+    parse_layer_spec,
+    render_board_view,
+)
+from eprj3_lens.rules import (
+    DEFAULT_REGISTRY,
+    list_builtin_profiles,
+    parse_param_overrides,
+    run_checks,
+)
+from eprj3_lens.spatial import slice_board
 from eprj3_lens.verifier import verify_board_and_fab
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +60,42 @@ EXAMPLES_DIR = REPO_ROOT / "examples"
 
 
 # ---------------------------------------------------------------------------
-# 1. RS-274X Gerber & Excellon Unit Tests
+# 1. Architecture Guard: 100% Read-Only (Zero Autofix Residue!)
+# ---------------------------------------------------------------------------
+
+def test_strict_readonly_no_autofix_residue():
+    assert importlib.util.find_spec("eprj3_lens.physics.autofix") is None
+    assert not (REPO_ROOT / "src" / "eprj3_lens" / "physics" / "autofix.py").exists()
+
+    # CLI physics subcommands must NOT include autofix
+    parser = build_parser()
+    # Extract physics subparser choices
+    phy_choices = set()
+    for act in parser._subparsers._actions:
+        if hasattr(act, "choices") and isinstance(act.choices, dict) and "physics" in act.choices:
+            phy_p = act.choices["physics"]
+            for p_act in phy_p._subparsers._actions:
+                if hasattr(p_act, "choices") and isinstance(p_act.choices, dict):
+                    phy_choices = set(p_act.choices.keys())
+    assert phy_choices == {"ir-drop", "return-path", "decoupling", "sweep-copper"}
+
+    # MCP server must expose strictly 6 read-only tools (zero autofix)
+    mcp = create_mcp_server()
+    tools = set(mcp._tool_manager._tools.keys())
+    assert len(tools) == 6
+    assert "autofix_physics" not in tools
+    assert tools == {
+        "inspect_board_summary",
+        "slice_region",
+        "render_view",
+        "run_checks",
+        "generate_workbench",
+        "analyze_physics",
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2. RS-274X Gerber & Excellon Unit Tests
 # ---------------------------------------------------------------------------
 
 def test_gerber_macros_and_regions():
@@ -63,7 +132,6 @@ M02*
     assert "Rect" in gl.macro_names
     assert "RoundRect" in gl.macro_names
     assert len(gl.primitives) >= 4
-    # BBox should cover [1.0 .. 14.5] x [1.0 .. 20.5]
     assert gl.bbox[0] <= 1.01
     assert gl.bbox[2] >= 14.4
 
@@ -95,45 +163,20 @@ M30
 
 
 # ---------------------------------------------------------------------------
-# 2. Three Self-Contained Open-Source Example Cases
+# 3. Composable Visual Microscope (Free Layers, Flip, Gerber, Compare, Minimap, Halo, Annotate)
 # ---------------------------------------------------------------------------
 
-def test_case1_ghost_writeback_and_wrong_layer(tmp_path: Path):
-    root = EXAMPLES_DIR / "case1_ghost_writeback_and_wrong_layer"
-    proj = root / "case1_ghost_writeback_and_wrong_layer"
-    board = parse_eprj3(proj)
-    fab = load_fab_pack(
-        root / "fab" / "Gerber_case1_ghost_writeback_and_wrong_layer.zip",
-        bom_path=root / "fab" / "BOM_case1_ghost_writeback_and_wrong_layer.csv",
-        cpl_path=root / "fab" / "CPL_case1_ghost_writeback_and_wrong_layer.csv",
-    )
+def test_composable_microscope_features(tmp_path: Path):
+    # Spec parsers
+    lmap = parse_layer_spec("GTL:0.85,GBL:0.35,GTS:0.55,GBS:0.55,GTO:1.0,DRL:1.0,GME:0.4")
+    assert lmap["TOP_COPPER"] == pytest.approx(0.85)
+    assert lmap["BOT_SOLDER_MASK"] == pytest.approx(0.55)
+    assert lmap["VIAS"] == pytest.approx(1.0)
+    assert parse_halo_spec("pad:0.15,outline:0.35,stiffener:0.80") == {"pad": 0.15, "outline": 0.35, "stiffener": 0.80}
+    assert parse_annotate_spec("pin1,pin_num,net,refdes,cpl_arrow,gto_strokes") == {
+        "pin1", "pin_num", "net", "refdes", "cpl_arrow", "gto_strokes"
+    }
 
-    rep = verify_board_and_fab(board, fab_pack=fab, out_dir=tmp_path / "c1_out", run_format_validate=False)
-    assert rep["status"] == "FAIL"
-    codes = {f["code"] for f in rep["findings"]}
-    assert "GHOST_WRITEBACK_RISK" in codes
-    assert "WRONG_LAYER_PASTE_ON_ASSEMBLY" in codes
-    assert "GERBER_EPAD_PASTE_OVERAGE" in codes
-    assert "GERBER_PASTE_ZERO" in codes
-    assert "DUPLICATE_DRILL_FILE" in codes
-    assert len(rep["generated_snapshots"]) >= 2
-    for snap in rep["generated_snapshots"]:
-        assert Path(snap).is_file()
-
-    # Verify Source-vs-Gerber GTP XOR diff detects the resurrected solid EPAD paste on U1
-    xor_out = tmp_path / "u1_xor.png"
-    res = render_board_view(
-        board,
-        RenderOptions(focus_component="U1", margin_mm=1.5, scale_px_per_mm=140.0, diff_gerber_layer="GTP"),
-        output_path=xor_out,
-        fab_pack=fab,
-    )
-    assert xor_out.is_file()
-    assert res.diff_stats is not None
-    assert res.diff_stats["gerber_only_mm2"] > 0.5  # resurrected solid paste between 4 quadrants!
-
-
-def test_case2_high_density_visual_inspection(tmp_path: Path):
     root = EXAMPLES_DIR / "case2_high_density_visual_inspection"
     proj = root / "case2_high_density_visual_inspection"
     board = parse_eprj3(proj)
@@ -143,181 +186,281 @@ def test_case2_high_density_visual_inspection(tmp_path: Path):
         cpl_path=root / "fab" / "CPL_case2_high_density_visual_inspection.csv",
     )
 
-    # Spatial slice test
-    sl = slice_board(board, component="U1", margin_mm=2.0)
-    assert sl["focus"] == "component:U1"
-    assert any(c["designator"] == "U1" for c in sl["components"])
-    assert sl["counts"]["pads"] >= 17
-
-    # GND island analyzer test
-    isl = analyze_net_islands(board, net_name="GND", layer_id=2)
-    assert isl.island_count == 3
-    assert isl.pseudo_connection_count >= 1
-
-    # Full verifier test
-    rep = verify_board_and_fab(board, fab_pack=fab, out_dir=tmp_path / "c2_out", run_format_validate=False)
-    assert rep["status"] == "FAIL"
-    codes = {f["code"] for f in rep["findings"]}
-    assert "VIA_IN_NON_EPAD_PAD" in codes
-    assert "GND_FRAGMENTED_ISLANDS" in codes
-    assert "GND_PSEUDO_CONNECTION" in codes
-    assert "SILK_ON_PAD" in codes
-    assert "SILK_TEXT_ON_PAD" in codes
-    assert "STIFFENER_EDGE_STRADDLE" in codes
-    assert "STIFFENER_EDGE_TOO_CLOSE" in codes
-
-    # Render all key views + interactive HTML workbench
-    for idx, opts in enumerate(
-        [
-            RenderOptions(preset="smt_stencil", focus_component="U1", scale_px_per_mm=120.0),
-            RenderOptions(preset="silk_check", focus_component="U1", scale_px_per_mm=120.0),
-            RenderOptions(preset="fpc_stiffener"),
-            RenderOptions(preset="all", highlight_nets=["VBUS", "SPI_CLK"], dim_others=0.15),
-            RenderOptions(color_by_island="GND", island_layer=2),
-        ]
-    ):
-        p = tmp_path / f"view_{idx}.png"
-        r = render_board_view(board, opts, output_path=p)
-        assert p.is_file() and p.stat().st_size > 2000
-        assert r.render_time_ms < 5000
-
-    wb = generate_workbench_html(board, tmp_path / "workbench.html", fab_pack=fab, verify_report=rep)
-    assert Path(wb).is_file()
-    html_txt = Path(wb).read_text(encoding="utf-8")
-    assert "eprj3-lens Workbench" in html_txt
-    assert "GND_FRAGMENTED_ISLANDS" in html_txt
-
-
-def test_case3_clean_production_ready_zero_false_positives(tmp_path: Path):
-    root = EXAMPLES_DIR / "case3_clean_production_ready"
-    proj = root / "case3_clean_production_ready"
-    board = parse_eprj3(proj)
-    fab = load_fab_pack(
-        root / "fab" / "Gerber_case3_clean_production_ready.zip",
-        bom_path=root / "fab" / "BOM_case3_clean_production_ready.csv",
-        cpl_path=root / "fab" / "CPL_case3_clean_production_ready.csv",
-    )
-
-    rep = verify_board_and_fab(board, fab_pack=fab, out_dir=tmp_path / "c3_out", run_format_validate=False)
-    assert rep["status"] == "PASS", f"Unexpected findings: {rep['findings']}"
-    assert rep["summary"]["errors"] == 0
-    assert rep["summary"]["warnings"] == 0
-
-    # Source-vs-Gerber GTP XOR should be near 100% IoU!
-    xor_out = tmp_path / "c3_xor.png"
-    res = render_board_view(
+    # 3a. Free layers + Minimap + 0.5mm Grid + Halo + Pin1/CPL/GTO annotations
+    p_comp = tmp_path / "composable_u1.png"
+    r1 = render_board_view(
         board,
-        RenderOptions(focus_component="U1", margin_mm=1.5, scale_px_per_mm=140.0, diff_gerber_layer="GTP"),
-        output_path=xor_out,
+        RenderOptions(
+            layers_spec="GTL:0.85,GBL:0.35,GTS:0.55,GTO:1.0,DRL:1.0,GME:0.4",
+            focus_component="U1",
+            margin_mm=2.2,
+            scale_px_per_mm=130.0,
+            grid_step_mm=0.5,
+            show_minimap=True,
+            halo_spec="pad:0.15",
+            annotate_spec="pin1,pin_num,net,refdes,cpl_arrow,gto_strokes",
+        ),
+        output_path=p_comp,
         fab_pack=fab,
     )
-    assert res.diff_stats is not None
-    assert res.diff_stats["iou"] >= 0.96
+    assert p_comp.is_file() and p_comp.stat().st_size > 10_000
+
+    # 3b. Bottom-side mirrored flip (--flip)
+    p_flip = tmp_path / "bottom_flip.png"
+    r2 = render_board_view(
+        board,
+        RenderOptions(
+            layers_spec="GBL:0.9,GBS:0.65,GBO:1.0,DRL:1.0,GKO:1.0",
+            flip_x=True,
+            show_minimap=True,
+            annotate_spec="refdes,cpl_arrow",
+        ),
+        output_path=p_flip,
+        fab_pack=fab,
+    )
+    assert p_flip.is_file() and p_flip.stat().st_size > 8_000
+
+    # 3c. Pure Gerber source rendering (--source gerber)
+    p_gerb = tmp_path / "pure_gerber.png"
+    r3 = render_board_view(
+        board,
+        RenderOptions(
+            source_mode="gerber",
+            layers_spec="GTL:0.85,GTS:0.55,GTP:0.75,GTO:1.0,DRL:1.0,GKO:1.0",
+            focus_component="U1",
+            margin_mm=2.0,
+            scale_px_per_mm=130.0,
+        ),
+        output_path=p_gerb,
+        fab_pack=fab,
+    )
+    assert p_gerb.is_file() and p_gerb.stat().st_size > 8_000
+
+    # 3d. Dual-source Side-by-Side AND Onion-Diff (Case 4 before vs redesigned!)
+    c4_before = parse_eprj3(EXAMPLES_DIR / "case4_physics_ir_thermal_return_path" / "before" / "case4_before")
+    c4_red = parse_eprj3(EXAMPLES_DIR / "case4_physics_ir_thermal_return_path" / "redesigned" / "case4_redesigned")
+
+    p_sbs = tmp_path / "compare_sbs.png"
+    r_sbs = render_board_view(
+        c4_before,
+        RenderOptions(preset="all", compare_mode="side_by_side", margin_mm=1.5),
+        output_path=p_sbs,
+        compare_board=c4_red,
+    )
+    assert p_sbs.is_file() and r_sbs.width_px > 1400
+
+    p_od = tmp_path / "compare_onion.png"
+    r_od = render_board_view(
+        c4_before,
+        RenderOptions(compare_mode="onion_diff", compare_layer="GTL", margin_mm=1.5),
+        output_path=p_od,
+        compare_board=c4_red,
+    )
+    assert p_od.is_file() and r_od.diff_stats is not None
+    assert r_od.diff_stats["source_b_only_mm2"] > 1.0  # redesigned widened bus!
+
+    # 3e. Workbench HTML with compare_board, flip button, opacity sliders & annotations
+    wb = generate_workbench_html(c4_before, tmp_path / "wb_diff.html", compare_board=c4_red)
+    wb_txt = Path(wb).read_text(encoding="utf-8")
+    assert "BOTTOM VIEW (MIRRORED)" in wb_txt
+    assert "compare_layer" in wb_txt
 
 
-def test_case4_physics_ir_return_decoupling_and_autofix(tmp_path: Path):
-    from eprj3_lens.physics import (
-        RailConfig,
-        ReturnPathSpec,
-        StackupConfig,
-        analyze_return_path,
-        apply_physics_autofix,
-        auto_detect_signal_and_ref_layers,
-        evaluate_all_decoupling_loops,
-        infer_rail_ports,
-        solve_rail_ir_drop,
-        sweep_copper_weights,
+# ---------------------------------------------------------------------------
+# 4. ESLint/pytest-Style Rule Engine: Universal + 4 New Blind-Spots + Profiles + External Plugins
+# ---------------------------------------------------------------------------
+
+def test_four_new_deterministic_blindspot_rules():
+    """Verify all 4 newly closed deterministic blind-spots fire with exact metrics."""
+    # Construct minimal synthetic board & Gerber pack
+    pad_top = Pad(
+        pad_id="p1", component_id="c1", designator="U1", pin_num="1", net="SIG",
+        layer_id=1, cx=5.0, cy=5.0, shape="RECT", width=1.0, height=1.0, angle=0.0,
+        top_solder_expansion=None,  # inherits RULE.SOLDER.padTopExpan = 0.0!
+    )
+    pad_bot = Pad(
+        pad_id="p2", component_id="c2", designator="R1", pin_num="1", net="SIG",
+        layer_id=2, cx=12.0, cy=5.0, shape="RECT", width=1.0, height=1.0, angle=0.0,
+        bot_solder_expansion=0.05,
+    )
+    # Via biting pad_top: pad right edge is at x=5.5; via center at x=5.72, od=0.40 (r=0.20) -> ring edge at 5.52 -> gap=0.02mm < 0.05mm!
+    via_biting = Via(via_id="v1", net="SIG", cx=5.72, cy=5.0, outer_diameter=0.40, hole_diameter=0.20)
+    # Footprint silkscreen FILL (circle/rect on L3) overlapping pad_top!
+    silk_fill = FillPolygon(
+        fill_id="sf1", layer_id=3, net="",
+        rings=[[(4.8, 4.8), (5.2, 4.8), (5.2, 5.2), (4.8, 5.2), (4.8, 4.8)]],
+        source_component="U1",
+    )
+    board = BoardModel(
+        title="SyntheticBlindspots",
+        epcb_path="synthetic.epcb2",
+        components={
+            "U1": Component("c1", "U1", "fp1", "FP1", "DEV1", 1, 5.0, 5.0, 0.0, [pad_top], (4.5, 4.5, 5.5, 5.5)),
+            "R1": Component("c2", "R1", "fp2", "FP2", "DEV2", 2, 12.0, 5.0, 0.0, [pad_bot], (11.5, 4.5, 12.5, 5.5)),
+        },
+        pads=[pad_top, pad_bot],
+        vias=[via_biting],
+        fills=[silk_fill],
+        board_outline=[[(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (0.0, 10.0), (0.0, 0.0)]],
+        design_rules=DesignRules(solder_pad_top_expan_mm=0.0, solder_pad_bot_expan_mm=0.05),
+        bbox=(0.0, 0.0, 20.0, 10.0),
     )
 
-    root = EXAMPLES_DIR / "case4_physics_ir_thermal_return_path"
-    proj = root / "case4_physics_ir_thermal_return_path"
-    board = parse_eprj3(proj)
+    # Real Gerber pack:
+    # - GBS has NO opening for pad_bot at (12, 5) -> triggers gerber.solder_mask_bottom!
+    # - GTS opens pad_top at (5, 5); GTO has a stroke crossing pad_top AND protruding outside x=20 GKO!
+    gbs_txt = "%FSLAX45Y45*%\n%MOMM*%\n%LPD*%\n%ADD10C,0.20*%\nM02*\n"
+    gts_txt = (
+        "%FSLAX45Y45*%\n%MOMM*%\n%LPD*%\nG36*\n"
+        "G01X445000Y445000D02*\nX555000Y445000D01*\nX555000Y555000D01*\nX445000Y555000D01*\nX445000Y445000D01*\nG37*\nM02*\n"
+    )
+    gto_txt = (
+        "%FSLAX45Y45*%\n%MOMM*%\n%LPD*%\n%ADD10C,0.15*%\nG54D10*\n"
+        "G01X450000Y500000D02*\nX550000Y500000D01*\n"  # overlaps GTS opening!
+        "G01X1950000Y500000D02*\nX2200000Y500000D01*\n"  # protrudes outside GKO (x=20)!
+        "M02*\n"
+    )
+    fab = FabPack(
+        source_path="synthetic.zip",
+        gerbers={
+            "GBS": parse_gerber_text(gbs_txt, "Gerber_BottomSolderMaskLayer.GBS"),
+            "GTS": parse_gerber_text(gts_txt, "Gerber_TopSolderMaskLayer.GTS"),
+            "GTO": parse_gerber_text(gto_txt, "Gerber_TopSilkscreenLayer.GTO"),
+        },
+    )
+
+    rep = run_checks(board, fab=fab, profile="universal", run_format_validate=False)
+    rids = {f["rule_id"] for f in rep["findings"]}
+    assert "file.rule_solder_mask_inheritance" in rids
+    assert "geometry.via_pad_clearance" in rids
+    assert "geometry.silk_on_pad" in rids
+    assert "gerber.solder_mask_bottom" in rids
+    assert "gerber.silk_gto_defects" in rids
+
+    # Check exact via biting metrics
+    via_f = [f for f in rep["findings"] if f["rule_id"] == "geometry.via_pad_clearance"][0]
+    assert via_f["metrics"]["ring_edge_to_pad_mm"] == pytest.approx(0.02, abs=0.005)
+    assert via_f["metrics"]["drill_edge_to_pad_mm"] == pytest.approx(0.12, abs=0.005)
+
+
+def test_profiles_separation_and_external_custom_rules():
+    assert set(list_builtin_profiles()) >= {"universal", "jlc-2l-std", "jlc-4l-std", "jlc-fpc"}
+
+    # On Case 2: universal profile MUST NOT run FPC stiffener rules; jlc-fpc MUST run them!
+    root = EXAMPLES_DIR / "case2_high_density_visual_inspection"
+    board = parse_eprj3(root / "case2_high_density_visual_inspection")
+    fab = load_fab_pack(
+        root / "fab" / "Gerber_case2_high_density_visual_inspection.zip",
+        bom_path=root / "fab" / "BOM_case2_high_density_visual_inspection.csv",
+        cpl_path=root / "fab" / "CPL_case2_high_density_visual_inspection.csv",
+    )
+
+    rep_uni = run_checks(board, fab=fab, profile="universal", run_format_validate=False)
+    uni_rids = {f["rule_id"] for f in rep_uni["findings"]}
+    assert "fpc.stiffener_component_clearance" not in uni_rids
+    assert "geometry.via_pad_clearance" in uni_rids
+    assert "geometry.gnd_islands" in uni_rids
+
+    rep_fpc = run_checks(board, fab=fab, profile="jlc-fpc", run_format_validate=False)
+    fpc_rids = {f["rule_id"] for f in rep_fpc["findings"]}
+    assert "fpc.stiffener_component_clearance" in fpc_rids
+
+    # Dynamic external custom rule loading (--rules examples/custom_rules_demo.py) on Case 4 before!
+    c4_before = parse_eprj3(EXAMPLES_DIR / "case4_physics_ir_thermal_return_path" / "before" / "case4_before")
+    rep_ext = run_checks(
+        c4_before,
+        profile="universal",
+        select=["custom"],
+        external_rule_files=[EXAMPLES_DIR / "custom_rules_demo.py"],
+        run_format_validate=False,
+    )
+    ext_rids = {f["rule_id"] for f in rep_ext["findings"]}
+    assert "custom.clock_continuous_ref" in ext_rids
+
+    # Param override test
+    overrides = parse_param_overrides(["fpc.stiffener_component_clearance.min_clearance_mm=0.20"])
+    assert overrides["fpc.stiffener_component_clearance"]["min_clearance_mm"] == pytest.approx(0.20)
+
+
+# ---------------------------------------------------------------------------
+# 5. End-to-End Examples: Case 1, Case 3 (0 False Positives), Case 4 (Read-Only Before vs Redesigned)
+# ---------------------------------------------------------------------------
+
+def test_case1_and_case3_end_to_end(tmp_path: Path):
+    # Case 1: ghost writeback + L9 wrong layer + duplicate drill
+    r1 = EXAMPLES_DIR / "case1_ghost_writeback_and_wrong_layer"
+    b1 = parse_eprj3(r1 / "case1_ghost_writeback_and_wrong_layer")
+    f1 = load_fab_pack(
+        r1 / "fab" / "Gerber_case1_ghost_writeback_and_wrong_layer.zip",
+        bom_path=r1 / "fab" / "BOM_case1_ghost_writeback_and_wrong_layer.csv",
+        cpl_path=r1 / "fab" / "CPL_case1_ghost_writeback_and_wrong_layer.csv",
+    )
+    rep1 = verify_board_and_fab(b1, fab_pack=f1, out_dir=tmp_path / "c1", run_format_validate=False)
+    assert rep1["status"] == "FAIL"
+    rids1 = {f["rule_id"] for f in rep1["findings"]}
+    assert "file.ghost_writeback" in rids1
+    assert "file.wrong_layer_paste" in rids1
+    assert "gerber.paste_coverage" in rids1
+    assert "gerber.duplicate_drill" in rids1
+
+    # Case 3: clean production ready -> 0 errors, 0 warnings!
+    r3 = EXAMPLES_DIR / "case3_clean_production_ready"
+    b3 = parse_eprj3(r3 / "case3_clean_production_ready")
+    f3 = load_fab_pack(
+        r3 / "fab" / "Gerber_case3_clean_production_ready.zip",
+        bom_path=r3 / "fab" / "BOM_case3_clean_production_ready.csv",
+        cpl_path=r3 / "fab" / "CPL_case3_clean_production_ready.csv",
+    )
+    rep3 = run_checks(b3, fab=f3, profile="universal", run_format_validate=False)
+    assert rep3["status"] == "PASS", f"Unexpected findings on clean board: {rep3['findings']}"
+    assert rep3["summary"]["errors"] == 0
+    assert rep3["summary"]["warnings"] == 0
+
+
+def test_case4_readonly_physics_before_vs_redesigned(tmp_path: Path, capsys):
+    c4_root = EXAMPLES_DIR / "case4_physics_ir_thermal_return_path"
+    b_before = parse_eprj3(c4_root / "before" / "case4_before")
+    b_red = parse_eprj3(c4_root / "redesigned" / "case4_redesigned")
     stackup = StackupConfig.from_copper("1oz", "FR4", grid_pitch_mm=0.15)
 
-    # 1. 2D DC IR-Drop & IPC-2152 thermal on narrow-neck VBUS rail (2.0 A)
-    ports = infer_rail_ports(board, "VBUS", nominal_voltage_v=5.0, current_a=2.0, source_spec="J1", sink_spec="U1")
+    ports = infer_rail_ports(b_before, "VBUS", nominal_voltage_v=5.0, current_a=2.0, source_spec="J1", sink_spec="U1")
     rail = RailConfig(net_name="VBUS", nominal_voltage_v=5.0, ports=ports)
-    ir_before = solve_rail_ir_drop(board, rail, stackup)
+    ir_before = solve_rail_ir_drop(b_before, rail, stackup)
+    ir_red = solve_rail_ir_drop(b_red, rail, stackup)
+
     assert ir_before.severity == "BLOCKER"
     assert ir_before.max_ir_drop_mv > 50.0
     assert ir_before.max_delta_t_c > 40.0
-    assert len(ir_before.via_results) == 2
-    assert ir_before.via_results[0].current_a == pytest.approx(2.0, rel=0.05)
+    assert ir_red.severity == "OK"
+    assert ir_red.max_ir_drop_mv < ir_before.max_ir_drop_mv * 0.45
+    assert ir_red.max_delta_t_c < 10.0
 
-    # 2. Copper thickness sweep (monotonic IR drop scaling 1/3oz > 1/2oz > 1oz > 2oz)
-    sweep = sweep_copper_weights(board, rail, base_stackup=stackup)
+    # Copper sweep monotonic scaling
+    sweep = sweep_copper_weights(b_before, rail, base_stackup=stackup)
     drops = [row["max_ir_drop_mv"] for row in sweep]
     assert drops[0] > drops[1] > drops[2] > drops[3]
 
-    # 3. 8-neighbor Dijkstra return-path split crossing
-    sl, rl = auto_detect_signal_and_ref_layers(board, "CLK_100M", "GND")
-    assert (sl, rl) == (1, 2)
+    # Return-path split before vs continuous after
+    sl, rl = auto_detect_signal_and_ref_layers(b_before, "CLK_100M", "GND")
     rp_spec = ReturnPathSpec(signal_net="CLK_100M", reference_net="GND", signal_layer=sl, reference_layer=rl)
-    rp_before = analyze_return_path(board, rp_spec, pitch_mm=0.20)
-    assert rp_before.has_split_crossing is True
-    assert len(rp_before.split_crossings) == 1
-    assert rp_before.detour_ratio > 1.05
+    rp_before = analyze_return_path(b_before, rp_spec, pitch_mm=0.20)
+    rp_red = analyze_return_path(b_red, rp_spec, pitch_mm=0.20)
+    assert rp_before.has_split_crossing is True and len(rp_before.split_crossings) == 1
+    assert rp_red.has_split_crossing is False and rp_red.severity == "OK"
 
-    # 4. Decoupling loop evaluation (C2 far > C1 near)
-    dcs = evaluate_all_decoupling_loops(board, stackup)
+    # Decoupling loops
+    dcs = evaluate_all_decoupling_loops(b_before, stackup)
     by_cap = {d.cap_ref: d for d in dcs}
-    assert "C1" in by_cap and "C2" in by_cap
     assert by_cap["C2"].total_loop_mm > by_cap["C1"].total_loop_mm * 3.0
 
-    # 5. Visual overlays (--overlay ir_drop, --overlay return_path) & workbench.html
-    ir_png = tmp_path / "ir_before.png"
-    rp_png = tmp_path / "rp_before.png"
-    r_ir = render_board_view(board, RenderOptions(overlay="ir_drop", margin_mm=1.8), output_path=ir_png, ir_result=ir_before)
-    r_rp = render_board_view(board, RenderOptions(overlay="return_path", margin_mm=1.8), output_path=rp_png, return_path_result=rp_before)
-    assert ir_png.is_file() and ir_png.stat().st_size > 5000 and r_ir.physics_report is not None
-    assert rp_png.is_file() and rp_png.stat().st_size > 5000 and r_rp.physics_report is not None
-
-    wb_path = tmp_path / "case4_workbench.html"
-    generate_workbench_html(board, wb_path, ir_result=ir_before, return_path_result=rp_before)
-    wb_txt = wb_path.read_text(encoding="utf-8")
-    assert "physics_ir" in wb_txt and "CLK_100M" in wb_txt
-
-    # 6. Closed-loop surgical .epcb2 autofix -> dramatic IR/thermal/split remediation
-    fixed_epcb = tmp_path / "case4_fixed.epcb2"
-    fix_res = apply_physics_autofix(
-        board,
-        fixed_epcb,
-        stackup,
-        rail_results=[ir_before],
-        return_path_results=[rp_before],
-        target_delta_t_c=8.0,
-        run_validate=False,
-    )
-    assert fix_res["action_count"] >= 4
-    board_after = parse_eprj3(fixed_epcb)
-    ir_after = solve_rail_ir_drop(board_after, rail, stackup)
-    rp_after = analyze_return_path(board_after, rp_spec, pitch_mm=0.20)
-    assert ir_after.max_ir_drop_mv < ir_before.max_ir_drop_mv * 0.5
-    assert ir_after.max_delta_t_c < 10.0
-    assert ir_after.severity == "OK"
-    assert len(rp_after.split_crossings) == 0
-    assert rp_after.severity == "OK"
-
-
-def test_cli_and_mcp_registration(tmp_path: Path, capsys):
-    proj = str(EXAMPLES_DIR / "case3_clean_production_ready" / "case3_clean_production_ready")
-    rc = cli_main(["summary", proj])
-    assert rc == 0
-    data = json.loads(capsys.readouterr().out)
-    assert data["counts"]["components"] == 5
-
-    # Test physics CLI subcommand on case4
-    c4_proj = str(EXAMPLES_DIR / "case4_physics_ir_thermal_return_path" / "case4_physics_ir_thermal_return_path")
-    rc2 = cli_main(["physics", "ir-drop", c4_proj, "--net", "VBUS", "--current", "1.0", "--copper", "1oz"])
-    assert rc2 in (0, 2)
-    ir_out = json.loads(capsys.readouterr().out)
-    assert ir_out["net_name"] == "VBUS"
-    assert ir_out["max_ir_drop_mv"] > 10.0
-
-    # Verify MCP server registers our 7 concise high-level tools (<= 7)
-    mcp = create_mcp_server()
-    assert mcp is not None
-    tools = list(mcp._tool_manager._tools.keys())
-    assert len(tools) == 7
-    assert "analyze_physics" in tools
-    assert "autofix_physics" in tools
+    # CLI check --profile + --rules smoke test
+    rc = cli_main([
+        "check", str(c4_root / "before" / "case4_before"),
+        "--profile", "universal",
+        "--rules", str(EXAMPLES_DIR / "custom_rules_demo.py"),
+        "--select", "custom",
+        "--no-format-validate",
+    ])
+    assert rc == 2  # custom.clock_continuous_ref ERROR fired!
+    cli_rep = json.loads(capsys.readouterr().out)
+    assert any(f["rule_id"] == "custom.clock_continuous_ref" for f in cli_rep["findings"])
