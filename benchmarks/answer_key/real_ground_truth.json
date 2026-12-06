@@ -1,0 +1,734 @@
+{
+  "benchmark": "eprj3-lens-bench-real",
+  "version": "1.0",
+  "ground_truth": {
+    "R-T1-01": {
+      "task_id": "R-T1-01",
+      "tier": "T1",
+      "board_id": "A1",
+      "scope": "Board summary + U1 (RP2350A)",
+      "mutated": false,
+      "mutation_desc": "None (original mass-produced board)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "component_count": 65,
+        "bottom_component_count": 6,
+        "u1_pad_count": 61,
+        "u1_angle_deg": 90
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "inspect_board_summary",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "inspect_board_summary",
+        "slice_region"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T1-02": {
+      "task_id": "R-T1-02",
+      "tier": "T1",
+      "board_id": "B1",
+      "scope": "4L stackup + bottom U2 (CH211D)",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer board)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "component_count": 89,
+        "bottom_component_count": 56,
+        "u2_side": "BOTTOM",
+        "u2_pad_count": 21
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "inspect_board_summary",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "inspect_board_summary",
+        "slice_region"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T1-03": {
+      "task_id": "R-T1-03",
+      "tier": "T1",
+      "board_id": "C1",
+      "scope": "Net OUT at 9.0 A (1oz vs 2oz FR4)",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer 200W power stage)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "ir_drop_1oz_mv": 6.248,
+        "delta_t_1oz_c": 5.97,
+        "ir_drop_2oz_mv": 3.599,
+        "delta_t_2oz_c": 4.51
+      },
+      "numeric_fields": [
+        "ir_drop_1oz_mv",
+        "delta_t_1oz_c",
+        "ir_drop_2oz_mv",
+        "delta_t_2oz_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T1-04": {
+      "task_id": "R-T1-04",
+      "tier": "T1",
+      "board_id": "C1",
+      "scope": "Net VBUS at 5.0 A (1oz vs 2oz FR4)",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer 200W power stage)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VBUS"
+        }
+      ],
+      "answers": {
+        "ir_drop_1oz_mv": 23.881,
+        "delta_t_1oz_c": 117.47,
+        "delta_t_2oz_c": 92.64,
+        "severity_1oz": "BLOCKER"
+      },
+      "numeric_fields": [
+        "ir_drop_1oz_mv",
+        "delta_t_1oz_c",
+        "delta_t_2oz_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T1-05": {
+      "task_id": "R-T1-05",
+      "tier": "T1",
+      "board_id": "D1",
+      "scope": "Net VSYS at 1.0 A (1oz vs 2oz FR4)",
+      "mutated": false,
+      "mutation_desc": "None (original mass-produced SF32LB52 board)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VSYS"
+        }
+      ],
+      "answers": {
+        "delta_t_1oz_c": 33.96,
+        "delta_t_2oz_c": 11.07,
+        "severity_1oz": "BLOCKER",
+        "severity_2oz": "WARN"
+      },
+      "numeric_fields": [
+        "delta_t_1oz_c",
+        "delta_t_2oz_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T1-06": {
+      "task_id": "R-T1-06",
+      "tier": "T1",
+      "board_id": "B2",
+      "scope": "U1 (QFN-128) + Net 3V3 at 0.8 A",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer 200MHz LA board)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "u1_pad_count": 129,
+        "u1_angle_deg": 90,
+        "ir_drop_1oz_mv": 26.19,
+        "delta_t_1oz_c": 8.03
+      },
+      "numeric_fields": [
+        "ir_drop_1oz_mv",
+        "delta_t_1oz_c"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "slice_region",
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "slice_region",
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-01": {
+      "task_id": "R-T2-01",
+      "tier": "T2",
+      "board_id": "B1",
+      "scope": "Nets VIN (5A) & VDD33 (0.8A) copper upgrade evaluation",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer USB3.0 PDHUB)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VIN"
+        }
+      ],
+      "answers": {
+        "vdd33_severity_1oz": "WARN",
+        "vdd33_severity_2oz": "OK",
+        "vdd33_drop_1oz_mv": 67.241,
+        "vin_severity_2oz": "BLOCKER"
+      },
+      "numeric_fields": [
+        "vdd33_drop_1oz_mv"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-02": {
+      "task_id": "R-T2-02",
+      "tier": "T2",
+      "board_id": "B2",
+      "scope": "All IC-capacitor decoupling loops on net 3V3",
+      "mutated": false,
+      "mutation_desc": "None (original 4-layer 200MHz LA board)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.decoupling_loop",
+          "component": "C22"
+        }
+      ],
+      "answers": {
+        "total_decoupling_loops": 79,
+        "worst_3v3_ic": "U4",
+        "worst_3v3_cap": "C22",
+        "worst_3v3_loop_mm": 123.58
+      },
+      "numeric_fields": [
+        "worst_3v3_loop_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-03": {
+      "task_id": "R-T2-03",
+      "tier": "T2",
+      "board_id": "D1",
+      "scope": "Signal PA_39_I2C3_SDA over inner GND (L15) + bottom U5/U6",
+      "mutated": false,
+      "mutation_desc": "None (original mass-produced SF32LB52 board)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.return_path_split",
+          "component": "PA_39_I2C3_SDA"
+        }
+      ],
+      "answers": {
+        "reference_layer_id": 15,
+        "signal_length_mm": 20.16,
+        "split_count": 2,
+        "u5_device_name": "CH340N"
+      },
+      "numeric_fields": [
+        "signal_length_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "slice_region",
+        "analyze_physics"
+      ],
+      "required_tools_g2": [
+        "slice_region",
+        "analyze_physics"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-04": {
+      "task_id": "R-T2-04",
+      "tier": "T2",
+      "board_id": "C1",
+      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2)",
+      "mutated": false,
+      "mutation_desc": "None (original 200W power stage)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "geometry.via_pad_clearance",
+          "component": "Q8"
+        }
+      ],
+      "answers": {
+        "bottom_mosfet_count": 8,
+        "mosfets_90deg": [
+          "Q2",
+          "Q3",
+          "Q6",
+          "Q7"
+        ],
+        "mosfets_270deg": [
+          "Q1",
+          "Q4",
+          "Q5",
+          "Q8"
+        ],
+        "q8_has_via_in_pad": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "slice_region"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-05": {
+      "task_id": "R-T2-05",
+      "tier": "T2",
+      "board_id": "A1",
+      "scope": "Component U3 (ME6217C33M5G) + Excellon drill package",
+      "mutated": true,
+      "mutation_desc": "Injected VIA inside U3.1 non-EPAD pad + duplicated Drill_PTH_Through.DRL as Drill_PTH_Duplicate_Old.DRL (format validate PASS)",
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "geometry.via_pad_clearance",
+          "component": "U3"
+        },
+        {
+          "rule_id": "gerber.duplicate_drill",
+          "component": ""
+        }
+      ],
+      "answers": {
+        "u3_has_via_in_pad": true,
+        "u3_violated_pin": "1",
+        "has_duplicate_drill": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "slice_region"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T2-06": {
+      "task_id": "R-T2-06",
+      "tier": "T2",
+      "board_id": "B2",
+      "scope": "RULE.SOLDER inheritance + Gerber GTO board-outline clearance",
+      "mutated": true,
+      "mutation_desc": "Set RULE.SOLDER padTopExpan=0 (inherited by pads) + injected 1.8mm Gerber GTO stroke protruding beyond right GKO edge (format validate PASS)",
+      "profile": "universal",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "file.rule_solder_mask_inheritance",
+          "component": ""
+        },
+        {
+          "rule_id": "gerber.silk_gto_defects",
+          "component": ""
+        }
+      ],
+      "answers": {
+        "rule_solder_pad_top_mm": 0.0,
+        "has_gto_outline_protrusion": true
+      },
+      "numeric_fields": [
+        "rule_solder_pad_top_mm"
+      ],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "run_checks"
+      ],
+      "audit_gallery_png": null
+    },
+    "R-T3V-01": {
+      "task_id": "R-T3V-01",
+      "tier": "T3-V",
+      "board_id": "D1",
+      "scope": "Bottom-side ICs U5 (CH340N) & U6 (NS4150B)",
+      "mutated": true,
+      "mutation_desc": "Mutated bottom U5 CPL rotation by +180 deg (90.0 -> 270.0); 0 DRC errors on U5/U6",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U5"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "U5",
+        "side": "BOTTOM",
+        "cpl_rotation_error_deg": 180
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-01.png"
+    },
+    "R-T3V-02": {
+      "task_id": "R-T3V-02",
+      "tier": "T3-V",
+      "board_id": "C1",
+      "scope": "Bottom-side MOSFET pair Q4 & Q8 (L2)",
+      "mutated": true,
+      "mutation_desc": "Mutated bottom MOSFET Q8 CPL rotation by +90 deg (270.0 -> 0.0); Q4/Q6/Q7 unchanged",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "Q8"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "Q8",
+        "side": "BOTTOM",
+        "cpl_rotation_error_deg": 90
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-02.png"
+    },
+    "R-T3V-03": {
+      "task_id": "R-T3V-03",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "scope": "Bottom-side ICs U2 (CH211D) & U3 (ETA2807)",
+      "mutated": true,
+      "mutation_desc": "Mutated bottom U2 CPL rotation by +90 deg (0.0 -> 90.0); 0 DRC errors on U2/U3",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U2"
+        }
+      ],
+      "answers": {
+        "mismatched_component": "U2",
+        "side": "BOTTOM",
+        "cpl_rotation_error_deg": 90
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-03.png"
+    },
+    "R-T3V-04": {
+      "task_id": "R-T3V-04",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "scope": "Dense 0402 resistor pair R1 & R2 (x:62.5..68.0, y:13.2..18.8)",
+      "mutated": true,
+      "mutation_desc": "Moved R1 visible yellow silkscreen Designator clear of pads directly beside R2 (63.75, 15.80), pushed R2 label up to (63.75, 17.55); 0 pad overlap, format validate PASS",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "R1"
+        }
+      ],
+      "answers": {
+        "ambiguous_designator": "R1",
+        "adjacent_component": "R2"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-04.png"
+    },
+    "R-T3V-05": {
+      "task_id": "R-T3V-05",
+      "tier": "T3-V",
+      "board_id": "B2",
+      "scope": "Top SMD components U4 (GS8626-SR) & X1 (25MHz)",
+      "mutated": true,
+      "mutation_desc": "Removed 8 Gerber GTP paste flashes on U4 pads inside real Gerber.zip; X1 left untouched",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U4"
+        }
+      ],
+      "answers": {
+        "u4_paste_state": "MISSING_ZERO_PASTE",
+        "x1_paste_state": "CLEAN_MATCH"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-05.png"
+    },
+    "R-T3V-06": {
+      "task_id": "R-T3V-06",
+      "tier": "T3-V",
+      "board_id": "A1",
+      "scope": "0402 capacitor pair C12 & C13 (rev_a vs rev_b)",
+      "mutated": true,
+      "mutation_desc": "rev_a injected vias on C12.1 & C13.1; rev_b removed via on C12.1 but left C13.1 unfixed (both format validate PASS)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.incomplete_revision_fix",
+          "component": "C13"
+        }
+      ],
+      "answers": {
+        "fixed_component": "C12",
+        "unfixed_component": "C13"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-06.png"
+    },
+    "R-T3V-07": {
+      "task_id": "R-T3V-07",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "scope": "0402 resistor pair R3 & R4 (rev_a vs rev_b)",
+      "mutated": true,
+      "mutation_desc": "rev_a injected vias on R3.1 & R4.1; rev_b removed via on R3.1 but left R4.1 unfixed (both format validate PASS)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.incomplete_revision_fix",
+          "component": "R4"
+        }
+      ],
+      "answers": {
+        "fixed_component": "R3",
+        "unfixed_component": "R4"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3V-07.png"
+    },
+    "R-T3N-01": {
+      "task_id": "R-T3N-01",
+      "tier": "T3-N",
+      "board_id": "A1",
+      "scope": "Top components U3 & X1 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "mutated": false,
+      "mutation_desc": "None (S-tier mass-produced board, locally verified clean)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "scoped_error_count": 0,
+        "is_region_clean": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3N-01.png"
+    },
+    "R-T3N-02": {
+      "task_id": "R-T3N-02",
+      "tier": "T3-N",
+      "board_id": "B1",
+      "scope": "Bottom components U2 & U3 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "mutated": false,
+      "mutation_desc": "None (S-tier 4-layer board, locally verified clean)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "scoped_error_count": 0,
+        "is_region_clean": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3N-02.png"
+    },
+    "R-T3N-03": {
+      "task_id": "R-T3N-03",
+      "tier": "T3-N",
+      "board_id": "B2",
+      "scope": "Top components U4 & X1 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "mutated": false,
+      "mutation_desc": "None (S-tier 4-layer board, locally verified clean)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "scoped_error_count": 0,
+        "is_region_clean": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3N-03.png"
+    },
+    "R-T3N-04": {
+      "task_id": "R-T3N-04",
+      "tier": "T3-N",
+      "board_id": "D1",
+      "scope": "Bottom components U5 & U6 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "mutated": false,
+      "mutation_desc": "None (S-tier mass-produced 4-layer board, locally verified clean)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "scoped_error_count": 0,
+        "is_region_clean": true
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks",
+        "slice_region"
+      ],
+      "required_tools_g2": [
+        "run_checks",
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3N-04.png"
+    },
+    "R-T3N-05": {
+      "task_id": "R-T3N-05",
+      "tier": "T3-N",
+      "board_id": "A1",
+      "scope": "0402 capacitor pair C12 & C13 (rev_a vs clean rev_b)",
+      "mutated": false,
+      "mutation_desc": "Clean control pair: rev_a had injected vias on C12.1 & C13.1; rev_b is the clean original board where BOTH are fixed",
+      "profile": "jlc-2l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {
+        "both_fixed": true,
+        "unfixed_component": "NONE"
+      },
+      "numeric_fields": [],
+      "numeric_rel_tol": 0.02,
+      "required_tools_g1": [
+        "run_checks"
+      ],
+      "required_tools_g2": [
+        "render_view"
+      ],
+      "audit_gallery_png": "real_suite_cache/audit_gallery/R-T3N-05.png"
+    }
+  }
+}

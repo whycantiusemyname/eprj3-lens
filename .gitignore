@@ -9,3 +9,5 @@ build/
 _scratch/
 _real_board_test/
 benchmarks/.sandbox_out/
+benchmarks/boards_cache/
+benchmarks/real_suite_cache/

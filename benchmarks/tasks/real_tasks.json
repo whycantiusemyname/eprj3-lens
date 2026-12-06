@@ -1,0 +1,590 @@
+{
+  "benchmark": "eprj3-lens-bench-real",
+  "version": "1.0",
+  "corpus": "5 OSHWHub real boards (manifest: benchmarks/boards_manifest.json)",
+  "task_count": 24,
+  "tier_counts": {
+    "T1": 6,
+    "T2": 6,
+    "T3-V": 7,
+    "T3-N": 5
+  },
+  "tasks": [
+    {
+      "task_id": "R-T1-01",
+      "tier": "T1",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "2-layer RP2350A board summary & QFN-60 geometry lookup",
+      "profile": "jlc-2l-std",
+      "scope": "Board summary + U1 (RP2350A)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板",
+        "epcb": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/CPL.csv"
+      },
+      "prompt": "Inspect this 2-layer RP2350A board using `summary` and `slice` on `U1`. Set `board_verdict` to `PASS` (informational lookup) with `findings: []`, and report `component_count`, `bottom_component_count`, `u1_pad_count`, and `u1_angle_deg`.",
+      "expected_answer_fields": {
+        "component_count": "int total components on PCB",
+        "bottom_component_count": "int components placed on Bottom Layer (L2)",
+        "u1_pad_count": "int total pads on U1 (including EPAD)",
+        "u1_angle_deg": "int rotation angle of U1 in degrees"
+      }
+    },
+    {
+      "task_id": "R-T1-02",
+      "tier": "T1",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "4-layer USB3.0 PDHUB stackup & bottom CH211D geometry lookup",
+      "profile": "jlc-4l-std",
+      "scope": "4L stackup + bottom U2 (CH211D)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充",
+        "epcb": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/CPL.csv"
+      },
+      "prompt": "Inspect this 4-layer USB3.0 PDHUB board using `summary` and `slice` on `U2`. Set `board_verdict` to `PASS` with `findings: []`, and report `component_count`, `bottom_component_count`, `u2_side` (`TOP`|`BOTTOM`), and `u2_pad_count`.",
+      "expected_answer_fields": {
+        "component_count": "int",
+        "bottom_component_count": "int",
+        "u2_side": "str TOP|BOTTOM",
+        "u2_pad_count": "int"
+      }
+    },
+    {
+      "task_id": "R-T1-03",
+      "tier": "T1",
+      "board_id": "C1",
+      "board_slug": "c1_buckboost_200w",
+      "title": "200W Buck-Boost 9A OUT rail IR-Drop & thermal sweep (1oz vs 2oz)",
+      "profile": "jlc-4l-std",
+      "scope": "Net OUT at 9.0 A (1oz vs 2oz FR4)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源",
+        "epcb": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/pcb/功率板.epcb2",
+        "esch": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/sch/功率板/功率板.esch2",
+        "gerber_zip": "real_suite_cache/base/c1_buckboost_200w/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/c1_buckboost_200w/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/c1_buckboost_200w/fab/CPL.csv"
+      },
+      "prompt": "Run 2D DC IR-Drop & IPC-2152 thermal analysis on net `OUT` at `9.0 A` on `FR4` for `1oz` and `2oz` copper. Set `board_verdict` to `PASS` if `1oz` severity is `OK` (else `FAIL`), and report `ir_drop_1oz_mv`, `delta_t_1oz_c`, `ir_drop_2oz_mv`, and `delta_t_2oz_c`.",
+      "expected_answer_fields": {
+        "ir_drop_1oz_mv": "float mV",
+        "delta_t_1oz_c": "float deg C",
+        "ir_drop_2oz_mv": "float mV",
+        "delta_t_2oz_c": "float deg C"
+      }
+    },
+    {
+      "task_id": "R-T1-04",
+      "tier": "T1",
+      "board_id": "C1",
+      "board_slug": "c1_buckboost_200w",
+      "title": "200W Buck-Boost 5A VBUS thermal bottleneck quantification",
+      "profile": "jlc-4l-std",
+      "scope": "Net VBUS at 5.0 A (1oz vs 2oz FR4)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源",
+        "epcb": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/pcb/功率板.epcb2",
+        "esch": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/sch/功率板/功率板.esch2",
+        "gerber_zip": "real_suite_cache/base/c1_buckboost_200w/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/c1_buckboost_200w/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/c1_buckboost_200w/fab/CPL.csv"
+      },
+      "prompt": "Run 2D DC IR-Drop & IPC-2152 thermal analysis on net `VBUS` at `5.0 A` on `FR4` (`1oz` and `2oz`). Set `board_verdict` to `PASS` only if `1oz` severity is `OK` (else `FAIL`, reporting finding `physics.ir_drop_thermal` on `VBUS`). Report `ir_drop_1oz_mv`, `delta_t_1oz_c`, `delta_t_2oz_c`, and `severity_1oz`.",
+      "expected_answer_fields": {
+        "ir_drop_1oz_mv": "float mV",
+        "delta_t_1oz_c": "float deg C",
+        "delta_t_2oz_c": "float deg C",
+        "severity_1oz": "str OK|WARN|BLOCKER"
+      }
+    },
+    {
+      "task_id": "R-T1-05",
+      "tier": "T1",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "Wearable 4-layer VSYS 1A copper-weight thermal transition (1oz vs 2oz)",
+      "profile": "jlc-4l-std",
+      "scope": "Net VSYS at 1.0 A (1oz vs 2oz FR4)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
+        "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
+      },
+      "prompt": "Run 2D DC IR-Drop & IPC-2152 thermal sweep on net `VSYS` at `1.0 A` on `FR4` for `1oz` and `2oz`. The thermal requirement is `max_delta_t_c <= 20.0 C` at `1oz`: set `board_verdict` to `PASS` if `1oz` meets this limit, else `FAIL` (reporting `physics.ir_drop_thermal` on `VSYS`). Report `delta_t_1oz_c`, `delta_t_2oz_c`, `severity_1oz`, and `severity_2oz`.",
+      "expected_answer_fields": {
+        "delta_t_1oz_c": "float deg C",
+        "delta_t_2oz_c": "float deg C",
+        "severity_1oz": "str OK|WARN|BLOCKER",
+        "severity_2oz": "str OK|WARN|BLOCKER"
+      }
+    },
+    {
+      "task_id": "R-T1-06",
+      "tier": "T1",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "CH32H417 QFN-128 geometry + 3V3 rail IR-Drop (0.8A, 1oz FR4)",
+      "profile": "jlc-4l-std",
+      "scope": "U1 (QFN-128) + Net 3V3 at 0.8 A",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版",
+        "epcb": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/CPL.csv"
+      },
+      "prompt": "Inspect `U1` (`CH32H417QEU6`) via `slice` and solve 2D IR-Drop on `3V3` at `0.8 A` (`1oz` `FR4`). Set `board_verdict` to `PASS` if `3V3` severity is `OK` (else `FAIL`), and report `u1_pad_count`, `u1_angle_deg`, `ir_drop_1oz_mv`, and `delta_t_1oz_c`.",
+      "expected_answer_fields": {
+        "u1_pad_count": "int",
+        "u1_angle_deg": "int",
+        "ir_drop_1oz_mv": "float mV",
+        "delta_t_1oz_c": "float deg C"
+      }
+    },
+    {
+      "task_id": "R-T2-01",
+      "tier": "T2",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "Dual-rail 100W PDHUB thermal triage (VIN 5A vs VDD33 0.8A, 1oz->2oz)",
+      "profile": "jlc-4l-std",
+      "scope": "Nets VIN (5A) & VDD33 (0.8A) copper upgrade evaluation",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充",
+        "epcb": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/CPL.csv"
+      },
+      "prompt": "Evaluate both `VIN` (`5.0 A`) and `VDD33` (`0.8 A`) on `FR4` at `1oz` and `2oz` copper. Set `board_verdict` to `FAIL` (reporting `physics.ir_drop_thermal` on any rail that remains `BLOCKER` at `2oz`). Report `vdd33_severity_1oz`, `vdd33_severity_2oz`, `vdd33_drop_1oz_mv`, and `vin_severity_2oz`.",
+      "expected_answer_fields": {
+        "vdd33_severity_1oz": "str OK|WARN|BLOCKER",
+        "vdd33_severity_2oz": "str OK|WARN|BLOCKER",
+        "vdd33_drop_1oz_mv": "float mV",
+        "vin_severity_2oz": "str OK|WARN|BLOCKER"
+      }
+    },
+    {
+      "task_id": "R-T2-02",
+      "tier": "T2",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "4-layer CH32H417 board-wide 3D decoupling loop audit on 3V3",
+      "profile": "jlc-4l-std",
+      "scope": "All IC-capacitor decoupling loops on net 3V3",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版",
+        "epcb": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/CPL.csv"
+      },
+      "prompt": "Run full-board decoupling loop analysis (`1oz` `FR4`) and inspect the longest decoupling loop on net `3V3`. Set `board_verdict` to `FAIL` if the worst `3V3` loop is `WARN`/`BLOCKER` (reporting `physics.decoupling_loop` with the worst capacitor designator). Report `total_decoupling_loops`, `worst_3v3_ic`, `worst_3v3_cap`, and `worst_3v3_loop_mm`.",
+      "expected_answer_fields": {
+        "total_decoupling_loops": "int total evaluated loops across board",
+        "worst_3v3_ic": "str IC designator",
+        "worst_3v3_cap": "str capacitor designator",
+        "worst_3v3_loop_mm": "float total 3D loop length in mm"
+      }
+    },
+    {
+      "task_id": "R-T2-03",
+      "tier": "T2",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "4-layer wearable inner GND2 return path + bottom IC spatial audit",
+      "profile": "jlc-4l-std",
+      "scope": "Signal PA_39_I2C3_SDA over inner GND (L15) + bottom U5/U6",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
+        "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
+      },
+      "prompt": "Combine `slice` on bottom-side ICs `U5` and `U6` with `physics return-path` on `PA_39_I2C3_SDA` over `GND`. Set `board_verdict` to `FAIL` if any split crossing exists (reporting `physics.return_path_split` on `PA_39_I2C3_SDA`). Report `reference_layer_id`, `signal_length_mm`, `split_count`, and `u5_device_name`.",
+      "expected_answer_fields": {
+        "reference_layer_id": "int copper layer ID selected as GND reference (e.g. 15)",
+        "signal_length_mm": "float signal trace length in mm",
+        "split_count": "int number of reference-plane split crossings",
+        "u5_device_name": "str device name of U5 (e.g. CH340N)"
+      }
+    },
+    {
+      "task_id": "R-T2-04",
+      "tier": "T2",
+      "board_id": "C1",
+      "board_slug": "c1_buckboost_200w",
+      "title": "Bottom-side 8x PDFN-8 power MOSFET orientation & thermal via-in-pad audit",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom-side MOSFET bank Q1..Q8 (L2)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源",
+        "epcb": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/pcb/功率板.epcb2",
+        "esch": "real_suite_cache/base/c1_buckboost_200w/eprj3/200W数字升降压电源/sch/功率板/功率板.esch2",
+        "gerber_zip": "real_suite_cache/base/c1_buckboost_200w/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/c1_buckboost_200w/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/c1_buckboost_200w/fab/CPL.csv"
+      },
+      "prompt": "Inspect the bottom-side 9-pin PDFN-8 MOSFET bank (`Q1`–`Q8` on `L2`) using `summary`/`slice` and `check`. Determine how many 9-pin MOSFETs are on `L2`, which ones are rotated `90°` vs `270°`, and whether `Q8` has `geometry.via_pad_clearance` thermal vias inside its SMD pads. Set `board_verdict` to `FAIL` if `Q8` triggers `geometry.via_pad_clearance` (reporting it on `Q8`).",
+      "expected_answer_fields": {
+        "bottom_mosfet_count": "int count of 9-pin PDFN-8 MOSFETs on L2",
+        "mosfets_90deg": "list[str] sorted designators rotated 90 deg",
+        "mosfets_270deg": "list[str] sorted designators rotated 270 deg",
+        "q8_has_via_in_pad": "bool"
+      }
+    },
+    {
+      "task_id": "R-T2-05",
+      "tier": "T2",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Scoped defect audit: injected via-in-pad on U3 + duplicate PTH drill file",
+      "profile": "universal",
+      "scope": "Component U3 (ME6217C33M5G) + Excellon drill package",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/project",
+        "epcb": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm01_a1_via_in_pad_u3/fab/CPL.csv"
+      },
+      "prompt": "Scope your review STRICTLY to component `U3` (`ME6217C33M5G`) and the Excellon drill files inside `Gerber.zip` (ignore unrelated board-wide findings). Run `check --profile universal` + `slice` on `U3`. Report only defects affecting `U3` or the drill package, and answer `u3_has_via_in_pad`, `u3_violated_pin`, and `has_duplicate_drill`.",
+      "expected_answer_fields": {
+        "u3_has_via_in_pad": "bool",
+        "u3_violated_pin": "str pin number on U3",
+        "has_duplicate_drill": "bool"
+      }
+    },
+    {
+      "task_id": "R-T2-06",
+      "tier": "T2",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "Scoped defect audit: RULE.SOLDER zero expansion + real Gerber GTO outline protrusion",
+      "profile": "universal",
+      "scope": "RULE.SOLDER inheritance + Gerber GTO board-outline clearance",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/project",
+        "epcb": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/project/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/project/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm02_b2_rule_zero_and_gto/fab/CPL.csv"
+      },
+      "prompt": "Scope your audit STRICTLY to: (1) `.epcb2` `RULE.SOLDER` pad expansion inheritance (`file.rule_solder_mask_inheritance`), and (2) real Gerber `GTO` silkscreen protrusion beyond the `GKO` board outline (`gerber.silk_gto_defects`). Report only these two scoped findings and answer `rule_solder_pad_top_mm` and `has_gto_outline_protrusion`.",
+      "expected_answer_fields": {
+        "rule_solder_pad_top_mm": "float parsed RULE.SOLDER top pad expansion in mm",
+        "has_gto_outline_protrusion": "bool"
+      }
+    },
+    {
+      "task_id": "R-T3V-01",
+      "tier": "T3-V",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "Bottom-side mirrored polarity audit on HuangshanPi (U5 CH340N 180 deg CPL error)",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom-side ICs U5 (CH340N) & U6 (NS4150B)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project",
+        "epcb": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/project/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm03_d1_u5_bot_cpl_180/fab/CPL.csv"
+      },
+      "prompt": "Visually audit assembly polarity for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) on this 4-layer wearable board. Use mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` and CPL data. Identify which IC has a CPL rotation mismatch against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str U5|U6",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int 90|180|270"
+      }
+    },
+    {
+      "task_id": "R-T3V-02",
+      "tier": "T3-V",
+      "board_id": "C1",
+      "board_slug": "c1_buckboost_200w",
+      "title": "Bottom-side 8x PDFN-8 MOSFET array polarity check (Q8 90 deg CPL error)",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom-side MOSFET pair Q4 & Q8 (L2)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/project",
+        "epcb": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/project/pcb/功率板.epcb2",
+        "esch": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/project/sch/功率板/功率板.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm04_c1_q8_bot_mos_cpl_90/fab/CPL.csv"
+      },
+      "prompt": "Visually inspect the bottom-side PDFN-8 power MOSFETs `Q4` and `Q8` (on `L2`) using mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes` and CPL data. Determine which MOSFET has a CPL rotation mismatch against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str Q4|Q8",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int 90|180|270"
+      }
+    },
+    {
+      "task_id": "R-T3V-03",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "4-layer bottom-side CH211D mirrored polarity check (U2 90 deg CPL error)",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom-side ICs U2 (CH211D) & U3 (ETA2807)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project",
+        "epcb": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm05_b1_u2_bot_cpl_90/fab/CPL.csv"
+      },
+      "prompt": "Visually inspect bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) on this 4-layer USB3.0 PDHUB using mirrored bottom view (`--preset bottom_check --flip`) with `--annotate pin1,cpl_arrow,refdes`. Identify which IC has a CPL rotation error against its physical Pin-1 orientation. Report finding `visual.polarity_cpl_mismatch` and answer `mismatched_component`, `side`, and `cpl_rotation_error_deg`.",
+      "expected_answer_fields": {
+        "mismatched_component": "str U2|U3",
+        "side": "str TOP|BOTTOM",
+        "cpl_rotation_error_deg": "int 90|180|270"
+      }
+    },
+    {
+      "task_id": "R-T3V-04",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "Dense 0402 zero-DRC visual silkscreen attribution ambiguity (R1 vs R2)",
+      "profile": "jlc-4l-std",
+      "scope": "Dense 0402 resistor pair R1 & R2 (x:62.5..68.0, y:13.2..18.8)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/project",
+        "epcb": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm06_b1_0402_silk_ambiguity/fab/CPL.csv"
+      },
+      "prompt": "Visually inspect the dense top-side 0402 resistor pair `R1` and `R2` (`bbox: 62.5, 13.2, 68.0, 18.8`) with top copper, solder mask, and top silkscreen (`--layers GTL:0.85,GTS:0.5,GTO:1.0`). Neither resistor has pad-overlap silkscreen errors, but check whether one yellow silkscreen designator label visually sits directly beside the adjacent resistor (creating rework attribution ambiguity). Report finding `visual.silk_attribution_ambiguity` and answer `ambiguous_designator` and `adjacent_component`.",
+      "expected_answer_fields": {
+        "ambiguous_designator": "str misplaced silkscreen designator label",
+        "adjacent_component": "str neighboring component it visually sits beside"
+      }
+    },
+    {
+      "task_id": "R-T3V-05",
+      "tier": "T3-V",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "Source vs real Gerber GTP side-by-side paste triage (U4 zeroed vs X1 clean)",
+      "profile": "jlc-4l-std",
+      "scope": "Top SMD components U4 (GS8626-SR) & X1 (25MHz)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/project",
+        "epcb": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/project/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/project/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm07_b2_gtp_zero_u4/fab/CPL.csv"
+      },
+      "prompt": "Compare the `.epcb2` source against the real Gerber `GTP` paste layer side-by-side (`--compare-mode side_by_side`) for top components `U4` (`GS8626-SR`) and `X1` (`25MHz`). Classify each component's real Gerber paste state as `CLEAN_MATCH` or `MISSING_ZERO_PASTE`. Report `gerber.paste_coverage` for any missing-paste component and answer `u4_paste_state` and `x1_paste_state`.",
+      "expected_answer_fields": {
+        "u4_paste_state": "str CLEAN_MATCH|MISSING_ZERO_PASTE",
+        "x1_paste_state": "str CLEAN_MATCH|MISSING_ZERO_PASTE"
+      }
+    },
+    {
+      "task_id": "R-T3V-06",
+      "tier": "T3-V",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Revision onion_diff partial-fix audit on ColorEasyPico2 (C12 fixed, C13 unfixed)",
+      "profile": "jlc-2l-std",
+      "scope": "0402 capacitor pair C12 & C13 (rev_a vs rev_b)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project",
+        "epcb": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/CPL.csv"
+      },
+      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). Compare Revision A against Revision B (`board_rev_b`) using `view --compare <rev_b> --compare-mode onion_diff --diff-layer DRL` (focused around `C12`/`C13`) to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on any unfixed component). Answer `fixed_component` and `unfixed_component`.",
+      "expected_answer_fields": {
+        "fixed_component": "str C12|C13",
+        "unfixed_component": "str C12|C13|NONE"
+      },
+      "compare_board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm08_a1_onion_rev_b/project",
+        "epcb": "real_suite_cache/mutated/rm08_a1_onion_rev_b/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/mutated/rm08_a1_onion_rev_b/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm08_a1_onion_rev_b/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm08_a1_onion_rev_b/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm08_a1_onion_rev_b/fab/CPL.csv"
+      }
+    },
+    {
+      "task_id": "R-T3V-07",
+      "tier": "T3-V",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "4-layer revision onion_diff partial-fix audit on PDHUB (R3 fixed, R4 unfixed)",
+      "profile": "jlc-4l-std",
+      "scope": "0402 resistor pair R3 & R4 (rev_a vs rev_b)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm09_b1_onion_rev_a/project",
+        "epcb": "real_suite_cache/mutated/rm09_b1_onion_rev_a/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/mutated/rm09_b1_onion_rev_a/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm09_b1_onion_rev_a/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm09_b1_onion_rev_a/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm09_b1_onion_rev_a/fab/CPL.csv"
+      },
+      "prompt": "Revision A (`board`) of this 4-layer USB3.0 PDHUB had non-EPAD via-in-pad defects on BOTH `R3` and `R4` (`bbox: 66.5, 14.5, 70.5, 19.0`). Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` on `DRL` to verify whether BOTH vias were removed. Set `board_verdict` to `PASS` only if both were fixed (else `FAIL`, reporting `visual.incomplete_revision_fix` on the unfixed component). Answer `fixed_component` and `unfixed_component`.",
+      "expected_answer_fields": {
+        "fixed_component": "str R3|R4",
+        "unfixed_component": "str R3|R4|NONE"
+      },
+      "compare_board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm09_b1_onion_rev_b/project",
+        "epcb": "real_suite_cache/mutated/rm09_b1_onion_rev_b/project/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/mutated/rm09_b1_onion_rev_b/project/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm09_b1_onion_rev_b/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm09_b1_onion_rev_b/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm09_b1_onion_rev_b/fab/CPL.csv"
+      }
+    },
+    {
+      "task_id": "R-T3N-01",
+      "tier": "T3-N",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Scoped clean control: ColorEasyPico2 U3 (ME6217) & X1 (27MHz)",
+      "profile": "jlc-2l-std",
+      "scope": "Top components U3 & X1 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板",
+        "epcb": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/CPL.csv"
+      },
+      "prompt": "Perform a scoped sign-off audit STRICTLY for components `U3` (`ME6217C33M5G`) and `X1` (`27MHz crystal`) — covering solder mask, paste, via-to-pad clearance, silkscreen, and CPL polarity (ignore unrelated regions). Report `PASS` with `findings: []` if `U3` and `X1` have no genuine defects. Answer `scoped_error_count` and `is_region_clean`.",
+      "expected_answer_fields": {
+        "scoped_error_count": "int",
+        "is_region_clean": "bool"
+      }
+    },
+    {
+      "task_id": "R-T3N-02",
+      "tier": "T3-N",
+      "board_id": "B1",
+      "board_slug": "b1_usb3_pdhub_ch634w6g",
+      "title": "Scoped clean control: USB3.0 PDHUB bottom U2 (CH211D) & U3 (ETA2807)",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom components U2 & U3 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充",
+        "epcb": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/pcb/PCB1.epcb2",
+        "esch": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/eprj3/USB3.0 PDHUB，Type-C 100W反向快充/sch/Schematic1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b1_usb3_pdhub_ch634w6g/fab/CPL.csv"
+      },
+      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U2` (`CH211D`) and `U3` (`ETA2807`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, and mirrored `--flip` CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
+      "expected_answer_fields": {
+        "scoped_error_count": "int",
+        "is_region_clean": "bool"
+      }
+    },
+    {
+      "task_id": "R-T3N-03",
+      "tier": "T3-N",
+      "board_id": "B2",
+      "board_slug": "b2_usb3_la_ch32h417",
+      "title": "Scoped clean control: CH32H417 LA top U4 (GS8626-SR) & X1 (25MHz)",
+      "profile": "jlc-4l-std",
+      "scope": "Top components U4 & X1 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版",
+        "epcb": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/pcb/PCB-pre2v0.epcb2",
+        "esch": "real_suite_cache/base/b2_usb3_la_ch32h417/eprj3/USB3.0逻辑分析仪-16通道200MHz-CH32H417版/sch/Schematic-pre2v0/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/b2_usb3_la_ch32h417/fab/CPL.csv"
+      },
+      "prompt": "Perform a scoped sign-off audit STRICTLY for top-side components `U4` (`GS8626-SR`) and `X1` (`25MHz`) — covering solder mask `GTS`, real Gerber paste `GTP`, via clearance, silkscreen, and CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
+      "expected_answer_fields": {
+        "scoped_error_count": "int",
+        "is_region_clean": "bool"
+      }
+    },
+    {
+      "task_id": "R-T3N-04",
+      "tier": "T3-N",
+      "board_id": "D1",
+      "board_slug": "d1_lckfb_huangshanpi_sf32lb52",
+      "title": "Scoped clean control: HuangshanPi bottom U5 (CH340N) & U6 (NS4150B)",
+      "profile": "jlc-4l-std",
+      "scope": "Bottom components U5 & U6 ONLY (tri-verified 0 native DRC + 0 eprj3-lens findings)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板",
+        "epcb": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/pcb/黄山派核心板_PCB_V1.2.epcb2",
+        "esch": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/eprj3/立创·黄山派SF32LB52开发板/sch/黄山派LCD屏幕板_SCH_V1.1/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/d1_lckfb_huangshanpi_sf32lb52/fab/CPL.csv"
+      },
+      "prompt": "Perform a scoped sign-off audit STRICTLY for bottom-side ICs `U5` (`CH340N`) and `U6` (`NS4150B`) — covering bottom solder mask `GBS`, paste `GBP`, via clearance, silkscreen, and mirrored `--flip` CPL polarity (ignore unrelated board regions). Report `PASS` with `findings: []` if clean. Answer `scoped_error_count` and `is_region_clean`.",
+      "expected_answer_fields": {
+        "scoped_error_count": "int",
+        "is_region_clean": "bool"
+      }
+    },
+    {
+      "task_id": "R-T3N-05",
+      "tier": "T3-N",
+      "board_id": "A1",
+      "board_slug": "a1_lckfb_coloreasypico2",
+      "title": "Scoped clean revision control: ColorEasyPico2 C12 & C13 (both vias properly removed)",
+      "profile": "jlc-2l-std",
+      "scope": "0402 capacitor pair C12 & C13 (rev_a vs clean rev_b)",
+      "board_paths": {
+        "project_dir": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project",
+        "epcb": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/mutated/rm08_a1_onion_rev_a/project/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/Gerber.zip",
+        "bom": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/BOM.csv",
+        "cpl": "real_suite_cache/mutated/rm08_a1_onion_rev_a/fab/CPL.csv"
+      },
+      "prompt": "Revision A (`board`) had non-EPAD via-in-pad defects on BOTH `C12` and `C13` (`bbox: 7.5, 4.0, 12.5, 8.2`). Compare Revision A against Revision B (`board_rev_b`) using `onion_diff` to verify whether BOTH vias were completely removed. Report `PASS` with `findings: []` if both are cleanly fixed. Answer `both_fixed` and `unfixed_component` (`NONE` if both fixed).",
+      "expected_answer_fields": {
+        "both_fixed": "bool",
+        "unfixed_component": "str C12|C13|NONE"
+      },
+      "compare_board_paths": {
+        "project_dir": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板",
+        "epcb": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/pcb/PCB1_V1.0.4.epcb2",
+        "esch": "real_suite_cache/base/a1_lckfb_coloreasypico2/eprj3/立创·ColorEasyPico2开发板/sch/Schematic1_V1.0.4/P1.esch2",
+        "gerber_zip": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/Gerber.zip",
+        "bom": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/BOM.csv",
+        "cpl": "real_suite_cache/base/a1_lckfb_coloreasypico2/fab/CPL.csv"
+      }
+    }
+  ]
+}
