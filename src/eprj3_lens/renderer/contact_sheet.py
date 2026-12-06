@@ -202,6 +202,7 @@ class ContactSheetOptions:
     grid_step_mm: Optional[float] = None
     show_grid: bool = True
     title_override: Optional[str] = None
+    flip_override: Optional[bool] = None
 
 
 @dataclass
@@ -290,7 +291,9 @@ def _build_tile_banner(
     comp: Component,
     is_bottom: bool,
     cpl_angle: Optional[float],
+    flipped: Optional[bool] = None,
 ) -> Image.Image:
+    eff_flipped = is_bottom if flipped is None else bool(flipped)
     banner = Image.new("RGBA", (tile_w, banner_h), (18, 24, 34, 255))
     draw = ImageDraw.Draw(banner, "RGBA")
 
@@ -310,7 +313,10 @@ def _build_tile_banner(
     dt = draw.textbbox((0, 0), comp.designator, font=font_des)
     x_cur += (dt[2] - dt[0]) + 10
 
-    side_txt = "BOT (MIRRORED)" if is_bottom else "TOP"
+    if is_bottom:
+        side_txt = "BOT (MIRRORED)" if eff_flipped else "BOT"
+    else:
+        side_txt = "TOP (MIRRORED)" if eff_flipped else "TOP"
     st = draw.textbbox((0, 0), side_txt, font=font_badge)
     sw, sh = (st[2] - st[0]) + 10, (st[3] - st[1]) + 4
     badge_bg = (72, 28, 104, 245) if is_bottom else (92, 34, 28, 245)
@@ -454,7 +460,10 @@ def render_contact_sheet(
 
     tiles_meta: List[Dict[str, Any]] = []
     if n_render == 0:
-        msg = f"No components matched {focus_mode}."
+        if total_matched > 0:
+            msg = f"Page {page} out of range (1..{total_pages}) — {total_matched} components matched {focus_mode}."
+        else:
+            msg = f"No components matched {focus_mode}."
         if missing:
             msg += f" Missing designators: {', '.join(missing)}"
         mf = _load_font(15, bold=True, text=msg)
@@ -486,10 +495,11 @@ def render_contact_sheet(
             eff_margin = max(float(options.margin_mm), min(3.0, 0.22 * max(bw, bh)))
             win, scale = _fit_window_to_aspect(comp.bbox, eff_margin, content_w, content_h)
 
+            eff_flip = is_bot if options.flip_override is None else bool(options.flip_override)
             tile_opts = RenderOptions(
                 preset=tile_preset,
                 layers_spec=tile_layers,
-                flip_x=is_bot,
+                flip_x=eff_flip,
                 source_mode=options.source_mode,
                 focus_component=comp.designator,
                 margin_mm=eff_margin,
@@ -520,7 +530,7 @@ def render_contact_sheet(
                 fixed.paste(panel_img.crop((0, 0, min(panel_img.width, tile_size), min(panel_img.height, tile_canvas_h))), (0, 0))
                 panel_img = fixed
 
-            banner = _build_tile_banner(tile_size, banner_h, comp, is_bot, cpl_ang)
+            banner = _build_tile_banner(tile_size, banner_h, comp, is_bot, cpl_ang, flipped=eff_flip)
 
             tile_img = Image.new("RGBA", (tile_size, tile_size), CANVAS_BG)
             tile_img.paste(banner, (0, 0))
@@ -537,7 +547,7 @@ def render_contact_sheet(
                 {
                     "designator": comp.designator,
                     "side": "BOT" if is_bot else "TOP",
-                    "flipped": is_bot,
+                    "flipped": eff_flip,
                     "preset_used": tile_layers if tile_layers else tile_preset,
                     "device": comp.device_name,
                     "footprint": comp.footprint_name,

@@ -122,6 +122,7 @@ def _cmd_view(args: argparse.Namespace) -> int:
             grid_step_mm=args.grid,
             show_grid=not args.no_grid,
             title_override=args.title,
+            flip_override=True if args.flip else None,
         )
         cs_res = render_contact_sheet(board, cs_opts, output_path=args.output, fab_pack=fab)
         print(json.dumps(cs_res.to_dict(), ensure_ascii=False, indent=2))

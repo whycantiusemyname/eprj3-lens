@@ -139,6 +139,7 @@ def create_mcp_server():
                 annotate_spec=annotate,
                 halo_spec=halo,
                 grid_step_mm=grid_step_mm,
+                flip_override=True if flip else None,
             )
             cs_res = render_contact_sheet(board, cs_opts, output_path=output_path, fab_pack=fab)
             return json.dumps(cs_res.to_dict(), ensure_ascii=False, indent=2)

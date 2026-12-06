@@ -590,3 +590,75 @@ def test_renderer_bottom_side_layer_tokens_and_gbo_overlay(tmp_path: Path):
     # Verify rendered PNG opens cleanly with Pillow
     with Image.open(out_p) as im:
         assert im.size == (res.width_px, res.height_px)
+
+
+def test_redteam_audit_regressions(tmp_path: Path):
+    """Regressions for Track A independent red-team audit findings (3 MAJOR + 4 MINOR)."""
+    from eprj3_lens.diff import diff_boards
+    from eprj3_lens.models import Track
+    from eprj3_lens.rules import run_checks
+
+    board_a, fab_a = _make_mixed_board()
+
+    # MAJOR #1: Moving TOP component + pad with synced GTL/GTS/GTP Gerbers must NOT emit false GERBER_ONLY_CHANGE
+    board_b = copy.deepcopy(board_a)
+    fab_b = copy.deepcopy(fab_a)
+    board_b.components["U1"].x += 1.0
+    for p in board_b.components["U1"].pads:
+        p.cx += 1.0
+    for p in board_b.pads:
+        if p.designator == "U1":
+            p.cx += 1.0
+    gbr_a_txt = "%FSLAX45Y45*%\n%MOMM*%\n%LPD*%\n%ADD10C,1.00*%\nG54D10*\nX1000000Y1000000D03*\nM02*\n"
+    gbr_b_txt = "%FSLAX45Y45*%\n%MOMM*%\n%LPD*%\n%ADD10C,1.00*%\nG54D10*\nX1100000Y1000000D03*\nM02*\n"
+    for role in ("GTL", "GTS", "GTP"):
+        fab_a.gerbers[role] = parse_gerber_text(gbr_a_txt, f"Layer.{role}")
+        fab_b.gerbers[role] = parse_gerber_text(gbr_b_txt, f"Layer.{role}")
+    rep_sync = diff_boards(board_a, board_b, fab_a=fab_a, fab_b=fab_b)
+    assert rep_sync["source_vs_gerber_desyncs"] == [], f"Unexpected false desyncs: {rep_sync['source_vs_gerber_desyncs']}"
+
+    # MAJOR #2 & MINOR #4: Track-only edit (including opposite-slope diagonal swap) reports has_changes=True & hotspots>0
+    board_t1 = copy.deepcopy(board_a)
+    board_t2 = copy.deepcopy(board_a)
+    board_t1.tracks.append(Track(track_id="t1", layer_id=1, net="SIG1", width=0.2, x1=0.0, y1=0.0, x2=10.0, y2=10.0))
+    board_t2.tracks.append(Track(track_id="t2", layer_id=1, net="SIG1", width=0.2, x1=0.0, y1=10.0, x2=10.0, y2=0.0))
+    rep_trk = diff_boards(board_t1, board_t2)
+    assert rep_trk["has_changes"] is True
+    assert rep_trk["copper"]["counts"]["tracks_added"] == 1
+    assert rep_trk["copper"]["counts"]["tracks_removed"] == 1
+    assert len(rep_trk["hotspots"]) >= 1
+
+    # MAJOR #3: Asymmetric fab pack (fab_a provided, fab_b=None) must NOT emit false GERBER_ONLY_CHANGE or CPL removals
+    rep_asym = diff_boards(board_a, copy.deepcopy(board_a), fab_a=fab_a, fab_b=None)
+    assert rep_asym["has_changes"] is False
+    assert rep_asym["source_vs_gerber_desyncs"] == []
+    assert rep_asym["gerber"]["skipped"] is True
+    assert rep_asym["cpl"]["skipped"] is True
+
+    # MINOR #1: ContactSheetOptions(flip_override=True) forces TOP tile flipped=True
+    out_flip = tmp_path / "flip_override.png"
+    res_flip = render_contact_sheet(
+        board_a,
+        ContactSheetOptions(focus_grid=["U1", "U2"], tile_size=320, flip_override=True),
+        output_path=out_flip,
+    )
+    assert all(t["flipped"] is True for t in res_flip.tiles)
+
+    # MINOR #2: Out-of-range page renders cleanly with total_matched > 0
+    out_oob = tmp_path / "page_oob.png"
+    res_oob = render_contact_sheet(
+        board_a,
+        ContactSheetOptions(focus_group="active_ics", max_tiles=2, page=99, tile_size=320),
+        output_path=out_oob,
+    )
+    assert out_oob.is_file() and res_oob.total_matched == 4 and res_oob.rendered_count == 0
+
+    # MINOR #3: All-skipped check run reports overall status == "SKIPPED", not "PASS"
+    rep_skip = run_checks(
+        board_a,
+        select=["file.format_validate"],
+        no_format_validate=True,
+    )
+    assert rep_skip["status"] == "SKIPPED"
+    assert rep_skip["summary"]["rules_skipped"] == 1
+

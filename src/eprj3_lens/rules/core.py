@@ -953,9 +953,14 @@ def run_checks(
     error_count = sum(1 for f in all_findings if f.severity == "ERROR")
     warning_count = sum(1 for f in all_findings if f.severity == "WARNING")
     info_count = sum(1 for f in all_findings if f.severity == "INFO")
-    overall_status = (
-        "FAIL" if error_count > 0 else ("WARN" if warning_count > 0 else "PASS")
-    )
+    if error_count > 0:
+        overall_status = "FAIL"
+    elif warning_count > 0:
+        overall_status = "WARN"
+    elif executed_ids and rules_skipped == len(executed_ids):
+        overall_status = "SKIPPED"
+    else:
+        overall_status = "PASS"
 
     report: Dict[str, Any] = {
         "status": overall_status,
