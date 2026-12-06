@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -110,9 +111,9 @@ def _numeric_match(pred: Any, expected: float, rel_tol: float = 0.02, abs_tol_ze
         return False
     try:
         pv = float(pred)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
-    if math.isnan(pv) or math.isinf(pv):
+    if not math.isfinite(pv):
         return False
     ev = float(expected)
     if abs(ev) < 1e-9:
@@ -127,14 +128,21 @@ def _answer_match(pred: Any, expected: Any, is_numeric: bool, rel_tol: float = 0
         if isinstance(pred, bool):
             return pred is expected
         if isinstance(pred, str):
-            return pred.strip().lower() in ("true", "yes", "1") if expected else pred.strip().lower() in ("false", "no", "0")
+            low = pred.strip().lower()
+            if low == "true":
+                return expected is True
+            if low == "false":
+                return expected is False
         return False
     if isinstance(expected, int):
-        if isinstance(pred, bool):
+        if isinstance(pred, bool) or pred is None:
             return False
         try:
-            return int(round(float(pred))) == expected and abs(float(pred) - expected) < 1e-6
-        except (TypeError, ValueError):
+            pv = float(pred)
+            if not math.isfinite(pv):
+                return False
+            return int(round(pv)) == expected and abs(pv - expected) < 1e-6
+        except (TypeError, ValueError, OverflowError):
             return False
     if isinstance(expected, list):
         if not isinstance(pred, list):
@@ -147,18 +155,48 @@ def _answer_match(pred: Any, expected: Any, is_numeric: bool, rel_tol: float = 0
     return pred == expected
 
 
+def _extract_finding_component(f: Dict[str, Any]) -> str:
+    """Extract canonical single-component target from a finding (supports raw eprj3-lens check metrics.component)."""
+    raw = (
+        f.get("component")
+        or f.get("designator")
+        or f.get("net")
+        or f.get("target")
+        or (f.get("metrics") or {}).get("component")
+        or ""
+    )
+    return _norm_comp(raw)
+
+
+def _component_matches(pred_comp: str, gt_comp: str) -> bool:
+    """Strict component match: exact equality or pad-pin prefix (`U3.1` -> `U3`).
+
+    Rejects bare substring matching (`R10` != `R1`, `U30` != `U3`) and multi-target stuffing (`U1, U2, U3`).
+    """
+    if gt_comp == "":
+        return True
+    if not pred_comp:
+        return False
+    # Reject stuffed multi-component strings like "R1, R2, R3" or "U3 U5"
+    tokens = [tok for tok in re.split(r"[\s,;/]+", pred_comp.strip()) if tok]
+    if len(tokens) != 1:
+        return False
+    tok = tokens[0]
+    return tok == gt_comp or tok.startswith(gt_comp + ".")
+
+
 def _match_findings(
     pred_findings: Sequence[Dict[str, Any]],
     gt_findings: Sequence[Dict[str, Any]],
 ) -> Tuple[int, int, int]:
-    """One-to-one greedy matching on (canonical rule_id, component). Returns (tp, fp, fn)."""
+    """One-to-one greedy matching on (canonical rule_id, strict component). Returns (tp, fp, fn)."""
     # Deduplicate identical submitted (rule_id, component) pairs so repeated rule messages don't double-count
     seen_pred: List[Tuple[str, str]] = []
     for f in pred_findings:
         if not isinstance(f, dict):
             continue
         rid = _norm_rule(f.get("rule_id") or f.get("code") or "")
-        comp = _norm_comp(f.get("component") or f.get("designator") or f.get("net") or "")
+        comp = _extract_finding_component(f)
         if not rid:
             continue
         pair = (rid, comp)
@@ -173,12 +211,11 @@ def _match_findings(
     matched_pred: set[int] = set()
     matched_gt: set[int] = set()
 
-    # Pass 1: exact (rule_id, component) match (or gt component == "")
     for gi, (gr, gc) in enumerate(gt_pairs):
         for pi, (pr, pc) in enumerate(seen_pred):
             if pi in matched_pred:
                 continue
-            if pr == gr and (gc == "" or pc == gc or (gc and gc in pc)):
+            if pr == gr and _component_matches(pc, gc):
                 matched_gt.add(gi)
                 matched_pred.add(pi)
                 break
@@ -207,12 +244,13 @@ def grade_single_task(
         return {
             "task_id": tid,
             "tier": tier,
+            "visual_subtype": gt.get("visual_subtype"),
             "submitted": False,
             "verdict_correct": False,
             "tp": 0,
             "fp": 0,
             "fn": len(gt_findings),
-            "clean_false_positive": False,
+            "clean_false_positive": None,
             "answers_correct": 0,
             "answers_total": len(gt_answers),
             "numeric_correct": 0,
@@ -262,6 +300,7 @@ def grade_single_task(
     return {
         "task_id": tid,
         "tier": tier,
+        "visual_subtype": gt.get("visual_subtype"),
         "submitted": True,
         "schema_valid": schema_valid,
         "verdict_correct": verdict_correct,
@@ -282,12 +321,23 @@ def _aggregate_metrics(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     n = len(rows)
     if n == 0:
         return {}
+    submitted_count = sum(1 for r in rows if r["submitted"])
+    completion_rate = submitted_count / n
+
     tp = sum(r["tp"] for r in rows)
     fp = sum(r["fp"] for r in rows)
     fn = sum(r["fn"] for r in rows)
-    precision = tp / (tp + fp) if (tp + fp) > 0 else (1.0 if fn == 0 else 0.0)
-    recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+
+    if (tp + fn) == 0:
+        # Pure negative stratum (e.g. T3-N has zero positive ground-truth defects):
+        # evaluate via clean_board_fpr & verdict_accuracy rather than vacuous F1=1.0
+        recall: Optional[float] = None
+        precision: Optional[float] = 0.0 if fp > 0 else None
+        f1: Optional[float] = None
+    else:
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        recall = tp / (tp + fn)
+        f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
 
     verdict_acc = sum(1 for r in rows if r["verdict_correct"]) / n
     ans_ok = sum(r["answers_correct"] for r in rows)
@@ -299,23 +349,31 @@ def _aggregate_metrics(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     numeric_acc = num_ok / num_tot if num_tot > 0 else None
 
     clean_rows = [r for r in rows if r["tier"] == "T3-N"]
-    clean_fpr = (sum(1 for r in clean_rows if r["clean_false_positive"]) / len(clean_rows)) if clean_rows else None
+    submitted_clean = [r for r in clean_rows if r["submitted"]]
+    # Unsubmitted T3-N tasks MUST NOT be rewarded with 0.0 FPR!
+    clean_fpr = (
+        sum(1 for r in submitted_clean if r["clean_false_positive"] is True) / len(submitted_clean)
+        if submitted_clean
+        else None
+    )
 
     evidence_rate = sum(1 for r in rows if r["evidence_grounded"]) / n
 
     return {
         "task_count": n,
-        "submitted_count": sum(1 for r in rows if r["submitted"]),
+        "submitted_count": submitted_count,
+        "completion_rate": round(completion_rate, 4),
         "tp": tp,
         "fp": fp,
         "fn": fn,
-        "defect_recall": round(recall, 4),
-        "defect_precision": round(precision, 4),
-        "defect_f1": round(f1, 4),
+        "defect_recall": round(recall, 4) if recall is not None else None,
+        "defect_precision": round(precision, 4) if precision is not None else None,
+        "defect_f1": round(f1, 4) if f1 is not None else None,
         "verdict_accuracy": round(verdict_acc, 4),
         "answer_accuracy": round(answer_acc, 4),
         "numeric_relaxed_accuracy": round(numeric_acc, 4) if numeric_acc is not None else None,
         "clean_board_fpr": round(clean_fpr, 4) if clean_fpr is not None else None,
+        "clean_submitted_count": len(submitted_clean),
         "evidence_grounding": round(evidence_rate, 4),
     }
 
@@ -361,13 +419,31 @@ def load_submissions(path: Path) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, A
     return subs, meta
 
 
+def remap_blind_submissions(
+    submissions: Dict[str, Dict[str, Any]],
+    blind_map_path: Optional[Path],
+) -> Dict[str, Dict[str, Any]]:
+    """Translate blind `CASE-01`..`CASE-NN` submission keys back to real task IDs via external blind_id_map.json."""
+    if blind_map_path is None:
+        return submissions
+    mp = json.loads(Path(blind_map_path).read_text(encoding="utf-8"))
+    b2r: Dict[str, str] = mp.get("blind_to_real", mp) if isinstance(mp, dict) else {}
+    remapped: Dict[str, Dict[str, Any]] = {}
+    for k, sub in submissions.items():
+        real_id = b2r.get(k, k)
+        remapped[real_id] = sub
+    return remapped
+
+
 def grade_submissions(
     submissions: Dict[str, Dict[str, Any]],
     ground_truth_path: Path = DEFAULT_GT_PATH,
     group: str = "G2",
     metadata: Optional[Dict[str, Any]] = None,
+    blind_map_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Grade a full or partial dictionary of task_id -> submission."""
+    """Grade a full or partial dictionary of task_id -> submission (supporting blind CASE-XX IDs)."""
+    submissions = remap_blind_submissions(submissions, blind_map_path)
     gt_payload = json.loads(ground_truth_path.read_text(encoding="utf-8"))
     gt_map: Dict[str, Dict[str, Any]] = gt_payload["ground_truth"]
 
@@ -379,6 +455,13 @@ def grade_submissions(
     for tier in ("T1", "T2", "T3-V", "T3-N"):
         t_rows = [r for r in per_task if r["tier"] == tier]
         by_tier[tier] = _aggregate_metrics(t_rows)
+
+    pure_rows = [r for r in per_task if r["tier"] == "T3-V" and r.get("visual_subtype") == "visual_pure"]
+    triage_rows = [r for r in per_task if r["tier"] == "T3-V" and r.get("visual_subtype") == "visual_triage"]
+    if pure_rows:
+        by_tier["T3-V (Pure)"] = _aggregate_metrics(pure_rows)
+    if triage_rows:
+        by_tier["T3-V (Triage)"] = _aggregate_metrics(triage_rows)
 
     return {
         "benchmark": gt_payload.get("benchmark", "eprj3-lens-bench"),
@@ -399,6 +482,7 @@ def scan_results_and_build_leaderboard(
     results_root: Path,
     ground_truth_path: Path = DEFAULT_GT_PATH,
     leaderboard_md_path: Optional[Path] = None,
+    blind_map_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Scan benchmarks/results/<vendor>/<model>/<group>/ and generate a Markdown leaderboard."""
     entries: List[Dict[str, Any]] = []
@@ -412,7 +496,13 @@ def scan_results_and_build_leaderboard(
                     subs, meta = load_submissions(group_dir)
                     if not subs:
                         continue
-                    report = grade_submissions(subs, ground_truth_path=ground_truth_path, group=group, metadata=meta)
+                    report = grade_submissions(
+                        subs,
+                        ground_truth_path=ground_truth_path,
+                        group=group,
+                        metadata=meta,
+                        blind_map_path=blind_map_path,
+                    )
                     (group_dir / "grade_report.json").write_text(
                         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
                     )
@@ -431,9 +521,9 @@ def scan_results_and_build_leaderboard(
 
     entries.sort(
         key=lambda e: (
-            e["overall"].get("defect_f1", 0.0),
-            e["overall"].get("verdict_accuracy", 0.0),
-            -(e["overall"].get("clean_board_fpr") or 0.0),
+            e["overall"].get("defect_f1") or 0.0,
+            e["overall"].get("verdict_accuracy") or 0.0,
+            -(e["overall"].get("clean_board_fpr") if e["overall"].get("clean_board_fpr") is not None else 1.0),
         ),
         reverse=True,
     )
@@ -443,31 +533,50 @@ def scan_results_and_build_leaderboard(
     for e in entries:
         by_model.setdefault((e["vendor"], e["model"]), {})[e["group"]] = e
 
-    md_lines = [
-        "# `eprj3-lens-bench v1.0` Leaderboard",
-        "",
-        "| Vendor | Model | Group | Runner | Defect F1 | Recall | Precision | Clean FPR (T3-N) | T3-V Verdict | Numeric (±2%) | Verdict Acc | Grounding |",
-        "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
-    ]
+    has_pure = any("T3-V (Pure)" in e["by_tier"] for e in entries)
+    if has_pure:
+        md_lines = [
+            "# `eprj3-lens-bench v1.0` Leaderboard",
+            "",
+            "| Vendor | Model | Group | Runner | Defect F1 | Recall | Precision | Clean FPR (T3-N) | T3-V Pure | T3-V All | Numeric (±2%) | Verdict Acc | Grounding |",
+            "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    else:
+        md_lines = [
+            "# `eprj3-lens-bench v1.0` Leaderboard",
+            "",
+            "| Vendor | Model | Group | Runner | Defect F1 | Recall | Precision | Clean FPR (T3-N) | T3-V Verdict | Numeric (±2%) | Verdict Acc | Grounding |",
+            "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
     for e in entries:
         ov = e["overall"]
         t3v = e["by_tier"].get("T3-V", {})
-        md_lines.append(
-            f"| {e['vendor']} | `{e['model']}` | `{e['group']}` | {e['runner']} "
-            f"| {_fmt_pct(ov.get('defect_f1'))} | {_fmt_pct(ov.get('defect_recall'))} | {_fmt_pct(ov.get('defect_precision'))} "
-            f"| {_fmt_pct(ov.get('clean_board_fpr'))} | {_fmt_pct(t3v.get('verdict_accuracy'))} "
-            f"| {_fmt_pct(ov.get('numeric_relaxed_accuracy'))} | {_fmt_pct(ov.get('verdict_accuracy'))} "
-            f"| {_fmt_pct(ov.get('evidence_grounding'))} |"
-        )
+        t3v_pure = e["by_tier"].get("T3-V (Pure)", {})
+        if has_pure:
+            md_lines.append(
+                f"| {e['vendor']} | `{e['model']}` | `{e['group']}` | {e['runner']} "
+                f"| {_fmt_pct(ov.get('defect_f1'))} | {_fmt_pct(ov.get('defect_recall'))} | {_fmt_pct(ov.get('defect_precision'))} "
+                f"| {_fmt_pct(ov.get('clean_board_fpr'))} | {_fmt_pct(t3v_pure.get('verdict_accuracy'))} | {_fmt_pct(t3v.get('verdict_accuracy'))} "
+                f"| {_fmt_pct(ov.get('numeric_relaxed_accuracy'))} | {_fmt_pct(ov.get('verdict_accuracy'))} "
+                f"| {_fmt_pct(ov.get('evidence_grounding'))} |"
+            )
+        else:
+            md_lines.append(
+                f"| {e['vendor']} | `{e['model']}` | `{e['group']}` | {e['runner']} "
+                f"| {_fmt_pct(ov.get('defect_f1'))} | {_fmt_pct(ov.get('defect_recall'))} | {_fmt_pct(ov.get('defect_precision'))} "
+                f"| {_fmt_pct(ov.get('clean_board_fpr'))} | {_fmt_pct(t3v.get('verdict_accuracy'))} "
+                f"| {_fmt_pct(ov.get('numeric_relaxed_accuracy'))} | {_fmt_pct(ov.get('verdict_accuracy'))} "
+                f"| {_fmt_pct(ov.get('evidence_grounding'))} |"
+            )
 
     # Vision Net Gain (G2 - G1) section
     gains: List[str] = []
     for (vendor, model), gmap in sorted(by_model.items()):
         if "G1" in gmap and "G2" in gmap:
-            g1_f1 = gmap["G1"]["overall"]["defect_f1"]
-            g2_f1 = gmap["G2"]["overall"]["defect_f1"]
-            g1_t3v = gmap["G1"]["by_tier"]["T3-V"]["verdict_accuracy"]
-            g2_t3v = gmap["G2"]["by_tier"]["T3-V"]["verdict_accuracy"]
+            g1_f1 = gmap["G1"]["overall"].get("defect_f1") or 0.0
+            g2_f1 = gmap["G2"]["overall"].get("defect_f1") or 0.0
+            g1_t3v = gmap["G1"]["by_tier"]["T3-V"].get("verdict_accuracy") or 0.0
+            g2_t3v = gmap["G2"]["by_tier"]["T3-V"].get("verdict_accuracy") or 0.0
             gains.append(
                 f"| {vendor} | `{model}` | {_fmt_pct(g1_f1)} | {_fmt_pct(g2_f1)} | **{(g2_f1 - g1_f1) * 100:+.1f} pp** "
                 f"| {_fmt_pct(g1_t3v)} | {_fmt_pct(g2_t3v)} | **{(g2_t3v - g1_t3v) * 100:+.1f} pp** |"
@@ -497,7 +606,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic grader & leaderboard generator for eprj3-lens-bench v1.0.")
     parser.add_argument("--submissions", type=Path, default=None, help="Path to a submission JSON file or directory.")
     parser.add_argument("--group", choices=["G0", "G1", "G2"], default="G2", help="Ablation group for single-run grading.")
-    parser.add_argument("--ground-truth", type=Path, default=DEFAULT_GT_PATH, help="Path to ground_truth.json.")
+    parser.add_argument("--ground-truth", type=Path, default=DEFAULT_GT_PATH, help="Path to ground_truth.json (or real_ground_truth.json).")
+    parser.add_argument("--blind-map", type=Path, default=None, help="Optional blind_id_map.json to restore CASE-XX IDs to real task IDs.")
     parser.add_argument("--out", type=Path, default=None, help="Optional output path for JSON grade report.")
     parser.add_argument("--scan-results", type=Path, default=None, help="Root results directory (<vendor>/<model>/<group>/).")
     parser.add_argument("--leaderboard", type=Path, default=None, help="Output Markdown leaderboard file path.")
@@ -508,6 +618,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             args.scan_results,
             ground_truth_path=args.ground_truth,
             leaderboard_md_path=args.leaderboard,
+            blind_map_path=args.blind_map,
         )
         print(lb["markdown"])
         return 0
@@ -516,7 +627,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error("Provide either --submissions or --scan-results.")
 
     subs, meta = load_submissions(args.submissions)
-    report = grade_submissions(subs, ground_truth_path=args.ground_truth, group=args.group, metadata=meta)
+    report = grade_submissions(
+        subs,
+        ground_truth_path=args.ground_truth,
+        group=args.group,
+        metadata=meta,
+        blind_map_path=args.blind_map,
+    )
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

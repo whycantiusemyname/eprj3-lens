@@ -183,26 +183,59 @@ def test_prepare_sandbox_anti_cheat_isolation(tmp_path: Path):
         assert not (sdir / "answer_key").exists()
         assert not (sdir / "ground_truth.json").exists()
 
-        # Check zero leakage of answer_key or raw mutation directory names anywhere in sandbox
+        # Blind map MUST exist OUTSIDE sandbox root, never inside
+        bmap_path = sdir.parent / f"{sdir.name}_blind_id_map.json"
+        assert bmap_path.is_file()
+        assert not (sdir / "blind_id_map.json").exists()
+        bmap = json.loads(bmap_path.read_text(encoding="utf-8"))
+        assert bmap["blind_to_real"] == {"CASE-01": "T1-01", "CASE-02": "T3V-01", "CASE-03": "T3N-01"}
+
+        # manifest.json MUST NOT contain title or tier or real task IDs
+        manifest = json.loads((sdir / "manifest.json").read_text(encoding="utf-8"))
+        for mt in manifest["tasks"]:
+            assert mt["task_id"].startswith("CASE-")
+            assert "title" not in mt
+            assert "tier" not in mt
+
+        # Check zero leakage of answer_key, real tier IDs, or mutation filenames anywhere in sandbox
         for fpath in sdir.rglob("*"):
-            assert "answer_key" not in fpath.name.lower()
-            assert "ground_truth" not in fpath.name.lower()
-            assert "m01_mcu_via_bite" not in fpath.name.lower()
-            assert "m13_vis_bot_polarity" not in fpath.name.lower()
+            low = fpath.name.lower()
+            assert "answer_key" not in low
+            assert "ground_truth" not in low
+            assert "m01_mcu_via_bite" not in low
+            assert "m13_vis_bot_polarity" not in low
+            assert "via_bench" not in low
+            assert "duplicate_old" not in low
+            assert "t3v-" not in low
+            assert "t3n-" not in low
             if fpath.is_file() and fpath.suffix.lower() in (".json", ".md", ".epcb2", ".esch2"):
                 txt = fpath.read_text(encoding="utf-8", errors="ignore")
                 assert "m01_mcu_via_bite" not in txt
                 assert "m13_vis_bot_polarity" not in txt
                 assert "ground_truth" not in txt
+                assert "via_bench" not in txt
+                assert "Duplicate_Old" not in txt
+                assert "T3V-01" not in txt
+                assert "T3N-01" not in txt
 
         if group == "G0":
-            assert (sdir / "tasks" / "T1-01" / "board_overview_lowres.png").exists()
-            assert (sdir / "tasks" / "T1-01" / "board_raw_summary.json").exists()
+            assert (sdir / "tasks" / "CASE-01" / "board_overview_lowres.png").exists()
+            assert (sdir / "tasks" / "CASE-01" / "board_raw_summary.json").exists()
             assert not (sdir / "SKILL.md").exists()
+            # G0 MUST delete raw board/ & board_rev_b/ files so host agents cannot grep .epcb2/CPL.csv
+            assert not list(sdir.rglob("*.epcb2"))
+            assert not list(sdir.rglob("*.esch2"))
+            assert not list(sdir.rglob("CPL.csv"))
+            assert not list(sdir.rglob("Gerber.zip"))
+            prompt_txt = (sdir / "tasks" / "CASE-01" / "task_prompt.md").read_text(encoding="utf-8")
+            assert "Gerber.zip" not in prompt_txt
+            assert "CPL.csv" not in prompt_txt
         elif group == "G1":
             assert not (sdir / "SKILL.md").exists()
+            assert list(sdir.rglob("*.epcb2"))
         elif group == "G2":
             assert (sdir / "SKILL.md").exists()
+            assert list(sdir.rglob("*.epcb2"))
 
 
 def test_deterministic_grader_oracle_empty_and_overtrigger(tmp_path: Path):
@@ -228,10 +261,16 @@ def test_deterministic_grader_oracle_empty_and_overtrigger(tmp_path: Path):
     assert oracle_rep["overall"]["clean_board_fpr"] == 0.0
     assert oracle_rep["overall"]["evidence_grounding"] == 1.0
 
-    # 2. Empty submission (0% recall)
+    # 2. Empty submission: 0% recall, completion_rate=0.0, clean_board_fpr=None (NEVER 0.0!), T3-N F1=None (NEVER 1.0!)
     empty_rep = grade_submissions({}, ground_truth_path=GT_PATH, group="G2")
     assert empty_rep["overall"]["defect_recall"] == 0.0
     assert empty_rep["overall"]["verdict_accuracy"] == 0.0
+    assert empty_rep["overall"]["completion_rate"] == 0.0
+    assert empty_rep["overall"]["clean_board_fpr"] is None
+    assert empty_rep["by_tier"]["T3-N"]["defect_f1"] is None
+    assert empty_rep["by_tier"]["T3-N"]["defect_recall"] is None
+    assert oracle_rep["by_tier"]["T3-N"]["defect_f1"] is None
+    assert oracle_rep["by_tier"]["T3-N"]["clean_board_fpr"] == 0.0
 
     # 3. Over-triggering / hallucinating submission (flags every board FAIL with fake findings -> 100% Clean FPR!)
     halluc_subs: Dict[str, Dict[str, Any]] = {}
@@ -317,3 +356,60 @@ def test_run_api_dry_run_across_all_three_groups(tmp_path: Path):
             assert "generate_workbench" not in meta["mcp_tools_exposed"]
         assert (out_dir / "submissions.json").exists()
         assert (out_dir / "run_metadata.json").exists()
+
+
+def test_grader_p0_anti_gaming_strict_matching_and_blind_remap(tmp_path: Path):
+    """Verify all P0 grader hardening fixes:
+    - Rejects bare substring collisions ('R10' != 'R1', 'U30' != 'U3')
+    - Rejects concatenated multi-target stuffing ('R1, R2, R3')
+    - Accepts pad-pin prefix ('U3.1' -> 'U3') and raw eprj3-lens check metrics.component
+    - Rejects '1' as bool and handles 'Infinity' / '-inf' without OverflowError
+    - Transparently remaps blind CASE-XX IDs via --blind-map
+    """
+    from benchmarks.grade import _answer_match, _match_findings
+
+    # 1. Strict component matching (anti-substring & anti-stuffing)
+    gt_r1 = [{"rule_id": "visual.silk_attribution_ambiguity", "component": "R1"}]
+    assert _match_findings([{"rule_id": "visual.silk_attribution_ambiguity", "component": "R10"}], gt_r1) == (0, 1, 1)
+    assert _match_findings([{"rule_id": "visual.silk_attribution_ambiguity", "component": "R1, R2, R3"}], gt_r1) == (0, 1, 1)
+    assert _match_findings([{"rule_id": "visual.silk_attribution_ambiguity", "component": "R1 R2"}], gt_r1) == (0, 1, 1)
+    assert _match_findings([{"rule_id": "visual.silk_attribution_ambiguity", "component": "R1"}], gt_r1) == (1, 0, 0)
+
+    gt_u3 = [{"rule_id": "geometry.via_pad_clearance", "component": "U3"}]
+    assert _match_findings([{"rule_id": "geometry.via_pad_clearance", "component": "U30"}], gt_u3) == (0, 1, 1)
+    assert _match_findings([{"rule_id": "geometry.via_pad_clearance", "component": "U3.1"}], gt_u3) == (1, 0, 0)
+    # Direct eprj3-lens check output format (component inside metrics)
+    assert _match_findings(
+        [{"rule_id": "geometry.via_pad_clearance", "metrics": {"component": "U3", "pin": "1"}}],
+        gt_u3,
+    ) == (1, 0, 0)
+
+    # 2. Strict bool and non-finite numeric rejection
+    assert _answer_match("1", True, is_numeric=False) is False
+    assert _answer_match("0", False, is_numeric=False) is False
+    assert _answer_match(1, True, is_numeric=False) is False
+    assert _answer_match(True, True, is_numeric=False) is True
+    assert _answer_match("Infinity", 10, is_numeric=False) is False
+    assert _answer_match("Infinity", 10.0, is_numeric=True) is False
+    assert _answer_match("-inf", 0.0, is_numeric=True) is False
+    assert _answer_match("1e999", 5, is_numeric=False) is False
+
+    # 3. Blind CASE-XX remapping
+    gt_map = json.loads(GT_PATH.read_text(encoding="utf-8"))["ground_truth"]
+    b2r = {f"CASE-{i:02d}": tid for i, tid in enumerate(gt_map.keys(), start=1)}
+    bmap_file = tmp_path / "blind_id_map.json"
+    bmap_file.write_text(json.dumps({"blind_to_real": b2r}), encoding="utf-8")
+    blind_subs = {
+        cid: {
+            "task_id": cid,
+            "board_verdict": gt_map[rtid]["board_verdict"],
+            "findings": gt_map[rtid]["findings"],
+            "answers": gt_map[rtid]["answers"],
+            "tools_used": gt_map[rtid]["required_tools_g2"],
+        }
+        for cid, rtid in b2r.items()
+    }
+    rep = grade_submissions(blind_subs, ground_truth_path=GT_PATH, group="G2", blind_map_path=bmap_file)
+    assert rep["overall"]["verdict_accuracy"] == 1.0
+    assert rep["overall"]["defect_f1"] == 1.0
+    assert rep["overall"]["clean_board_fpr"] == 0.0

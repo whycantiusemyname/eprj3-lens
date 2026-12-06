@@ -190,7 +190,7 @@
 {"type":"LAYER","ticket":14,"id":"[\"LAYER\",12]"}||{"layerId":12,"layerType":"MULTI","layerName":"Multi-Layer","use":true,"show":true,"locked":false,"activeColor":"#00cccc","activateTransparency":1,"inactiveColor":"#00cccc","inactiveTransparency":0.4}|
 {"type":"LAYER","ticket":15,"id":"[\"LAYER\",13]"}||{"layerId":13,"layerType":"DOCUMENT","layerName":"Document Layer","use":true,"show":true,"locked":false,"activeColor":"#66ccff","activateTransparency":1,"inactiveColor":"#66ccff","inactiveTransparency":0.4}|
 {"type":"LAYER","ticket":16,"id":"[\"LAYER\",14]"}||{"layerId":14,"layerType":"MECHANICAL","layerName":"Mechanical Layer","use":true,"show":true,"locked":false,"activeColor":"#33cc99","activateTransparency":1,"inactiveColor":"#33cc99","inactiveTransparency":0.4}|
-{"type":"RULE","ticket":17,"id":"[\"RULE\",\"SOLDER\",\"default\"]"}||{"ruleContext":{"padTopExpan":2.0,"padBotExpan":2.0,"viaTopExpan":-1000,"viaBotExpan":-1000}}|
+{"type":"RULE","ticket":17,"id":"[\"RULE\",\"SOLDER\",\"default\"]"}||{"ruleState":true,"ruleContext":{"padTopExpan":2.0,"padBotExpan":2.0,"viaTopExpan":-1000,"viaBotExpan":-1000}}|
 {"type":"NET","ticket":18,"id":"[\"NET\",\"GND\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|
 {"type":"NET","ticket":19,"id":"[\"NET\",\"SPI_MISO\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|
 {"type":"NET","ticket":20,"id":"[\"NET\",\"SPI_MOSI\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|

@@ -1822,8 +1822,46 @@ def generate_benchmark_suite(seed: int = 20261207, run_format_validate: bool = F
     }
 
 
-def validate_eprj3_files(root: Path) -> Dict[str, Any]:
-    """Run `lceda-pro format validate` on every .epcb2 and .esch2 under `root`."""
+def _find_max_e_id(lines: List[str]) -> int:
+    """Return the highest numeric `e<N>` record id used inside an .epcb2 file."""
+    import re
+    max_n = 100
+    pat = re.compile(r'"id"\s*:\s*"e(\d+)"')
+    for raw in lines:
+        m = pat.search(raw)
+        if m:
+            v = int(m.group(1))
+            if v > max_n:
+                max_n = v
+    return max_n
+
+
+def _insert_record_cleanly(lines: List[str], ins_idx: int, record_line: str) -> None:
+    """Insert a record line into an .epcb2 stream while preserving EasyEDA Pro `|` record separator syntax.
+
+    In EasyEDA Pro `.epcb2` streams, `|` separates adjacent records (the final line of the file omits trailing `|`).
+    """
+    rec_with_pipe = record_line if record_line.endswith("|") else (record_line + "|")
+    if ins_idx >= len(lines):
+        # Appending at EOF: ensure previous final line ends with `|`, and new final line omits trailing `|`
+        if lines and lines[-1].strip() and not lines[-1].endswith("|"):
+            lines[-1] = lines[-1] + "|"
+        lines.append(rec_with_pipe.rstrip("|"))
+    else:
+        if ins_idx > 0 and lines[ins_idx - 1].strip() and not lines[ins_idx - 1].endswith("|"):
+            lines[ins_idx - 1] = lines[ins_idx - 1] + "|"
+        lines.insert(ins_idx, rec_with_pipe)
+
+
+def validate_eprj3_files(root: Path, baseline_root: Optional[Path] = None) -> Dict[str, Any]:
+    """Run `lceda-pro format validate` on every .epcb2 and .esch2 under `root`.
+
+    Strictly inspects JSON inner `value.ok`, `error_count`, and `warning_count` (never trusts exit code alone).
+    When `baseline_root` is provided (for external real projects that may contain legacy library schema issues),
+    strictly checks delta-zero regression: 0 new errors AND 0 new warnings relative to the unmodified baseline.
+    """
+    from eprj3_lens.verifier import run_lceda_format_validate
+
     lceda_bin = shutil.which("lceda-pro")
     files = (
         [root]
@@ -1833,23 +1871,75 @@ def validate_eprj3_files(root: Path) -> Dict[str, Any]:
     if not lceda_bin:
         return {"validated": False, "reason": "lceda-pro CLI not found on PATH", "file_count": len(files)}
 
+    baseline_counts: Dict[str, Tuple[int, int]] = {}
+    if baseline_root is not None:
+        base_files = (
+            [baseline_root]
+            if baseline_root.is_file()
+            else sorted(list(baseline_root.rglob("*.epcb2")) + list(baseline_root.rglob("*.esch2")))
+        )
+        for bf in base_files:
+            rel_key = bf.name if baseline_root.is_file() else bf.relative_to(baseline_root).as_posix()
+            bres = run_lceda_format_validate(bf)
+            baseline_counts[rel_key] = (int(bres.get("error_count", 0)), int(bres.get("warning_count", 0)))
+
     passed = 0
     failed: List[Dict[str, Any]] = []
+    details: Dict[str, Dict[str, Any]] = {}
     for fpath in files:
-        proc = subprocess.run(
-            [lceda_bin, "format", "validate", "--file", str(fpath)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-        )
-        out = (proc.stdout or "") + (proc.stderr or "")
-        if proc.returncode == 0:
-            passed += 1
+        res = run_lceda_format_validate(fpath)
+        rel_key = fpath.name if root.is_file() else fpath.relative_to(root).as_posix()
+        err_cnt = int(res.get("error_count", 0))
+        warn_cnt = int(res.get("warning_count", 0))
+        details[rel_key] = {
+            "status": res.get("status"),
+            "ok": bool(res.get("ok", False)),
+            "error_count": err_cnt,
+            "warning_count": warn_cnt,
+        }
+        if baseline_root is not None:
+            base_err, base_warn = baseline_counts.get(rel_key, (0, 0))
+            delta_err = err_cnt - base_err
+            delta_warn = warn_cnt - base_warn
+            details[rel_key]["delta_error"] = delta_err
+            details[rel_key]["delta_warning"] = delta_warn
+            if res.get("status") == "ERROR" or delta_err > 0 or delta_warn > 0:
+                failed.append(
+                    {
+                        "file": str(fpath),
+                        "error_count": err_cnt,
+                        "warning_count": warn_cnt,
+                        "baseline_error_count": base_err,
+                        "baseline_warning_count": base_warn,
+                        "delta_error": delta_err,
+                        "delta_warning": delta_warn,
+                        "problems_sample": res.get("problems_sample", [])[:5],
+                    }
+                )
+            else:
+                passed += 1
         else:
-            failed.append({"file": str(fpath), "returncode": proc.returncode, "output": out[:400]})
-    return {"validated": True, "total_files": len(files), "passed": passed, "failed": failed}
+            if res.get("status") == "PASS" and bool(res.get("ok", False)) and err_cnt == 0 and warn_cnt == 0:
+                passed += 1
+            else:
+                failed.append(
+                    {
+                        "file": str(fpath),
+                        "status": res.get("status"),
+                        "ok": bool(res.get("ok", False)),
+                        "error_count": err_cnt,
+                        "warning_count": warn_cnt,
+                        "problems_sample": res.get("problems_sample", [])[:5],
+                    }
+                )
+    return {
+        "validated": True,
+        "mode": "delta_zero" if baseline_root is not None else "strict_zero",
+        "total_files": len(files),
+        "passed": passed,
+        "failed": failed,
+        "files": details,
+    }
 
 
 def validate_all_benchmark_boards() -> Dict[str, Any]:
@@ -1917,6 +2007,7 @@ def mutate_external_eprj3(
     drift_mm: float = 0.85,
     seed: int = 20261207,
     validate: bool = True,
+    top_only_solder_rule: bool = False,
 ) -> Dict[str, Any]:
     """Clone ANY real external `.eprj3` project + fab pack into `out_dir`, inject one
     deterministic local defect without modifying `source_project`, validate every `.epcb2`/`.esch2`
@@ -1990,8 +2081,9 @@ def mutate_external_eprj3(
 
         raw_lines = epcb_path.read_text(encoding="utf-8").splitlines()
         max_t, ins_idx = _find_max_ticket_in_pcb_section(raw_lines)
+        max_e = _find_max_e_id(raw_lines)
         via_line = _rec(
-            {"type": "VIA", "ticket": max_t + 1, "id": f"via_mut_{rng.randint(1000, 9999)}"},
+            {"type": "VIA", "ticket": max_t + 1, "id": f"e{max_e + 1}"},
             {
                 "partitionId": "",
                 "groupId": 0,
@@ -2009,7 +2101,7 @@ def mutate_external_eprj3(
                 "propagationDelay": 0,
             },
         )
-        raw_lines.insert(ins_idx, via_line)
+        _insert_record_cleanly(raw_lines, ins_idx, via_line)
         with epcb_path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(raw_lines) + "\n")
 
@@ -2036,10 +2128,13 @@ def mutate_external_eprj3(
             if head.get("type") == "RULE" and isinstance(head.get("id"), str) and '"SOLDER"' in head["id"]:
                 rc = body.get("ruleContext") if isinstance(body.get("ruleContext"), dict) else {}
                 rc["padTopExpan"] = 0
-                rc["padBotExpan"] = 0
+                if not top_only_solder_rule:
+                    rc["padBotExpan"] = 0
                 body["ruleContext"] = rc
                 replaced_rule = True
                 line = _rec(head, body)
+                if not raw_lines[len(new_lines)].endswith("|"):
+                    line = line.rstrip("|")
             elif head.get("type") == "PAD" and isinstance(body, dict) and cleared_pads < 4:
                 body["topSolderExpansion"] = None
                 cleared_pads += 1
@@ -2049,9 +2144,12 @@ def mutate_external_eprj3(
             max_t, ins_idx = _find_max_ticket_in_pcb_section(new_lines)
             rule_line = _rec(
                 {"type": "RULE", "ticket": max_t + 1, "id": json.dumps(["RULE", "SOLDER", "default"], separators=(",", ":"))},
-                {"ruleContext": {"padTopExpan": 0, "padBotExpan": 0, "viaTopExpan": -1000, "viaBotExpan": -1000}},
+                {
+                    "ruleState": True,
+                    "ruleContext": {"padTopExpan": 0, "padBotExpan": 2.0 if top_only_solder_rule else 0, "viaTopExpan": -1000, "viaBotExpan": -1000},
+                },
             )
-            new_lines.insert(ins_idx, rule_line)
+            _insert_record_cleanly(new_lines, ins_idx, rule_line)
         with epcb_path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(new_lines) + "\n")
         gt_finding = {"rule_id": "file.rule_solder_mask_inheritance", "component": ""}
@@ -2110,7 +2208,7 @@ def mutate_external_eprj3(
             drl_name = next((n for n in entries if n.lower().endswith(".drl") and "npth" not in n.lower()), None)
             if not drl_name:
                 raise ValueError("No PTH .DRL file found in Gerber zip.")
-            entries["Drill_PTH_Duplicate_Injected.DRL"] = entries[drl_name]
+            entries["Drill_PTH_Through_v1.DRL"] = entries[drl_name]
             gt_finding = {"rule_id": "gerber.duplicate_drill", "component": ""}
             details = {"duplicated_from": drl_name}
 
@@ -2147,7 +2245,7 @@ def mutate_external_eprj3(
             for name, blob in entries.items():
                 zout.writestr(name, blob)
 
-    validation = validate_eprj3_files(proj_dst) if validate else {"validated": False}
+    validation = validate_eprj3_files(proj_dst, baseline_root=src) if validate else {"validated": False}
     if validate and validation.get("validated") and validation.get("failed"):
         raise RuntimeError(f"Mutated project failed `lceda-pro format validate`: {validation['failed']}")
 

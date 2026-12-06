@@ -394,7 +394,7 @@
       "answers": {
         "missing_gbs_component": "U2",
         "has_stiffener_via_error": true,
-        "vdd_disp_max_delta_t_c": 0.0
+        "vdd_disp_max_delta_t_c": 179.61
       },
       "numeric_fields": [
         "vdd_disp_max_delta_t_c"

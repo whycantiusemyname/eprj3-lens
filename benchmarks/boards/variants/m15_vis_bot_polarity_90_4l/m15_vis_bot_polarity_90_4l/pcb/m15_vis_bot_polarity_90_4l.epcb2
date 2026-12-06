@@ -151,7 +151,7 @@
 {"type":"LAYER","ticket":16,"id":"[\"LAYER\",14]"}||{"layerId":14,"layerType":"MECHANICAL","layerName":"Mechanical Layer","use":true,"show":true,"locked":false,"activeColor":"#33cc99","activateTransparency":1,"inactiveColor":"#33cc99","inactiveTransparency":0.4}|
 {"type":"LAYER","ticket":17,"id":"[\"LAYER\",15]"}||{"layerId":15,"layerType":"INNER","layerName":"Inner1 (GND)","use":true,"show":true,"locked":false,"activeColor":"#00aa55","activateTransparency":1,"inactiveColor":"#00aa55","inactiveTransparency":0.4}|
 {"type":"LAYER","ticket":18,"id":"[\"LAYER\",16]"}||{"layerId":16,"layerType":"INNER","layerName":"Inner2 (PWR)","use":true,"show":true,"locked":false,"activeColor":"#cc8800","activateTransparency":1,"inactiveColor":"#cc8800","inactiveTransparency":0.4}|
-{"type":"RULE","ticket":19,"id":"[\"RULE\",\"SOLDER\",\"default\"]"}||{"ruleContext":{"padTopExpan":2.0,"padBotExpan":2.0,"viaTopExpan":-1000,"viaBotExpan":-1000}}|
+{"type":"RULE","ticket":19,"id":"[\"RULE\",\"SOLDER\",\"default\"]"}||{"ruleState":true,"ruleContext":{"padTopExpan":2.0,"padBotExpan":2.0,"viaTopExpan":-1000,"viaBotExpan":-1000}}|
 {"type":"NET","ticket":20,"id":"[\"NET\",\"GND\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|
 {"type":"NET","ticket":21,"id":"[\"NET\",\"USB_DM\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|
 {"type":"NET","ticket":22,"id":"[\"NET\",\"USB_DP\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|

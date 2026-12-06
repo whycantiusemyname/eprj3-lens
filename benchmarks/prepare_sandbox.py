@@ -131,7 +131,7 @@ def _sanitize_record_stream_titles(src_file: Path, dst_file: Path, neutral_title
 
 
 def _stage_neutral_board(src_paths: Dict[str, str], dst_root: Path, neutral_name: str) -> Dict[str, str]:
-    """Copy a board and its fab pack into dst_root with completely neutral filenames."""
+    """Copy a board (including all multi-page schematics in its board sch/ folder) and fab pack with neutral names."""
     proj_dir = dst_root / neutral_name
     pcb_dir = proj_dir / "pcb"
     sch_dir = proj_dir / "sch" / neutral_name
@@ -150,9 +150,22 @@ def _stage_neutral_board(src_paths: Dict[str, str], dst_root: Path, neutral_name
     )
 
     epcb_dst = pcb_dir / f"{neutral_name}.epcb2"
-    esch_dst = sch_dir / f"{neutral_name}_Main.esch2"
     _sanitize_record_stream_titles(BENCH_ROOT / src_paths["epcb"], epcb_dst, neutral_name)
-    _sanitize_record_stream_titles(BENCH_ROOT / src_paths["esch"], esch_dst, f"{neutral_name}_Main")
+
+    src_esch = BENCH_ROOT / src_paths["esch"]
+    sibling_eschs = sorted(src_esch.parent.glob("*.esch2")) if src_esch.parent.is_dir() else []
+    if src_esch.is_file() and src_esch.suffix.lower() == ".esch2":
+        ordered_eschs = [src_esch] + [p for p in sibling_eschs if p.resolve() != src_esch.resolve()]
+    else:
+        ordered_eschs = sibling_eschs
+
+    esch_dst = sch_dir / f"{neutral_name}_S01.esch2"
+    if ordered_eschs:
+        for idx, sfile in enumerate(ordered_eschs, start=1):
+            dst_s = sch_dir / f"{neutral_name}_S{idx:02d}.esch2"
+            _sanitize_record_stream_titles(sfile, dst_s, f"{neutral_name}_S{idx:02d}")
+    else:
+        _sanitize_record_stream_titles(src_esch, esch_dst, f"{neutral_name}_S01")
 
     gerber_dst = fab_dir / "Gerber.zip"
     bom_dst = fab_dir / "BOM.csv"
@@ -165,14 +178,20 @@ def _stage_neutral_board(src_paths: Dict[str, str], dst_root: Path, neutral_name
         "project_dir": proj_dir.relative_to(dst_root.parent).as_posix(),
         "epcb": epcb_dst.relative_to(dst_root.parent).as_posix(),
         "esch": esch_dst.relative_to(dst_root.parent).as_posix(),
+        "sch_page_count": len(ordered_eschs) if ordered_eschs else 1,
         "gerber_zip": gerber_dst.relative_to(dst_root.parent).as_posix(),
         "bom": bom_dst.relative_to(dst_root.parent).as_posix(),
         "cpl": cpl_dst.relative_to(dst_root.parent).as_posix(),
     }
 
 
-def _emit_g0_baseline_artifacts(staged_proj_dir: Path, out_dir: Path, prefix: str = "board") -> Dict[str, str]:
-    """Create the G0 baseline raw metadata JSON + low-resolution full-board overview PNG."""
+def _emit_g0_baseline_artifacts(
+    staged_proj_dir: Path,
+    out_dir: Path,
+    prefix: str = "board",
+    display_id: str = "CASE",
+) -> Dict[str, str]:
+    """Create the G0 baseline raw metadata JSON + low-resolution full-board overview PNG with neutral title."""
     board = parse_eprj3(staged_proj_dir)
     x0, y0, x1, y1 = board.bbox
     raw_meta = {
@@ -206,6 +225,7 @@ def _emit_g0_baseline_artifacts(staged_proj_dir: Path, out_dir: Path, prefix: st
             preset="all",
             scale_px_per_mm=16.0,
             margin_mm=1.5,
+            title_override=f"{display_id} ({prefix}) | Overview",
         ),
         output_path=png_path,
     )
@@ -215,10 +235,16 @@ def _emit_g0_baseline_artifacts(staged_proj_dir: Path, out_dir: Path, prefix: st
     }
 
 
-def _build_task_prompt_md(task: Dict[str, Any], group: str, staged: Dict[str, Any], g0_files: Optional[Dict[str, Any]] = None) -> str:
+def _build_task_prompt_md(
+    task: Dict[str, Any],
+    display_id: str,
+    group: str,
+    staged: Dict[str, Any],
+    g0_files: Optional[Dict[str, Any]] = None,
+) -> str:
     ginfo = GROUPS[group]
     lines = [
-        f"# Benchmark Task `{task['task_id']}` (Group `{group}` — `{ginfo['name']}`)",
+        f"# Benchmark Task `{display_id}` (Group `{group}` — `{ginfo['name']}`)",
         "",
         f"## Ablation Rules (`{group}`)",
         f"- {ginfo['description']}",
@@ -233,25 +259,36 @@ def _build_task_prompt_md(task: Dict[str, Any], group: str, staged: Dict[str, An
     lines.extend(
         [
             "",
+            "## Common Evaluation Conventions",
+            "- **Physics defaults**: Use standard `eprj3-lens` defaults (FR4 `1.6 mm` thickness, `20 µm` via plating, default mesh resolution `0.15/0.20 mm`, default source/load port inference, and default IPC-2152 thermal/IR thresholds).",
+            "- **Answer formatting**: Provide numeric fields as plain JSON numbers without unit strings (e.g. `18.42`, not `\"18.42 mm\"`); provide pin numbers as plain identifiers without prefixes (e.g. `\"1\"`, not `\"Pin 1\"`).",
+            "- **Scoped sign-off exclusions**: Thermal vias inside exposed power/EPAD pads, silkscreen over tented vias, and board-level legacy `file.format_validate` schema warnings are NOT counted as scoped component `ERROR` defects.",
+            "",
             "## Files in This Task Sandbox",
-            f"- Primary board project: `{staged['board']['project_dir']}`",
-            f"- Gerber pack: `{staged['board']['gerber_zip']}`",
-            f"- BOM: `{staged['board']['bom']}`",
-            f"- CPL: `{staged['board']['cpl']}`",
         ]
     )
-    if "board_rev_b" in staged:
-        lines.extend(
-            [
-                f"- Comparison board (Revision B): `{staged['board_rev_b']['project_dir']}`",
-                f"- Revision B Gerber pack: `{staged['board_rev_b']['gerber_zip']}`",
-            ]
-        )
-    if g0_files:
+    if group == "G0" and g0_files:
         lines.append(f"- Baseline low-res overview image: `{g0_files['board']['overview_lowres_png']}`")
         lines.append(f"- Baseline raw summary JSON: `{g0_files['board']['raw_summary']}`")
         if "board_rev_b" in g0_files:
             lines.append(f"- Revision B low-res overview image: `{g0_files['board_rev_b']['overview_lowres_png']}`")
+            lines.append(f"- Revision B raw summary JSON: `{g0_files['board_rev_b']['raw_summary']}`")
+    else:
+        lines.extend(
+            [
+                f"- Primary board project: `{staged['board']['project_dir']}`",
+                f"- Gerber pack: `{staged['board']['gerber_zip']}`",
+                f"- BOM: `{staged['board']['bom']}`",
+                f"- CPL: `{staged['board']['cpl']}`",
+            ]
+        )
+        if "board_rev_b" in staged:
+            lines.extend(
+                [
+                    f"- Comparison board (Revision B): `{staged['board_rev_b']['project_dir']}`",
+                    f"- Revision B Gerber pack: `{staged['board_rev_b']['gerber_zip']}`",
+                ]
+            )
 
     lines.extend(
         [
@@ -275,7 +312,7 @@ def _build_task_prompt_md(task: Dict[str, Any], group: str, staged: Dict[str, An
             "```json",
             json.dumps(
                 {
-                    "task_id": task["task_id"],
+                    "task_id": display_id,
                     "board_verdict": "PASS | FAIL",
                     "findings": [{"rule_id": "...", "component": "...", "severity": "ERROR", "message": "..."}],
                     "answers": {k: "<value>" for k in task.get("expected_answer_fields", {})},
@@ -296,13 +333,23 @@ def prepare_sandbox(
     out_dir: Optional[Path] = None,
     task_ids: Optional[Sequence[str]] = None,
     tasks_file: Path = TASKS_PATH,
+    blind_ids: bool = True,
+    blind_map_out: Optional[Path] = None,
 ) -> Path:
-    """Export an isolated, anti-cheat blind sandbox for the requested ablation group."""
+    """Export an isolated, anti-cheat blind sandbox for the requested ablation group.
+
+    Anti-cheat guarantees:
+      - NEVER copies answer_key/ or ground_truth.json
+      - Strips `title` and `tier` from manifest.json
+      - Replaces task IDs with neutral `CASE-01`..`CASE-NN` inside the sandbox and writes
+        `blind_id_map.json` OUTSIDE the sandbox root for `benchmarks/grade.py --blind-map`
+      - For G0, deletes raw `board/` and `board_rev_b/` folders after emitting low-res overview + summary
+    """
     group = group.upper()
     if group not in GROUPS:
         raise ValueError(f"Unsupported group '{group}'. Choose from {list(GROUPS)}.")
 
-    payload = json.loads(tasks_file.read_text(encoding="utf-8"))
+    payload = json.loads(Path(tasks_file).read_text(encoding="utf-8"))
     all_tasks: List[Dict[str, Any]] = payload["tasks"]
     if task_ids:
         wanted = {t.strip().upper() for t in task_ids if t.strip()}
@@ -325,42 +372,53 @@ def prepare_sandbox(
         shutil.copy2(SKILL_SOURCE, target / "SKILL.md")
 
     manifest_tasks: List[Dict[str, Any]] = []
-    for task in selected:
-        tid = task["task_id"]
-        tdir = target / "tasks" / tid
+    blind_to_real: Dict[str, str] = {}
+    real_to_blind: Dict[str, str] = {}
+
+    for idx, task in enumerate(selected, start=1):
+        real_tid = task["task_id"]
+        display_id = f"CASE-{idx:02d}" if blind_ids else real_tid
+        blind_to_real[display_id] = real_tid
+        real_to_blind[real_tid] = display_id
+
+        tdir = target / "tasks" / display_id
         tdir.mkdir(parents=True, exist_ok=True)
 
+        neutral_slug = display_id.lower().replace("-", "_")
         staged: Dict[str, Any] = {
-            "board": _stage_neutral_board(task["board_paths"], tdir / "board", f"{tid.lower()}_board"),
+            "board": _stage_neutral_board(task["board_paths"], tdir / "board", f"{neutral_slug}_board"),
         }
         if "compare_board_paths" in task:
             staged["board_rev_b"] = _stage_neutral_board(
-                task["compare_board_paths"], tdir / "board_rev_b", f"{tid.lower()}_rev_b"
+                task["compare_board_paths"], tdir / "board_rev_b", f"{neutral_slug}_rev_b"
             )
 
         g0_files: Optional[Dict[str, Any]] = None
         if group == "G0":
             g0_files = {
-                "board": _emit_g0_baseline_artifacts(tdir / staged["board"]["project_dir"], tdir, prefix="board"),
+                "board": _emit_g0_baseline_artifacts(
+                    tdir / staged["board"]["project_dir"], tdir, prefix="board", display_id=display_id
+                ),
             }
             if "board_rev_b" in staged:
                 g0_files["board_rev_b"] = _emit_g0_baseline_artifacts(
-                    tdir / staged["board_rev_b"]["project_dir"], tdir, prefix="board_rev_b"
+                    tdir / staged["board_rev_b"]["project_dir"], tdir, prefix="board_rev_b", display_id=display_id
                 )
+            # Remove raw source/fab directories in G0 so host agents cannot grep raw .epcb2/CPL.csv
+            shutil.rmtree(tdir / "board", ignore_errors=True)
+            shutil.rmtree(tdir / "board_rev_b", ignore_errors=True)
 
-        prompt_md = _build_task_prompt_md(task, group, staged, g0_files=g0_files)
+        prompt_md = _build_task_prompt_md(task, display_id, group, staged, g0_files=g0_files)
         (tdir / "task_prompt.md").write_text(prompt_md, encoding="utf-8")
 
         manifest_tasks.append(
             {
-                "task_id": tid,
-                "tier": task["tier"],
-                "title": task["title"],
+                "task_id": display_id,
                 "profile": task["profile"],
-                "task_dir": f"tasks/{tid}",
-                "prompt_file": f"tasks/{tid}/task_prompt.md",
-                "board": staged["board"],
-                "board_rev_b": staged.get("board_rev_b"),
+                "task_dir": f"tasks/{display_id}",
+                "prompt_file": f"tasks/{display_id}/task_prompt.md",
+                "board": None if group == "G0" else staged["board"],
+                "board_rev_b": None if group == "G0" else staged.get("board_rev_b"),
                 "g0_artifacts": g0_files,
                 "expected_answer_fields": task["expected_answer_fields"],
             }
@@ -379,6 +437,25 @@ def prepare_sandbox(
         "tasks": manifest_tasks,
     }
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Write blind ID map strictly OUTSIDE the sandbox directory
+    map_path = Path(blind_map_out).resolve() if blind_map_out else (target.parent / f"{target.name}_blind_id_map.json")
+    map_path.parent.mkdir(parents=True, exist_ok=True)
+    map_path.write_text(
+        json.dumps(
+            {
+                "benchmark": payload.get("benchmark", "eprj3-lens-bench"),
+                "group": group,
+                "sandbox_dir": str(target),
+                "blind_to_real": blind_to_real,
+                "real_to_blind": real_to_blind,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return target
 
 
@@ -386,7 +463,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Export anti-cheat blind sandboxes for eprj3-lens-bench v1.0.")
     parser.add_argument("--group", choices=["G0", "G1", "G2", "ALL"], default="ALL", help="Ablation group to export.")
     parser.add_argument("--out-dir", type=Path, default=None, help="Output directory (defaults to benchmarks/.sandbox_out/<group>).")
-    parser.add_argument("--tasks", type=str, default=None, help="Comma-separated task IDs (e.g. T1-01,T3V-01).")
+    parser.add_argument("--tasks-file", type=Path, default=TASKS_PATH, help="Task definition JSON file (e.g. benchmarks/tasks/real_tasks.json).")
+    parser.add_argument("--tasks", type=str, default=None, help="Comma-separated real task IDs to include.")
+    parser.add_argument("--blind-map-out", type=Path, default=None, help="Optional path outside sandbox to save blind_id_map.json.")
+    parser.add_argument("--no-blind-ids", action="store_true", help="Keep original task IDs (for local debugging only).")
     args = parser.parse_args(argv)
 
     task_list = [s.strip() for s in args.tasks.split(",")] if args.tasks else None
@@ -394,7 +474,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     exported: Dict[str, str] = {}
     for g in groups:
         dst = (args.out_dir / g) if (args.out_dir and len(groups) > 1) else args.out_dir
-        out = prepare_sandbox(group=g, out_dir=dst, task_ids=task_list)
+        bmap = args.blind_map_out if (args.blind_map_out and len(groups) == 1) else None
+        out = prepare_sandbox(
+            group=g,
+            out_dir=dst,
+            task_ids=task_list,
+            tasks_file=args.tasks_file,
+            blind_ids=not args.no_blind_ids,
+            blind_map_out=bmap,
+        )
         exported[g] = str(out)
     print(json.dumps({"exported": exported}, indent=2, ensure_ascii=False))
     return 0

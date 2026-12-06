@@ -713,12 +713,13 @@ def emit_benchmark_board(
         _rec(
             {"type": "RULE", "ticket": t, "id": json.dumps(["RULE", "SOLDER", "default"], separators=(",", ":"))},
             {
+                "ruleState": True,
                 "ruleContext": {
                     "padTopExpan": round(rule_solder_top_mm * MM_TO_MIL, 3),
                     "padBotExpan": round(rule_solder_bot_mm * MM_TO_MIL, 3),
                     "viaTopExpan": -1000,
                     "viaBotExpan": -1000,
-                }
+                },
             },
         )
     )
