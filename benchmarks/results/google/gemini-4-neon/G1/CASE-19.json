@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Non-EPAD via-in-pad on R4.1 (GND) at (68.821, 16.114) mm (via e11296, 0.25 mm drill / 0.50 mm OD) was not removed in Revision B; only R3.1's offending via at (67.969, 17.231) mm was removed."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

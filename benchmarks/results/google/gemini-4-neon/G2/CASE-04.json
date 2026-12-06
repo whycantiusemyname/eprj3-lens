@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Net VBUS at 5.0 A on FR4 (1oz) has BLOCKER thermal rise: max_delta_t_c=117.47 C, max_ir_drop_mv=23.881 mV (2oz remains BLOCKER at 92.64 C) due to via current bottleneck near USB2."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

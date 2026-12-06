@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removed the offending via-in-pad on C12 (via_count decreased from 151 to 150), while the offending drill via inside C13's bottom pad remains present."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": []
+}

@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS at 5.0 A on 1oz FR4: current crowds through the narrow USB-C VBUS pin stubs and via transitions (about 1.4 mm combined effective width). Estimated IPC-2152 rise is about 31 C, which is above the OK threshold."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 41.6,
+    "delta_t_1oz_c": 30.7,
+    "delta_t_2oz_c": 9.8,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": []
+}

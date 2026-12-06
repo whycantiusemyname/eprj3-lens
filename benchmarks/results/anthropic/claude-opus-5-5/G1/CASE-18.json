@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision A had GND vias e8313 at (9.398, 5.663) in C12.1 and e8314 at (10.541, 5.663) in C13.1 (drill penetrates non-EPAD pad, drill_edge=-0.395 mm). In Revision B the via in C12.1 is removed, but a GND via (od 0.5 / hole 0.25, now e8313) remains at (10.541, 5.663) inside C13.1; run_checks still reports geometry.via_pad_clearance ERROR on C13.1. Fix is incomplete."
+    }
+  ],
+  "answers": {
+    "fixed_components": ["C12"],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region"
+  ]
+}

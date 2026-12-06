@@ -1,0 +1,18 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The printed R1 designator sits beside the R2 pad pair, making the intended resistor ambiguous during rework."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": []
+}

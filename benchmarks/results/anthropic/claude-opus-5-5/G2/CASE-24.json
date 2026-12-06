@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-24",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "fixed_components": [
+      "C12",
+      "C13"
+    ],
+    "unfixed_component": "NONE",
+    "both_fixed": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

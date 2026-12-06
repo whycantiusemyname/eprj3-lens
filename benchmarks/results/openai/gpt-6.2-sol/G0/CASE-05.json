@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VSYS",
+      "severity": "ERROR",
+      "message": "The estimated 1 oz temperature rise at the charger fan-out is about 23.3 C at 1 A, above the 20 C task limit. The estimate depends on the assumed escape width."
+    }
+  ],
+  "answers": {
+    "delta_t_1oz_c": 23.3,
+    "delta_t_2oz_c": 7.4,
+    "severity_1oz": "WARN",
+    "severity_2oz": "OK"
+  },
+  "tools_used": []
+}

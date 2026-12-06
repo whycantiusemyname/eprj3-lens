@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "file.rule_solder_mask_inheritance",
+      "severity": "ERROR",
+      "message": "The top solder mask openings appear to match the copper pads, consistent with an estimated 0.0 mm top-pad expansion."
+    },
+    {
+      "rule_id": "gerber.silk_gto_defects",
+      "component": "GTO",
+      "severity": "ERROR",
+      "message": "Visible top silkscreen extends approximately 2.55 mm beyond the specified x = 50 mm right edge. The estimate is from the overview raster."
+    }
+  ],
+  "answers": {
+    "rule_solder_pad_top_mm": 0,
+    "has_right_edge_gto_protrusion": true,
+    "right_edge_gto_protrusion_mm": 2.55
+  },
+  "tools_used": []
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Via e8313 (VSYS) drill penetrates non-EPAD SMD pad U3.1 (VSYS) of ME6217C33M5G SOT-23-5 [drill_edge=-0.425 mm, ring_edge=-0.550 mm] - via-in-pad solder wicking risk; visually confirmed in U3 microscope view."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Gerber.zip",
+      "severity": "ERROR",
+      "message": "Duplicate Excellon PTH drill files in package: Drill_PTH_Through.DRL and Drill_PTH_Through_v1.DRL share 233/233 (100%) overlapping hits; Drill_PTH_Through_Via.DRL also overlaps Drill_PTH_Through_v1.DRL 149/149 (100%)."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": ["run_checks", "slice_region", "render_view"]
+}

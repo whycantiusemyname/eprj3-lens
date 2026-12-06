@@ -1,0 +1,23 @@
+{
+    "task_id":  "CASE-19",
+    "board_verdict":  "FAIL",
+    "findings":  [
+                     {
+                         "rule_id":  "visual.incomplete_revision_fix",
+                         "component":  "R4",
+                         "severity":  "ERROR",
+                         "message":  "Rev B still has GND via (0.25 mm drill / 0.5 mm OD) at (68.821, 16.114) mm centered in non-EPAD pad R4.1 (GND); run_checks on Rev B still reports VIA_IN_NON_EPAD_PAD on R4.1. R3.1 CFG1 via at (67.969, 17.231) mm was removed (Rev A 12 vias -\u003e Rev B 11 vias in window)."
+                     }
+                 ],
+    "answers":  {
+                    "fixed_components":  [
+                                             "R3"
+                                         ],
+                    "unfixed_component":  "R4",
+                    "both_fixed":  false
+                },
+    "tools_used":  [
+                       "slice_region",
+                       "run_checks"
+                   ]
+}

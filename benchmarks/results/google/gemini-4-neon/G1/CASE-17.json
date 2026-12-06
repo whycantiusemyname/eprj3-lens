@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real Gerber top paste layer (GTP) has 0% solder paste coverage on all 8 SMD pads of U4 (U4.1-U4.8, GS8626-SR, SOP-8), whereas source .epcb2 expects 100% paste coverage. X1 (25MHz crystal) has all 4 pads cleanly matched in GTP."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

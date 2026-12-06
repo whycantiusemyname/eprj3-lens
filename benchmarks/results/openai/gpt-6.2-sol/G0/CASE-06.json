@@ -1,0 +1,12 @@
+{
+  "task_id": "CASE-06",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "u1_pad_count": 129,
+    "u1_angle_deg": 90,
+    "ir_drop_1oz_mv": 5.0,
+    "delta_t_1oz_c": 5.4
+  },
+  "tools_used": []
+}

@@ -1,0 +1,18 @@
+{
+  "task_id": "CASE-20",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_over_pad",
+      "component": "X1",
+      "severity": "ERROR",
+      "message": "Top silkscreen lettering visibly crosses the upper-right solder-mask opening of X1 in the board overview. Final manufacturing silk clipping cannot be verified from the supplied view."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "X1",
+    "scoped_error_count": 1,
+    "is_region_clean": false
+  },
+  "tools_used": []
+}

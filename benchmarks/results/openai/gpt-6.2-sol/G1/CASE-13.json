@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "The bottom Gerber pin-1 dot is at (18.614, 26.202) mm, on the pin-5 side of U5. The physical pin-1 pad and the bottom CPL pin-1 coordinate are at (14.915, 22.392) mm."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "slice_region",
+    "run_checks"
+  ]
+}

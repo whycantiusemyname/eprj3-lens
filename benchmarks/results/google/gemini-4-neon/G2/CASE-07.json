@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VIN",
+      "severity": "ERROR",
+      "message": "Net VIN at 5.0 A on FR4 remains BLOCKER even at 2oz (70 um) copper: max_delta_t_c=58.33 C, max_current_density=186.57 A/mm2, max_ir_drop_mv=21.871 mV (1oz was 77.69 C, 39.289 mV, BLOCKER). VDD33 at 0.8 A improves from WARN (67.241 mV, 7.69 C) at 1oz to OK (35.522 mV, 4.82 C) at 2oz."
+    }
+  ],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 67.241,
+    "vin_severity_2oz": "BLOCKER"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

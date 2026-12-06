@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "PA_39_I2C3_SDA",
+      "severity": "ERROR",
+      "message": "Signal net PA_39_I2C3_SDA crosses reference-plane voids/keepout boundaries over its primary GND reference plane (layer 3)."
+    }
+  ],
+  "answers": {
+    "reference_layer_id": 3,
+    "signal_length_mm": 31.5,
+    "split_count": 2,
+    "u5_device_name": "CH340N"
+  },
+  "tools_used": []
+}

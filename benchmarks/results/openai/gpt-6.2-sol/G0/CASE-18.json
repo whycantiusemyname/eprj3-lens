@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removes the drill from the lower C12 pad, while the drill in the lower C13 pad is still visible. The reported board via count decreases from 151 to 150."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": []
+}

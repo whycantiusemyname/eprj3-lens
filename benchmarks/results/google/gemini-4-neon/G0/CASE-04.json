@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Net VBUS at 5.0 A (1oz FR4) exceeds OK thermal threshold due to narrow fanout neck and via constriction at USB2 VBUS pins (estimated delta_T ~32.5 C, IR drop ~24.5 mV; severity WARN)."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 24.5,
+    "delta_t_1oz_c": 32.5,
+    "delta_t_2oz_c": 13.8,
+    "severity_1oz": "WARN"
+  },
+  "tools_used": []
+}

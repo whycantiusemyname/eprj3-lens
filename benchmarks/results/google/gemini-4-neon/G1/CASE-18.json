@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removed the offending non-EPAD via-in-pad drill on C12.1 at (9.398, 5.663) mm, but left the offending non-EPAD via-in-pad drill (e8313, 0.250 mm hole / 0.500 mm OD) penetrating C13.1 (GND) at (10.541, 5.663) mm unfixed."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

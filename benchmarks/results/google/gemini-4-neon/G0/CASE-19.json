@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Offending non-EPAD via-in-pad drill on R4 remains present in Revision B; only R3's via-in-pad was removed (via_count decreased from 424 to 423)."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": []
+}

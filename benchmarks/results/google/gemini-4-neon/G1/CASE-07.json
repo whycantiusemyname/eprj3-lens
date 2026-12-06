@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VIN",
+      "severity": "ERROR",
+      "message": "VIN rail at 5.0 A on FR4 remains BLOCKER at 2oz copper (max IR drop 21.871 mV, max delta-T 58.33 C, max current density 186.57 A/mm^2; 1oz was 39.289 mV, 77.69 C, BLOCKER)."
+    }
+  ],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 67.241,
+    "vin_severity_2oz": "BLOCKER"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

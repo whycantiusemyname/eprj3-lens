@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 dot at (18.613, 26.202) mm and body U-notch at y=26.797 mm are rotated 180 degrees onto the Pin-5 side (20.280, 26.202) mm, opposite to U5's physical Pin-1 pad (CH_USB_DP) at (14.915, 22.392) mm. U6 bottom silkscreen Pin-1 dots at (27.051, 10.795) mm and (26.585, 12.052) mm correctly match U6 physical Pin-1 at (27.219, 12.052) mm."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

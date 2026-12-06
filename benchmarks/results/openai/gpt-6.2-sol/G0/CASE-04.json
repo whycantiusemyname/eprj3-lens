@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "The estimated connector-to-plane constriction gives a 1 oz temperature rise of about 43.1 C at 5 A. This is a screening estimate from the overview."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 30.3,
+    "delta_t_1oz_c": 43.1,
+    "delta_t_2oz_c": 13.7,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": []
+}

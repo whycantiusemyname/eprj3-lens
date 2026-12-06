@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VSYS",
+      "severity": "ERROR",
+      "message": "Net VSYS at 1.0 A on FR4 (1oz) exceeds the 20.0 C thermal limit with max_delta_t_c=33.96 C (severity=BLOCKER, max_ir_drop_mv=19.063 mV); at 2oz max_delta_t_c=11.07 C (severity=WARN)."
+    }
+  ],
+  "answers": {
+    "delta_t_1oz_c": 33.96,
+    "delta_t_2oz_c": 11.07,
+    "severity_1oz": "BLOCKER",
+    "severity_2oz": "WARN"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

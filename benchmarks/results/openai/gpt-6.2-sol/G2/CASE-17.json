@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "The exported GTP has 0% paste coverage on all eight U4 pads, where the PCB source expects 100%. X1 retains four matching apertures."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

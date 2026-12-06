@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Rev B PCB source removes the via on C12 pad 1 at (9.398, 5.663) mm and retains the 0.25 mm drill on C13 pad 1 at (10.541, 5.663) mm. The Rev B Excellon has no hit at either pad, while Rev A Excellon shows only the C12 hit. The source and exported drills therefore disagree about C13."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

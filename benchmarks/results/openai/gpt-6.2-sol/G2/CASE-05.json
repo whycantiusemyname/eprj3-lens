@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VSYS",
+      "severity": "ERROR",
+      "message": "At 1.0 A on 1 oz FR4, peak temperature rise is 33.96 C near (13.65, 7.80) mm, exceeding the 20.0 C limit."
+    }
+  ],
+  "answers": {
+    "delta_t_1oz_c": 33.96,
+    "delta_t_2oz_c": 11.07,
+    "severity_1oz": "BLOCKER",
+    "severity_2oz": "WARN"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

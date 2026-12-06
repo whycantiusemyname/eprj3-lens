@@ -1,0 +1,26 @@
+{
+  "task_id": "CASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "file.rule_solder_mask_inheritance",
+      "component": "RULE.SOLDER",
+      "severity": "ERROR",
+      "message": "117 top pads across 11 components inherit a 0.000 mm top solder mask expansion."
+    },
+    {
+      "rule_id": "gerber.silk_gto_defects",
+      "component": "GTO",
+      "severity": "WARNING",
+      "message": "The right-side silkscreen reaches x = 52.875 mm, 1.875 mm beyond the exported GKO right edge at x = 51 mm."
+    }
+  ],
+  "answers": {
+    "rule_solder_pad_top_mm": 0,
+    "has_right_edge_gto_protrusion": true,
+    "right_edge_gto_protrusion_mm": 1.875
+  },
+  "tools_used": [
+    "run_checks"
+  ]
+}

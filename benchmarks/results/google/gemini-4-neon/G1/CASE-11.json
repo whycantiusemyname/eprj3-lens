@@ -1,0 +1,28 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Via e8313 (VSYS, 0.25 mm drill / 0.50 mm OD) at (11.908, 7.046) mm penetrates non-EPAD SMD pad U3.1 (VSYS) (drill_edge=-0.425 mm, ring_edge=-0.550 mm)."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Gerber.zip",
+      "severity": "ERROR",
+      "message": "Duplicate PTH drill files in Gerber.zip: Drill_PTH_Through.DRL and Drill_PTH_Through_v1.DRL share 233/233 (100.0%) overlapping hits (and Drill_PTH_Through_Via.DRL shares 149/149 hits with Drill_PTH_Through_v1.DRL)."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

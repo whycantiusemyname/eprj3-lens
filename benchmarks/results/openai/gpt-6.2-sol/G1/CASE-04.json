@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 5.0 A with 1 oz copper, VBUS has BLOCKER severity with a maximum temperature rise of 117.47 °C and an IR drop of 23.881 mV. Via e2190 is the hottest reported via."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

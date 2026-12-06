@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "U2 (CH211D, QFN-20 3x3 EP1.7, bottom, rot 0): physical Pin-1 pad is at (74.731, 8.95) mm (CPL pad X/Y agrees; footprint component-marking dot at ~(74.73, 8.25) near Pin-1), but the bottom silkscreen (GBO) Pin-1 dot (0.254 mm round stroke) is at ~(78.136, 11.021) mm, outside the diagonally opposite Pin-10/Pin-11 corner. Silk Pin-1 marking does not match the physical Pin-1 pad. U3 (ETA2807, SOT-23-6, rot 270) silk dot at ~(66.81, 17.297) correctly sits beside its Pin-1 pad at (67.532, 17.145); no GBS/GBP or via-clearance defects found on U2/U3 pads."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region"
+  ]
+}

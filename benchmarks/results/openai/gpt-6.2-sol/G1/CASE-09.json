@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "PA_39_I2C3_SDA",
+      "severity": "ERROR",
+      "message": "The signal crosses 2 gaps in GND on reference layer 15."
+    }
+  ],
+  "answers": {
+    "reference_layer_id": 15,
+    "signal_length_mm": 20.159,
+    "split_count": 2,
+    "u5_device_name": "CH340N"
+  },
+  "tools_used": [
+    "slice_region",
+    "analyze_physics"
+  ]
+}

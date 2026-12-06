@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 5.0 A on 1 oz FR4, peak temperature rise is 117.47 C near (9.15, 12.90) mm and maximum IR drop is 23.881 mV. The solver reports BLOCKER."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

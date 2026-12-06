@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 circular marker and orientation notch on U5 (CH340N) are placed at the top-left corner beside Pin 5 (5:CH_3V3), 180 degrees opposite the physical Pin-1 pad (1:CH_USB_DP) at bottom-right in the mirrored bottom view. Confirmed in both .epcb2 and real Gerber GBO; U6 (NS4150B) is clean."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

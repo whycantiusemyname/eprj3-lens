@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "PA_39_I2C3_SDA",
+      "severity": "ERROR",
+      "message": "Estimated one GND reference-plane split crossing along PA_39_I2C3_SDA. The overview lacks labeled signal routing and internal-plane geometry, so the crossing is unverified."
+    }
+  ],
+  "answers": {
+    "reference_layer_id": 21,
+    "signal_length_mm": 36.8,
+    "split_count": 1,
+    "u5_device_name": "CH340N"
+  },
+  "tools_used": []
+}

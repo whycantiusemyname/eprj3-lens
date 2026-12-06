@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "U5 (CH340N, SOP-8, bottom, rot 90): physical Pin-1 pad is at (14.915, 22.392) mm (CPL pad X/Y agrees; footprint component-marking dot also at ~(14.60, 21.85)), but the bottom silkscreen (GBO) Pin-1 dot (0.3 mm round stroke) sits at ~(18.61, 26.202) mm inside the body outline at the diagonally opposite Pin-5/Pin-4 end. Silk Pin-1 marking does not match the physical Pin-1 pad. GBS/GBP coverage and via clearance for U5/U6 pads are clean; U6 silk dots at (26.59, 12.052) and (27.05, 10.795) correctly flank its Pin-1 pad at (27.219, 12.052)."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region"
+  ]
+}

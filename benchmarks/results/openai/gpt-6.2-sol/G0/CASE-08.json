@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.decoupling_loop",
+      "component": "C58",
+      "severity": "ERROR",
+      "message": "Estimated 3V3 bypass loop between U4 and C58 is about 10 mm. The overview shows a short supply connection and a longer return to the ground pin on the opposite side of U4."
+    }
+  ],
+  "answers": {
+    "total_decoupling_loops": 27,
+    "worst_3v3_ic": "U4",
+    "worst_3v3_cap": "C58",
+    "worst_3v3_loop_mm": 10.2
+  },
+  "tools_used": []
+}

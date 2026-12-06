@@ -1,0 +1,12 @@
+{
+  "task_id": "CASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "delta_t_1oz_c": 13.5,
+    "delta_t_2oz_c": 4.3,
+    "severity_1oz": "WARN",
+    "severity_2oz": "OK"
+  },
+  "tools_used": []
+}

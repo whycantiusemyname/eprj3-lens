@@ -540,7 +540,7 @@ def build_real_benchmark_suite(validate: bool = True, reexport_gerber: bool = Tr
     ]
     if not right_prots:
         raise RuntimeError("Expected right-edge GTO protrusion on rm02_a1_rule_top_zero_and_right_gto")
-    rm02_right_prot_mm = round(float((right_prots[0].get("metrics") or {}).get("protrusion_mm", 1.8)), 3)
+    rm02_right_prot_mm = round(float((right_prots[0].get("metrics") or {}).get("max_protrusion_mm", 1.875)), 3)
 
     # rm03: D1 bottom-side U5 (CH340N) footprint silkscreen Pin-1 dot + U-notch flipped 180 deg (0 DRC, CPL untouched, Gerber re-exported!)
     v3 = _clone_base_to_variant(base_paths["D1"], "rm03_d1_u5_bot_silk_pin1_flipped")

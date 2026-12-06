@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Net VBUS at 5.0 A on 1oz FR4 has severity BLOCKER (max IR drop 23.881 mV, max delta-T 117.47 C at hotspot via e2190); 2oz FR4 remains BLOCKER with max delta-T 92.64 C."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

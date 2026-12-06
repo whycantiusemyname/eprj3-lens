@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator 'R1' (placed at x=63.43, y=15.74 mm) sits directly to the left of neighboring 0402 resistor R2's pads (center x=65.945, y=16.013 mm) rather than beside R1's own pads (center x=65.931, y=14.755 mm), creating rework attribution ambiguity with R2."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "file.rule_solder_mask_inheritance",
+      "component": "RULE.SOLDER",
+      "severity": "ERROR",
+      "message": ".epcb2 RULE.SOLDER sets TOP pad solder mask expansion to 0.0000 mm; 117/283 TOP pads across 11 components (BOOT1, C1, C3, D1, H1, J1, J2, SW1, U3, U4, X1) inherit zero mask expansion."
+    },
+    {
+      "rule_id": "gerber.silk_gto_defects",
+      "component": "H1",
+      "severity": "ERROR",
+      "message": "Real Gerber GTO silkscreen stroke protrudes 1.875 mm beyond the RIGHT GKO board outline at (51.95, 10.50) mm (protruding area 0.2712 mm2), next to H1; visually confirmed in Gerber-source view of the right edge."
+    }
+  ],
+  "answers": {
+    "rule_solder_pad_top_mm": 0.0,
+    "has_right_edge_gto_protrusion": true,
+    "right_edge_gto_protrusion_mm": 1.875
+  },
+  "tools_used": ["run_checks", "inspect_board_summary", "render_view"]
+}

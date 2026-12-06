@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real Gerber top paste (GTP) has 0% solder paste apertures across all 8 SMD pads of U4 (GS8626-SR), whereas .epcb2 source expects 100% paste coverage. Confirmed via run_checks and side-by-side .epcb2 vs Gerber visual inspection; X1 (25MHz) is a clean match."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Bottom-side Q8 is listed at 0 degrees in the CPL. Its physical pin-1 offset (+2.792, +1.905) mm matches Q1, Q4, and Q5, whose CPL rotation is 270 degrees. The minimum angular discrepancy is 90 degrees."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "slice_region",
+    "run_checks"
+  ]
+}

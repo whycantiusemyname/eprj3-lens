@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B PCB source still contains a 0.25 mm drill via through non-EPAD pad R4.1 at (68.821, 16.114) mm. The supplied Revision B drill export omits that hole, so it disagrees with the editable PCB."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "run_checks"
+  ]
+}

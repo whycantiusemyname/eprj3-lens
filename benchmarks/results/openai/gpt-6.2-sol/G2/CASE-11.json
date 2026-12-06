@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The 0.25 mm VSYS via e8313 is centered in U3 pin 1 at (11.908, 7.046) mm. The non-exposed SMD pad is susceptible to solder wicking."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Drill_PTH_Through_v1.DRL",
+      "severity": "ERROR",
+      "message": "The added plated drill file duplicates all 233 hits in Drill_PTH_Through.DRL and overlaps all 149 hits in Drill_PTH_Through_Via.DRL within 0.05 mm."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

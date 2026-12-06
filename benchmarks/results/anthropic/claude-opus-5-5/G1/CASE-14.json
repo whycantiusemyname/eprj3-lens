@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Q8 (CJAC13TH06, PDFN-8_L5.8-W4.9-P1.27-LS6.1-BL, bottom) is physically placed at PCB angle 270 with Pin-1 pad at (40.511, 24.003) mm (pins 1-4 on +X side, Pin-1 at +X/+Y corner) - identical pad orientation to Q4 (PCB 270, Pin-1 at (40.511, 18.669), CPL 270) and to Q1/Q5 (CPL 270, Pin-1 offset +2.792/+1.905 mm). Q8's CPL rotation is 0 instead of 270, a 90 deg minimum angular discrepancy; pick-and-place would rotate the MOSFET 90 deg off its Pin-1 pad. Q4 is consistent (CPL 270 = PCB 270)."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region"
+  ]
+}

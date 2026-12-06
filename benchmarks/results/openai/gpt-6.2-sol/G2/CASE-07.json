@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VIN",
+      "severity": "ERROR",
+      "message": "At 5.0 A on FR4, VIN remains BLOCKER at 2 oz with a peak temperature rise of 58.33 \u00b0C and maximum drop of 21.871 mV. At 1 oz the rise is 77.69 \u00b0C."
+    }
+  ],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 67.241,
+    "vin_severity_2oz": "BLOCKER"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

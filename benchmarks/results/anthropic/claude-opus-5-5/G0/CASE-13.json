@@ -1,0 +1,18 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "In the G0 overview, the only silkscreen marks inside the scoped bottom-side IC area are next to NS4150B U6 (bottom, 0 deg, SOP-8 at 28.19,9.91 mm): a vertical bar running beside the lower pad row, between pad columns 1 and 2, plus a notch/arc on the opposite (right) end of the body. Neither mark lines up with a single Pin-1 corner pad for a bottom-mounted 0 deg SOP-8, so they look like a misplaced Pin-1 marker. CH340N U5 shows no conflicting marking. Low confidence: the overview does not render the GBO/GBP layers."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U6",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": []
+}

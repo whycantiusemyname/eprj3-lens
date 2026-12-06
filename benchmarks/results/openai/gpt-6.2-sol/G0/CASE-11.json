@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "A via hole is visible inside the upper-left pad of U3, identified as pin 1."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Gerber.zip",
+      "severity": "ERROR",
+      "message": "A coincident via and pad suggests a possible duplicate drill entry. The supplied overview cannot establish the Excellon package contents."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": []
+}

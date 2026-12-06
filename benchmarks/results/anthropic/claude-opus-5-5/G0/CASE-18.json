@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removes only one via (via_count 151 -> 150). Comparing the two overviews, the drill inside C12's pad is gone but the via inside C13's lower pad (about 10.54,5.6 mm) is still there, so C13's via-in-pad defect is not fixed."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": []
+}

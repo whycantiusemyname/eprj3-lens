@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The top Gerber R1 label spans x=63.430 to 64.446 mm and y=15.740 to 16.502 mm. It sits to the left of R2's pad row at y=16.013 mm, making the label easy to attribute to R2 during rework. R1's own pad row is at y=14.755 mm."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "slice_region",
+    "run_checks"
+  ]
+}

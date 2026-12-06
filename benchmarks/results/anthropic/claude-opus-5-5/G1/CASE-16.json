@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator 'R1' is placed at (63.43, 15.74) mm, beside R2's pads (R2 pads at y=16.013, x 65.513/66.378) instead of beside R1's own pads (y=14.755, x 65.498/66.364). It occupies the slot where R2's label normally sits, so the R1 label visually attributes to neighboring resistor R2, creating rework ambiguity (R2's label is displaced to (65.30, 16.82))."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region"
+  ]
+}

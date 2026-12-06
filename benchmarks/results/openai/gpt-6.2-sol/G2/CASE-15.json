@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "The mirrored bottom Gerber silkscreen dot is beside the upper-left corner of U2, while physical pad 1 is at the lower-right corner. U3's dot is beside its physical pad 1."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

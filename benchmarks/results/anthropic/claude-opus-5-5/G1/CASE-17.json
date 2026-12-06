@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real Gerber GTP has 0% solder paste on all 8 SMD pads of U4 (GS8626-SR, SOP-8, top) while the .epcb2 source expects 100% paste (paste not disabled). GTS mask openings are present on all U4 pads. X1 (25MHz crystal) has GTP apertures on all 4 pads (clean match)."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region"
+  ]
+}

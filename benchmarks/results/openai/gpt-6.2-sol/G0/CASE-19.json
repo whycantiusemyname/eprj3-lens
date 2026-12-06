@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B removes the drill mark on R3's left pad. The image at R4's right-pad drill position is unchanged and the total via count falls by only one."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": []
+}

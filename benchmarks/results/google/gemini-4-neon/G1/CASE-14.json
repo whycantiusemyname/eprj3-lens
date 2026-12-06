@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Bottom-side PDFN-8 MOSFET Q8 has physical PCB orientation 270 deg (Pin-1 pad at (40.511, 24.003) mm, offset (+2.792, +1.905) mm from centroid, identical to Q1, Q4, and Q5), but CPL.csv specifies Rotation=0.0 deg instead of 270 deg (minimum angular discrepancy 90 deg). Q4 and all other MOSFETs in Q1-Q7 match their physical orientations."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

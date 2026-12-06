@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B (board_rev_b) removed the offending non-EPAD via-in-pad on C12.1, but the offending drill via penetrating C13.1 (GND) remains present in Revision B."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

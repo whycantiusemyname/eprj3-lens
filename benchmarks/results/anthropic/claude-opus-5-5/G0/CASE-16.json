@@ -1,0 +1,18 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The top silkscreen designator 'R1' is printed next to R2's pads (R2 at 65.95,16.01 mm) instead of next to R1's own pads (65.93,14.76 mm). The 'R2' label has moved up toward the C1/R16 row, so it is unclear which 0402 is which during rework."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": []
+}

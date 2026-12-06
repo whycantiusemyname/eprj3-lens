@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 dot for U2 (CH211D, QFN-20) is placed at (78.136, 11.021) mm near Pin 11 (77.731, 10.550) mm, diagonally opposite (180 degrees) to U2's physical Pin-1 pad (SPI_MISO/SDA) at (74.731, 8.950) mm. U3 bottom silkscreen Pin-1 dot at (66.814, 17.297) mm correctly aligns with U3 physical Pin-1 at (67.532, 17.145) mm."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B removed the R3.1 (CFG1) via-in-pad (Rev A via e11296 @ 67.969,17.231), but a 0.25/0.50 mm GND via (e11296) still sits dead-center in non-EPAD pad R4.1 @ (68.821,16.114) in the Rev B .epcb2; run_checks jlc-4l-std on Rev B still reports geometry.via_pad_clearance VIA_IN_NON_EPAD_PAD on R4.1."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ]
+}

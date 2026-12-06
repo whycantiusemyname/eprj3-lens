@@ -1,0 +1,19 @@
+{
+  "task_id": "CASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.decoupling_loop",
+      "component": "C39",
+      "severity": "ERROR",
+      "message": "3V3 decoupling capacitor C39 paired with U1 has an excessive 3D decoupling loop length (~35.2 mm) on 1oz FR4 due to placement near buck inductor L1 far from U1."
+    }
+  ],
+  "answers": {
+    "total_decoupling_loops": 36,
+    "worst_3v3_ic": "U1",
+    "worst_3v3_cap": "C39",
+    "worst_3v3_loop_mm": 35.2
+  },
+  "tools_used": []
+}

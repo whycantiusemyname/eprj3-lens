@@ -1,0 +1,12 @@
+{
+  "task_id": "CASE-07",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 16,
+    "vin_severity_2oz": "WARN"
+  },
+  "tools_used": []
+}

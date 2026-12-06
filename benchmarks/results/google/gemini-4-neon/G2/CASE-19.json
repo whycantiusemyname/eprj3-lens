@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B removed the offending non-EPAD via-in-pad on R3.1 (CFG1 at 67.969, 17.231 mm), but the offending drill via on R4.1 (GND at 68.821, 16.114 mm, hole 0.25 mm / OD 0.50 mm) remains unremoved in Revision B."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

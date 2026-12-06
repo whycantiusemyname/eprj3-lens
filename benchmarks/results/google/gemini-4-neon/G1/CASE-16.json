@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator 'R1' (GTO bbox x=[63.430, 64.446] mm, y=[15.740, 16.502] mm, center=(63.938, 16.121) mm) is misplaced upward and sits directly beside neighboring resistor R2 (body bbox x=[65.001, 66.890] mm, y=[15.514, 16.512] mm) rather than its own resistor R1 (body bbox x=[64.987, 66.875] mm, y=[14.257, 15.254] mm), creating rework attribution ambiguity."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks"
+  ]
+}

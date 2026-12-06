@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removes the via from C12 pad 1 but retains a 0.250 mm via drill through C13 pad 1 at (10.541, 5.663) mm in the PCB source. The supplied revision B drill export omits that hole, so the source and export disagree."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "slice_region",
+    "run_checks"
+  ]
+}
