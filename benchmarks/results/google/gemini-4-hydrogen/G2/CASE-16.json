@@ -1,0 +1,30 @@
+{
+  "task_id": "CASE-16",
+  "case_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Top silkscreen designator 'R1' (x=63.43, y=15.74 mm) is placed directly to the left of neighboring 0402 resistor R2 (y=16.013 mm) rather than beside R1's own pads (y=14.755 mm), while 'R2' sits directly above R2, creating rework attribution ambiguity with R2."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "evidence": [
+    "Top-side microscope and real Gerber renders of bbox (62.5, 13.2, 68.0, 18.8) mm show R1 pads at y=14.755 mm with no adjacent silkscreen label, while silkscreen text 'R1' sits at (63.43, 15.74) mm directly beside R2's left pad at y=16.013 mm.",
+    "Silkscreen text 'R2' sits at (65.3, 16.82) mm immediately above R2."
+  ],
+  "summary": "FAIL: Top silkscreen designator 'R1' is misplaced directly beside neighboring resistor R2's pads, creating rework attribution ambiguity.",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

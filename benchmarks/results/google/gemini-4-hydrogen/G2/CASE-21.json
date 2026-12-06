@@ -1,0 +1,29 @@
+{
+  "task_id": "CASE-21",
+  "case_id": "CASE-21",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "mismatched_component": "NONE",
+    "defect_type": "NONE",
+    "is_region_clean": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "u2_check": "Bottom QFN-20+EPAD (CPL rot=0 deg, board angle=0 deg): GBS/GBP clean on all 21 pads, only EPAD thermal vias inside Pad 21, Pin-1 GBO silkscreen dot at (74.326, 8.481) mm aligns with physical Pad 1 at (74.731, 8.950) mm in mirrored bottom view.",
+    "u3_check": "Bottom SOT-23-6 (CPL rot=270 deg, board angle=270 deg): GBS/GBP clean on all 6 pads, no via clearance violations, Pin-1 GBO silkscreen dot at (66.814, 17.297) mm aligns with physical Pad 1 at (67.532, 17.145) mm in mirrored bottom view.",
+    "views_inspected": [
+      "c21_u2_flip.png",
+      "c21_u2_gerber_flip.png",
+      "c21_u3_flip.png",
+      "c21_u3_gerber_flip.png"
+    ]
+  },
+  "summary": "Scoped bottom-side audit of U2 (CH211D) and U3 (ETA2807) in mirrored bottom perspective confirms GBS, GBP, via clearance, CPL rotation, and GBO Pin-1 silkscreen markings all match physical Pin-1 pads cleanly."
+}

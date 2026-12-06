@@ -1,0 +1,21 @@
+{
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "message": "Q4 CPL rotation is 270 degrees while identical-footprint Q8 with the same physical Pin-1 orientation is 0 degrees.",
+      "severity": "ERROR",
+      "component": "Q4"
+    }
+  ],
+  "task_id": "CASE-14",
+  "answers": {
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false,
+    "mismatched_component": "Q4"
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

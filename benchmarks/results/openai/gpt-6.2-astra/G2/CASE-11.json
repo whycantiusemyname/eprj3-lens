@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "message": "VSYS via e8313 penetrates pin 1.",
+      "severity": "ERROR"
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Drill_PTH_Through_v1.DRL",
+      "message": "All 233 hits duplicate the original PTH through drill file.",
+      "severity": "ERROR"
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

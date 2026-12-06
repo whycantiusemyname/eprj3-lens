@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Q8 and Q4 have the same physical pad-1 orientation. Q8 is listed at 0 degrees while the matching bank orientation is 270 degrees."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "slice_region",
+    "render_view"
+  ]
+}

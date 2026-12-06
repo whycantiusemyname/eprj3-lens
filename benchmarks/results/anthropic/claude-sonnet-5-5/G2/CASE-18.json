@@ -1,0 +1,29 @@
+{
+  "task_id": "CASE-18",
+  "case_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Rev B still has a GND via (0.5/0.25 mm) at (10.541, 5.663) inside C13 pad 1; run_checks on Rev B reports VIA_IN_NON_EPAD_PAD for C13.1. Only the C12 via (9.398, 5.663) was removed."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ],
+  "evidence": "slice_region bbox (7.5,4.0,12.5,8.2): Rev A vias e8313 (9.398,5.663)@C12.1 and e8314 (10.541,5.663)@C13.1; Rev B has only one such via at (10.541,5.663) (C13.1). run_checks jlc-2l-std on Rev B: via_pad_clearance ERROR on C13.1 only.",
+  "summary": "Rev B removed the C12 via but not the C13 via; fix is incomplete."
+}

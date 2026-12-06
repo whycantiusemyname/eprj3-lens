@@ -1,0 +1,25 @@
+{
+  "task_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B removes the offending C12 via at (9.398,5.663) mm, but retains the 0.25 mm drill / 0.50 mm outer-diameter via centered in C13 pad 1 at (10.541,5.663) mm. The revision comparison and via clearance check confirm the incomplete fix."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view",
+    "slice_region"
+  ]
+}

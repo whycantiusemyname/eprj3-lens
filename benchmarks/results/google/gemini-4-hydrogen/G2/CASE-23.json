@@ -1,0 +1,29 @@
+{
+  "task_id": "CASE-23",
+  "case_id": "CASE-23",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "mismatched_component": "NONE",
+    "defect_type": "NONE",
+    "is_region_clean": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "u5_check": "Bottom SOP-8 U5 (CH340N, angle=90 deg, CPL rot=90 deg): GBS/GBP clean on all 8 pads, no via clearance violations, GBO U-notch and Pin-1 dot at (16.58, 22.39) mm align with physical Pad 1 at (14.915, 22.392) mm in mirrored bottom view.",
+    "u6_check": "Bottom MSOP-8 U6 (NS4150B, angle=0 deg, CPL rot=0 deg): GBS/GBP clean on all 8 pads, nearest vias >=0.167 mm ring clearance, GBO Pin-1 dots at (27.05, 10.80) mm and (26.585, 12.052) mm align with physical Pad 1 at (27.219, 12.052) mm in mirrored bottom view.",
+    "views_inspected": [
+      "c23_u5_flip.png",
+      "c23_u5_gerber_flip.png",
+      "c23_u6_flip.png",
+      "c23_u6_gerber_flip.png"
+    ]
+  },
+  "summary": "Scoped bottom-side audit of U5 (CH340N) and U6 (NS4150B) in mirrored bottom perspective confirms GBS, GBP, via clearance, CPL orientation, and GBO Pin-1 silkscreen markings all match physical Pin-1 pads cleanly."
+}

@@ -1,0 +1,20 @@
+{
+  "answers": {
+    "ambiguous_designator": "R2",
+    "is_region_clean": false,
+    "adjacent_component": "R1"
+  },
+  "board_verdict": "FAIL",
+  "tools_used": [
+    "inspect_board_summary",
+    "render_view"
+  ],
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "message": "R2 silkscreen designator is placed beside neighboring R1 pads, creating attribution ambiguity.",
+      "severity": "ERROR"
+    }
+  ]
+}

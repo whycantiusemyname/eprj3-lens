@@ -1,0 +1,25 @@
+{
+  "task_id": "CASE-07",
+  "case_id": "CASE-07",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VIN",
+      "severity": "ERROR",
+      "message": "VIN @5.0 A remains BLOCKER at 2oz FR4 (IR drop 21.871 mV, max dT 58.33 C, J 186.57 A/mm2; 1oz: 39.289 mV / 77.69 C). Hotspot near (79.95, 7.02) mm on layer 1 near USBC1 source."
+    }
+  ],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 67.241,
+    "vin_severity_2oz": "BLOCKER"
+  },
+  "tools_used": [
+    "physics ir-drop"
+  ],
+  "evidence": "physics ir-drop FR4 defaults: VIN 1oz BLOCKER 39.289 mV; VIN 2oz BLOCKER 21.871 mV; VDD33 (0.8 A) 1oz WARN 67.241 mV dT 7.69 C; VDD33 2oz OK 35.522 mV dT 4.82 C.",
+  "summary": "VIN stays BLOCKER at 2oz, so FAIL. VDD33 goes WARN (67.241 mV) at 1oz to OK at 2oz."
+}

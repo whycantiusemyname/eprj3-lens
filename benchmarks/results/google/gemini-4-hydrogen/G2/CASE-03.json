@@ -1,0 +1,15 @@
+{
+  "task_id": "CASE-03",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "ir_drop_1oz_mv": 6.248,
+    "delta_t_1oz_c": 5.97,
+    "ir_drop_2oz_mv": 3.599,
+    "delta_t_2oz_c": 4.51
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "CASE-19",
+  "case_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B removed the non-EPAD via-in-pad on R3.1, but Via e11296 (GND, 0.250 mm drill / 0.500 mm OD) remains centered inside non-EPAD SMD pad R4.1 at (68.821, 16.114) mm."
+    }
+  ],
+  "answers": {
+    "fixed_components": ["R3"],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "rev_a_vias_in_pad": ["R3.1 (e11296 at 67.969, 17.231 mm)", "R4.1 (e11297 at 68.821, 16.114 mm)"],
+    "rev_b_vias_in_pad": ["R4.1 (e11296 at 68.821, 16.114 mm)"],
+    "side_by_side_png": "C:\\Users\\Nana Daiba\\AppData\\Local\\Temp\\eprj3_lens_scratch\\gemini4hydrogen_g2_b4\\c19_r3_r4_side_by_side.png"
+  },
+  "summary": "Revision B removed the offending via-in-pad on R3.1, but R4.1 still contains Via e11296 (GND, 0.25/0.50 mm) at (68.821, 16.114) mm, confirmed by geometry.via_pad_clearance and side-by-side visual comparison."
+}

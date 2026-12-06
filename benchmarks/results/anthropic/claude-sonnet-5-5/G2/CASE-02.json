@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-02",
+  "case_id": "CASE-02",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "component_count": 89,
+    "bottom_component_count": 56,
+    "u2_side": "BOTTOM",
+    "u2_pad_count": 21
+  },
+  "evidence": [
+    "summary: 89 components; parsed layer_id counts TOP=33 BOT=56; CPL.csv 89 rows (B56/T33)",
+    "U2 CH211D QFN-20 EP1.7: layer BOT, 21 pads incl. EPAD, CPL layer B"
+  ],
+  "summary": "Informational lookup: 89 components, 56 on bottom, U2 on BOTTOM with 21 pads.",
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region"
+  ]
+}

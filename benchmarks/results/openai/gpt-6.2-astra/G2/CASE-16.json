@@ -1,0 +1,20 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The R1 legend sits directly left of the R2 pad pair, one row above the R1 pads."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "render_view"
+  ]
+}

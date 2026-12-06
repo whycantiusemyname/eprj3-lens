@@ -1,0 +1,32 @@
+{
+  "task_id": "CASE-18",
+  "case_id": "CASE-18",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "C13",
+      "severity": "ERROR",
+      "message": "Revision B (case_18_rev_b) removed the offending non-EPAD via-in-pad inside C12.1 (9.398, 5.663 mm), but the offending via-in-pad drill inside C13.1 (10.541, 5.663 mm) remains present."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13",
+    "both_fixed": false
+  },
+  "evidence": [
+    "Side-by-side and individual microscope renders of bbox (7.5, 4.0, 12.5, 8.2) mm show Revision A had drill vias inside both C12.1 and C13.1, whereas Revision B removed C12.1's via while C13.1's via remains.",
+    "jlc-2l-std check on Revision B confirms geometry.via_pad_clearance error cleared on C12.1 and persists on C13.1 (drill_edge=-0.395 mm, ring_edge=-0.520 mm)."
+  ],
+  "summary": "FAIL: Revision B fixed C12's via-in-pad defect, but C13's offending via-in-pad remains unfixed.",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

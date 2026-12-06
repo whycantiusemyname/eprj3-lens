@@ -1,0 +1,30 @@
+{
+  "task_id": "CASE-14",
+  "case_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Bottom-side PDFN-8 MOSFET Q8 has physical Pin-1 at top-left in mirrored bottom view (angle 270 deg in .epcb2, identical to Q1, Q4, and Q5), but CPL.csv specifies Rotation=0.0 deg instead of 270 deg, yielding a 90 deg angular discrepancy."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "evidence": [
+    "slice_region and CPL.csv comparison across Q1-Q8: Q1=270/270, Q2=90/90, Q3=90/90, Q4=270/270, Q5=270/270, Q6=90/90, Q7=90/90, whereas Q8 has epcb_angle=270.0 and CPL Rotation=0.0.",
+    "Mirrored bottom-side microscope render of Q4 and Q8 confirms both have physical Pin-1 at top-left, while Q4 CPL arrow points down (270 deg) and Q8 CPL arrow points left (0 deg); min(|270-0|, 360-270) = 90 deg."
+  ],
+  "summary": "FAIL: Q8 has a 90 deg CPL placement rotation mismatch (CPL Rotation=0.0 deg vs physical 270 deg orientation matching Q4).",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

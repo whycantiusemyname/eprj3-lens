@@ -1,0 +1,25 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Offending non-EPAD via-in-pad (Via e11296 on GND at (68.821, 16.114) mm, drill=0.25 mm, od=0.50 mm) inside pad R4.1 remains unfixed in Revision B, whereas R3.1's offending via was removed."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ]
+}

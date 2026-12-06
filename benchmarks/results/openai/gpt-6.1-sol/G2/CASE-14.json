@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Q8 has the same physical Pin-1 orientation as Q4, Q1 and Q5 (270 degrees), but its CPL Rotation is 0 degrees. Minimum angular discrepancy is 90 degrees. Q4 CPL is correctly 270 degrees."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view",
+    "slice_region"
+  ]
+}

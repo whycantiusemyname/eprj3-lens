@@ -1,0 +1,29 @@
+{
+  "task_id": "CASE-20",
+  "case_id": "CASE-20",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "mismatched_component": "NONE",
+    "scoped_error_count": 0,
+    "is_region_clean": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "u3_check": "5/5 pads have GTS opening, GTP paste (100%), ring clearance >0.25 mm from nearest vias, Pin-1 dot matches Pad 1, CPL rot=180 deg matches board angle=180 deg.",
+    "x1_check": "4/4 pads have GTS opening (+0.051 mm/side), GTP paste (1.2x1.4 mm), ring clearance 0.228 mm from nearest via e1557, L-bracket silkscreen matches Pad 1, real Gerber GTO has 0 overlap on pads, CPL rot=90 deg matches board angle=90 deg.",
+    "views_inspected": [
+      "c20_u3_view.png",
+      "c20_u3_gerber.png",
+      "c20_x1_view.png",
+      "c20_x1_gerber.png"
+    ]
+  },
+  "summary": "Scoped audit of top-side U3 (ME6217C33M5G) and X1 (27MHz crystal) found zero scoped defects across GTS solder mask, GTP paste, via-to-pad clearance, real Gerber GTO silkscreen, and CPL polarity."
+}

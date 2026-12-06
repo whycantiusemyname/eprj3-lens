@@ -1,0 +1,14 @@
+{
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ],
+  "answers": {
+    "is_region_clean": true,
+    "u4_paste_state": "CLEAN_MATCH",
+    "x1_paste_state": "CLEAN_MATCH"
+  },
+  "board_verdict": "PASS",
+  "findings": [],
+  "task_id": "CASE-22"
+}

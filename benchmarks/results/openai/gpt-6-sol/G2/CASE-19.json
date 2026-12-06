@@ -1,0 +1,23 @@
+{
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "message": "Revision B retains a drill via inside non-EPAD pad R4.1.",
+      "severity": "ERROR",
+      "component": "R4",
+      "rule_id": "visual.incomplete_revision_fix"
+    }
+  ],
+  "task_id": "CASE-19"
+}

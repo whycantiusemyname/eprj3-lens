@@ -1,0 +1,17 @@
+{
+  "answers": {
+    "unfixed_component": "NONE",
+    "both_fixed": true,
+    "fixed_components": [
+      "C12",
+      "C13"
+    ]
+  },
+  "board_verdict": "PASS",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ],
+  "findings": []
+}

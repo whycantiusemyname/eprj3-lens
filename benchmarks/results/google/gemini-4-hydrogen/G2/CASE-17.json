@@ -1,0 +1,31 @@
+{
+  "task_id": "CASE-17",
+  "case_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real Gerber top paste (GTP) has 0% solder paste coverage on all 8 SMD pads (U4.1-U4.8) of U4 (GS8626-SR), whereas .epcb2 source expects 100% paste. X1 (25MHz) GTP paste apertures match source pads cleanly."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "evidence": [
+    "Side-by-side eprj3 vs Real Gerber render of U4 shows all 8 pads have top paste in .epcb2 source but zero GTP paste apertures in Gerber.zip.",
+    "jlc-4l-std check reported 8 gerber.paste_coverage ERRORs on U4.1 through U4.8 (0% GTP vs 100.0% source).",
+    "Side-by-side render and check of X1 confirm GTP paste apertures match all 4 pads cleanly, with GTS, via clearance, silkscreen, and CPL polarity (0 deg) clean."
+  ],
+  "summary": "FAIL: U4 (GS8626-SR) has 0% real Gerber GTP paste on all 8 pads (MISSING_ZERO_PASTE), while X1 (25MHz) is CLEAN_MATCH.",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

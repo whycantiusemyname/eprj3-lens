@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Net VBUS at 5.0 A on 1oz FR4 reaches max_delta_t_c=117.47 C (severity=BLOCKER) and max_ir_drop_mv=23.881 mV at hotspot (9.15, 12.9) mm."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

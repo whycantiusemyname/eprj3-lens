@@ -1,0 +1,31 @@
+{
+  "task_id": "CASE-11",
+  "case_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Via e8313 (VSYS) drill penetrates non-EPAD SMD pad U3.1 (VSYS) [drill_edge=-0.425 mm, ring_edge=-0.550 mm] - via-in-pad, wicking/tombstoning risk."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Gerber.zip",
+      "severity": "ERROR",
+      "message": "Drill_PTH_Through.DRL and Drill_PTH_Through_v1.DRL share 233/233 (100%) overlapping hits; Drill_PTH_Through_Via.DRL and Drill_PTH_Through_v1.DRL share 149/149; 2 PTH drill files in package."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "check",
+    "view"
+  ],
+  "evidence": "check --profile universal: geometry.via_pad_clearance ERROR for via e8313 in U3 pin 1; hotspot PNG confirms via drilled through the U3.1 VSYS pad. gerber.duplicate_drill ERROR x3 (duplicate PTH file _v1).",
+  "summary": "U3 pin 1 has a via-in-pad and the drill pack contains duplicate drill data, so FAIL."
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Via e8313 is centered in U3 pin 1 (VSYS), with 0.25 mm drill and 0.5 mm outer diameter; visually confirmed."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Gerber.zip",
+      "severity": "ERROR",
+      "message": "Drill_PTH_Through.DRL and Drill_PTH_Through_v1.DRL duplicate all 233 hits; the latter also overlaps all 149 via-file hits."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

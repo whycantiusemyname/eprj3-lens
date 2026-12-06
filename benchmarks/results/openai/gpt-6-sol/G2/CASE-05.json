@@ -1,0 +1,21 @@
+{
+  "tools_used": [
+    "analyze_physics"
+  ],
+  "board_verdict": "FAIL",
+  "task_id": "CASE-05",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "message": "At 1.0 A on 1oz FR4, maximum temperature rise is 33.96 C, exceeding the 20.0 C limit.",
+      "component": "VSYS",
+      "severity": "ERROR"
+    }
+  ],
+  "answers": {
+    "severity_2oz": "WARN",
+    "severity_1oz": "BLOCKER",
+    "delta_t_1oz_c": 33.96,
+    "delta_t_2oz_c": 11.07
+  }
+}

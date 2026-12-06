@@ -1,0 +1,26 @@
+{
+  "task_id": "CASE-09",
+  "case_id": "CASE-09",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "PA_39_I2C3_SDA",
+      "severity": "WARNING",
+      "message": "PA_39_I2C3_SDA crosses 2 split(s) in GND reference layer 15 (gaps at (14.10,20.83) mm 0.539 mm and (12.83,27.94) mm 0.359 mm); signal length 20.159 mm, return 18.491 mm (0.917x)."
+    }
+  ],
+  "answers": {
+    "reference_layer_id": 15,
+    "signal_length_mm": 20.159,
+    "split_count": 2,
+    "u5_device_name": "CH340N"
+  },
+  "tools_used": [
+    "physics return-path",
+    "slice"
+  ],
+  "evidence": "physics return-path --signal PA_39_I2C3_SDA --ref GND: signal_layer 1, reference_layer 15, signal_length_mm 20.159, has_split_crossing true, 2 split_crossings, severity WARN. slice --focus U5: U5 device CH340N, SOP-8, BOT, 90 deg.",
+  "summary": "Return path over GND (layer 15) has 2 split crossings, so FAIL. U5 is CH340N."
+}

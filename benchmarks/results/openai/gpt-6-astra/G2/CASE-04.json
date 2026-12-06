@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 5.0 A on FR4, 1oz copper has BLOCKER severity: maximum temperature rise 117.47 C and IR drop 23.881 mV; 2oz remains BLOCKER at 92.64 C."
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

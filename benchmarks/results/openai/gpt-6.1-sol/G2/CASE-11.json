@@ -1,0 +1,28 @@
+{
+  "task_id": "CASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "geometry.via_pad_clearance",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Via e8313 (VSYS), 0.25 mm drill and 0.50 mm outer diameter, is centered inside non-EPAD U3 pin 1 at (11.908,7.046) mm; drill edge penetration 0.425 mm."
+    },
+    {
+      "rule_id": "gerber.duplicate_drill",
+      "component": "Drill_PTH_Through_v1.DRL",
+      "severity": "ERROR",
+      "message": "Drill_PTH_Through_v1.DRL duplicates all 233 hits of Drill_PTH_Through.DRL and overlaps all 149 hits of Drill_PTH_Through_Via.DRL; two PTH drill files are present."
+    }
+  ],
+  "answers": {
+    "u3_has_via_in_pad": true,
+    "u3_violated_pin": "1",
+    "has_duplicate_drill": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

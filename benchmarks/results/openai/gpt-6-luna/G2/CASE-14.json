@@ -1,0 +1,21 @@
+{
+  "answers": {
+    "cpl_rotation_error_deg": 180,
+    "mismatched_component": "Q8",
+    "is_region_clean": false
+  },
+  "board_verdict": "FAIL",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ],
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "message": "CPL rotation differs from physical Pin-1 orientation by 180 degrees.",
+      "severity": "ERROR"
+    }
+  ]
+}

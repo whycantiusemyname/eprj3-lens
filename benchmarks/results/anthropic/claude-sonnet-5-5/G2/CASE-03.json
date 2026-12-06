@@ -1,0 +1,21 @@
+{
+  "task_id": "CASE-03",
+  "case_id": "CASE-03",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "ir_drop_1oz_mv": 6.248,
+    "delta_t_1oz_c": 5.97,
+    "ir_drop_2oz_mv": 3.599,
+    "delta_t_2oz_c": 4.51
+  },
+  "evidence": [
+    "physics ir-drop OUT 9A FR4 1oz: drop 6.248 mV, dT 5.97 C, severity OK (ports Q6->R2, Reff 0.694 mOhm)",
+    "2oz: drop 3.599 mV, dT 4.51 C, severity OK"
+  ],
+  "summary": "OUT at 9 A: 1oz severity OK, so PASS.",
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

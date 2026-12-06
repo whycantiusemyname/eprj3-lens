@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "The R1 silkscreen text sits immediately left of the R2 pad pair, while the actual R1 pad pair is below it. This makes the R1 label attributable to neighboring R2 during rework."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

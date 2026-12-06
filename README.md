@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Read-Only](https://img.shields.io/badge/Design-Pure%20Read--Only-0969DA)](#核心能力)
-[![Pytest](https://img.shields.io/badge/pytest-8%2F8%20PASS-2EA043)](tests/test_eprj3_lens.py)
+[![Pytest](https://img.shields.io/badge/pytest-17%2F17%20PASS-2EA043)](tests/test_eprj3_lens.py)
 [![MCP stdio](https://img.shields.io/badge/MCP-6%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
 
 `eprj3-lens` 帮助硬件工程师和多模态 AI Agent 在**不打开桌面 GUI、不修改工程源文件**的前提下，快速“看清”并验证一块电路板：
@@ -238,6 +238,37 @@ pytest -v
 
 ---
 
+## 多模型真实电路板 Benchmark（`eprj3-lens-bench-real v1.0`）
+
+为客观衡量 `eprj3-lens` 对多模态 AI Agent 审板能力的实际增益，我们基于 **5 个开源 OSHWHub 嘉立创 EDA 专业版真实工程**构建了 **24 项盲测硬件核验任务**（覆盖 `T1` 几何与 1oz/2oz 热压降解析、`T2` 跨分割回流/去耦回路/CAM 对账、`T3-V` 纯视觉丝印极性与锡膏/改版差异、`T3-N` 零缺陷干净板防误报对照，共 **82 个结构化评测字段**与 **16 项物理量化指标**），在完全隔离标准答案的盲测沙箱中评测了 **Anthropic / Google / OpenAI 共 11 个模型、17 组实验、408 份盲测提交**。
+
+![多模型盲测评测结果](docs/images/benchmark_results.png)
+
+### 三旗舰对照消融（`G0` 裸读工程文件 → `G2` 接入 `eprj3-lens` 全栈视觉）
+
+| 旗舰模型 | 对照组 | 缺陷 F1 | 判定准确率 | 全字段准确 (82) | 物理量化 (±2%) | `T3-V` 纯视觉 | 干净板误报 (FPR) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `claude-opus-5-5` | `G0` 原始文件 | 61.5% | 79.2% | 62.2% | 6.2% | 66.7% | 0.0% |
+| `claude-opus-5-5` | **`G2` `eprj3-lens`** | **100.0%** (`+38.5 pp`) | **100.0%** | **100.0%** | **100.0%** (`+93.8 pp`) | **100.0%** | **0.0%** |
+| `gemini-4-neon` | `G0` 原始文件 | 74.1% | 79.2% | 58.5% | 6.2% | 33.3% | 0.0% |
+| `gemini-4-neon` | **`G2` `eprj3-lens`** | **100.0%** (`+25.9 pp`) | **100.0%** | **100.0%** | **100.0%** (`+93.8 pp`) | **100.0%** | **0.0%** |
+| `gpt-6.2-sol` | `G0` 原始文件 | 71.4% | 75.0% | 57.3% | 12.5% | 33.3% | 20.0% |
+| `gpt-6.2-sol` | **`G2` `eprj3-lens`** | **100.0%** (`+28.6 pp`) | **100.0%** | **100.0%** | **100.0%** (`+87.5 pp`) | **100.0%** | **0.0%** (`-20.0 pp`) |
+
+### 11 模型 `G2` 完整梯队实测汇总
+
+| 模型 | 厂商 | 缺陷 F1 | 判定准确率 | 全字段准确 (82) | 物理量化 (±2%) | 干净板误报 (FPR) |
+|---|---|---:|---:|---:|---:|---:|
+| `claude-opus-5-5` / `claude-sonnet-5-5` | Anthropic | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **0.0%** |
+| `gemini-4-neon` / `gemini-4-carbon` / `gemini-4-hydrogen` | Google | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **0.0%** |
+| `gpt-6.2-sol` / `gpt-6.2-astra` / `gpt-6.1-sol` / `gpt-6-astra` | OpenAI | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **0.0%** |
+| `gpt-6-sol` | OpenAI | 93.8% | 100.0% | 98.8% (81/82) | 100.0% | 0.0% |
+| `gpt-6-luna` | OpenAI | 58.1% | 54.2% | 61.0% (50/82) | 100.0% | 100.0% |
+
+> **关键发现**：借助 `eprj3-lens` 的确定性物理求解与视觉显微镜，**9/11 个模型**（含轻量/中档模型 `gemini-4-hydrogen`、`gemini-4-carbon`、`claude-sonnet-5-5`、`gpt-6-astra`）均达到 **100.0% 缺陷 F1 与 0.0% 干净板误报**，全面超越未接工具的旗舰基线（`G0`）；即便是轻量级 `gpt-6-luna` 也在物理量化指标（`±2%`）上达到 **100.0%**，但暴露出 Schema 漏写 `task_id`、视觉归属混淆与干净板过报等能力边界。完整分 Tier 数据、Agent-Host `G1` 讨论、错误归因与新模型（如 DeepSeek API Harness）一键接入命令见 [`benchmarks/REPORT.md`](benchmarks/REPORT.md) 与 [`benchmarks/results/leaderboard.md`](benchmarks/results/leaderboard.md)。
+
+---
+
 ## 立项目标验收表
 
 | 验收维度 | 状态 | 复现命令 | 实测结果 |
@@ -246,8 +277,8 @@ pytest -v
 | **2. 统一毫米空间查询与只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary` / `slice` / `physics ir-drop` / `sweep-copper` / `return-path` / `decoupling` | 全链路统一 mm 坐标系与 `.epcb2` `RULE` 解析；Case 4 改版前后 2D 压降求解 12–18 ms（`75.0 mV / 82.4°C` → `21.5 mV / 4.0°C`），回流绕行 `1.13x` → `0.93x` |
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI、6 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
-| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 8/8 PASS |
-| **6. 多模型视觉审查 Benchmark** | 🗓️ 下一阶段 | 计划基于本仓库公开示例与扩充缺陷变体集构建自动化评测脚本 | 计划量化对比多模态模型在纯文本、整板截图与 `eprj3-lens` 组合视图条件下的缺陷召回率、误报率与 Token 开销 |
+| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 17/17 PASS |
+| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --scan-results benchmarks/results --ground-truth benchmarks/answer_key/real_ground_truth.json --leaderboard benchmarks/results/leaderboard.md` | 基于 5 个 OSHWHub 真实板构建 24 项盲测任务，实测 11 模型 17 组共 408 份提交：三旗舰 `G0 → G2` 缺陷 F1 提升 `+25.9~+38.5 pp`、物理量化提升 `+87.5~+93.8 pp`；`9/11` 模型达 `100.0% F1 / 0.0% FPR`（详见 [`benchmarks/REPORT.md`](benchmarks/REPORT.md)） |
 
 ---
 
@@ -260,8 +291,9 @@ eprj3-lens/
 ├── SKILL.md
 ├── skills/eprj3-lens/SKILL.md     # Agent 审板流程指南
 ├── examples/                      # 4 组开源可复现示例工程 + 自定义规则示例
-├── docs/                          # 示例渲染图与离线 HTML5 交互工作台
-├── tests/test_eprj3_lens.py       # 单元测试与端到端测试（8/8 PASS）
+├── benchmarks/                    # 真实电路板盲测基准套件、确定性评分器、11 模型原始结果与分析报告
+├── docs/                          # 示例渲染图、Benchmark 对比图与离线 HTML5 交互工作台
+├── tests/test_eprj3_lens.py       # 单元测试与端到端测试（17/17 PASS）
 └── src/eprj3_lens/
     ├── models.py                  # 统一毫米坐标系 BoardModel & FabPack 数据模型
     ├── parsers/                   # .epcb2/.esch2（含 RULE 块）与 RS-274X Gerber/Excellon/BOM/CPL 解析器

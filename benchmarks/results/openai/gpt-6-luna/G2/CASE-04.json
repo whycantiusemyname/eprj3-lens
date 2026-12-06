@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "message": "1oz at 5.0 A has max temperature rise 117.47 C; severity BLOCKER.",
+      "rule_id": "physics.ir_drop_thermal",
+      "severity": "ERROR",
+      "component": "VBUS"
+    }
+  ],
+  "task_id": "CASE-04",
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ],
+  "board_verdict": "FAIL",
+  "answers": {
+    "delta_t_2oz_c": 92.64,
+    "delta_t_1oz_c": 117.47,
+    "ir_drop_1oz_mv": 23.881,
+    "severity_1oz": "BLOCKER"
+  }
+}

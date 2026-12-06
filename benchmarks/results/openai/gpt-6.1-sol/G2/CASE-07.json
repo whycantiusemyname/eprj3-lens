@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VIN",
+      "severity": "ERROR",
+      "message": "At 5.0 A, FR4 and 2oz copper, VIN remains BLOCKER: maximum drop 21.871 mV and maximum temperature rise 58.33 C; via e6452 carries 1.7401 A."
+    }
+  ],
+  "answers": {
+    "vdd33_severity_1oz": "WARN",
+    "vdd33_severity_2oz": "OK",
+    "vdd33_drop_1oz_mv": 67.241,
+    "vin_severity_2oz": "BLOCKER"
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

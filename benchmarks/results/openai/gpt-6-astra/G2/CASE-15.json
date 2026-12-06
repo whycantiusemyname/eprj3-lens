@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom-view silk dot is upper-left near pins 10/11, opposite physical pin 1 at lower-right. U3 pin-1 marking is consistent."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

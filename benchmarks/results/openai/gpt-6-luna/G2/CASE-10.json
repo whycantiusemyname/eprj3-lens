@@ -1,0 +1,1 @@
+{"task_id":"CASE-10","board_verdict":"PASS","findings":[],"answers":{"bottom_mosfet_count":8,"mosfets_90deg":["Q2","Q3","Q6","Q7"],"mosfets_270deg":["Q1","Q4","Q5","Q8"],"q8_thermal_via_count":24},"tools_used":["inspect_board_summary","slice_region","render_view"]}

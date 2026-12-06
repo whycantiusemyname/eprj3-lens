@@ -1,0 +1,31 @@
+{
+  "task_id": "CASE-13",
+  "case_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 dot on U5 (CH340N) is placed at the top-left corner beside pad 5, whereas physical Pin-1 pad is at the bottom-right corner in the mirrored bottom-side view. U6 (NS4150B) silkscreen Pin-1 markings align with physical Pin-1 pad at top-right; GBS, GBP, via clearance, and CPL orientation for U5 and U6 are clean."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "evidence": [
+    "Mirrored bottom-side microscope render and real Gerber view of U5 show physical Pin-1 at bottom-right while the GBO Pin-1 dot and U-notch place Pin-1 at top-left (next to pin 5).",
+    "Mirrored bottom-side microscope render and real Gerber view of U6 show physical Pin-1 at top-right aligned with the GBO Pin-1 dot.",
+    "jlc-4l-std check returned zero GBS/GBP/via-clearance errors on U5 and U6; CPL.csv rotations (U5=90, U6=0) match .epcb2 placement angles."
+  ],
+  "summary": "FAIL: U5 (CH340N) has a bottom silkscreen Pin-1 dot mismatch (GBO dot at top-left next to pin 5 vs physical Pin-1 at bottom-right); U6 (NS4150B) is clean.",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

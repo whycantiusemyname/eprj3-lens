@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-16",
+  "case_id": "CASE-16",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R1",
+      "severity": "ERROR",
+      "message": "Silkscreen designator 'R1' is placed at (63.43, 15.74), level with R2's pads and left of R2, not beside R1's own pads at y=14.755; this creates rework attribution ambiguity with the adjacent resistor R2."
+    }
+  ],
+  "answers": {
+    "ambiguous_designator": "R1",
+    "adjacent_component": "R2",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ],
+  "evidence": "Top view of bbox (62.5,13.2,68.0,18.8) with GTL/GTS/GTO: R1 pads at y=14.755, R2 at y=16.013; 'R1' text sits on R2's row, 'R2' text sits just above R2. Silk texts from slice: R1 (63.43,15.74), R2 (65.30,16.82).",
+  "summary": "The R1 designator label sits beside R2's pads, making attribution ambiguous."
+}

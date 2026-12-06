@@ -1,0 +1,21 @@
+{
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "board_verdict": "FAIL",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ],
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "message": "Real Gerber GTP has zero paste coverage on U4 SMD pads.",
+      "severity": "ERROR"
+    }
+  ]
+}

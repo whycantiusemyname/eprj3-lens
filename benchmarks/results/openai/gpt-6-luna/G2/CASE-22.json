@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-22",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real top Gerber paste aperture is missing for U4."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ]
+}

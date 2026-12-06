@@ -1,0 +1,15 @@
+{
+  "task_id": "CASE-02",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "component_count": 89,
+    "bottom_component_count": 56,
+    "u2_side": "BOTTOM",
+    "u2_pad_count": 21
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "render_view"
+  ]
+}

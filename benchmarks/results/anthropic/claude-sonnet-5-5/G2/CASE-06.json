@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-06",
+  "case_id": "CASE-06",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "u1_pad_count": 129,
+    "u1_angle_deg": 90,
+    "ir_drop_1oz_mv": 26.19,
+    "delta_t_1oz_c": 8.03
+  },
+  "evidence": [
+    "U1 CH32H417QEU6 QFN-128 EP9.0: 129 pads incl. EPAD, angle 90 (CPL rot 90, Pins 129)",
+    "physics ir-drop 3V3 0.8A 1oz FR4: drop 26.19 mV, dT 8.03 C, severity OK (ports U1->LED3)"
+  ],
+  "summary": "3V3 at 0.8 A is severity OK at 1oz, so PASS; U1 has 129 pads at 90 deg.",
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics",
+    "render_view"
+  ]
+}

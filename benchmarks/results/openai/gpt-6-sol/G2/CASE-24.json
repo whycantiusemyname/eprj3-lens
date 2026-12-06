@@ -1,0 +1,17 @@
+{
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ],
+  "answers": {
+    "fixed_components": [
+      "C12",
+      "C13"
+    ],
+    "unfixed_component": "NONE",
+    "both_fixed": true
+  },
+  "board_verdict": "PASS",
+  "findings": [],
+  "task_id": "CASE-24"
+}

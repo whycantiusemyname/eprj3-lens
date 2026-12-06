@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 dot and package notch on U5 (CH340N) sit at the Pin-4/Pin-5 end (dot beside Pin 5), 180 degrees opposite physical Pin-1 pad at (14.915, 22.392) mm in mirrored bottom view."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

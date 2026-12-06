@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-13",
+  "case_id": "CASE-13",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "U5 (CH340N, SOP-8, bottom): physical Pin-1 pad is at the bottom-right in the mirrored bottom view, but the bottom silkscreen Pin-1 dot and body notch are at the opposite (pin 5/pin 4) end of the package."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U5",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ],
+  "evidence": "Mirrored bottom views (GBL/GBS/GBP/GBO + P1 markers) show U5 pad 1 at bottom-right while silk dot/notch sits top-left near pin 5. U6 (NS4150B, MSOP-8) silk dot sits beside pad 1. run_checks (jlc-4l-std) reports no GBS/GBP/via-clearance/CPL findings for U5 or U6; CPL: U5 B 90, U6 B 0 match .epcb2 angles.",
+  "summary": "U5 has a bottom silkscreen Pin-1 marker on the wrong end vs. its physical Pin-1 pad; U6 is clean."
+}

@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-22",
+  "case_id": "CASE-22",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "u4_paste_state": "CLEAN_MATCH",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "u4_check": "All 8 pads of U4 (GS8626-SR, angle=90 deg, CPL rot=90 deg) match real Gerber GTP paste and GTS mask apertures cleanly; no via-in-pad or silk-on-pad defects.",
+    "x1_check": "All 4 pads of X1 (25MHz, angle=0 deg, CPL rot=0 deg) match real Gerber GTP paste and GTS mask apertures cleanly; L-bracket silkscreen matches Pad 1.",
+    "views_inspected": [
+      "c22_u4_sbs.png",
+      "c22_x1_sbs.png"
+    ]
+  },
+  "summary": "Scoped top-side audit of U4 (GS8626-SR) and X1 (25MHz) comparing .epcb2 pads against real Gerber GTP/GTS/GTO and CPL confirms both components are CLEAN_MATCH with zero scoped defects."
+}

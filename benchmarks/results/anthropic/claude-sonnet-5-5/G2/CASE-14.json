@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-14",
+  "case_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Q8 CPL rotation is 0 deg while its .epcb2 placement angle and pad geometry (identical to Q4, whose CPL rotation is 270 deg) imply 270 deg; error = 90 deg."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ],
+  "evidence": "CPL.csv: Q4 B 270, Q8 B 0; both have identical footprint, .epcb2 angle 270 and identical pad offsets (Mid-Ref = -2.792,-1.905 mm; pin-1 at x=40.511, 2.0*1.905 below/above centre). Other bank members follow 90/270 pattern. Thermal-via/EPAD paste findings exempted per task.",
+  "summary": "Q4 consistent; Q8 CPL rotation is off by 90 degrees vs. its physical Pin-1 pad orientation."
+}

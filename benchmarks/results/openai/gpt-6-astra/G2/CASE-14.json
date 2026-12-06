@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q8",
+      "severity": "ERROR",
+      "message": "Q8 CPL rotation is 0 degrees; physical pad orientation matches Q4 at 270 degrees and the identical MOSFET bank. Minimum discrepancy is 90 degrees. The rendered arrow falls back to PCB rotation, so the tab-delimited CPL was checked directly."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "Q8",
+    "cpl_rotation_error_deg": 90,
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

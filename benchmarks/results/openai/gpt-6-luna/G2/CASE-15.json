@@ -1,0 +1,21 @@
+{
+  "answers": {
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "mismatched_component": "U3",
+    "is_region_clean": false
+  },
+  "board_verdict": "FAIL",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ],
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "message": "Bottom silkscreen Pin-1 marking does not match physical Pin-1 pad.",
+      "severity": "ERROR"
+    }
+  ]
+}

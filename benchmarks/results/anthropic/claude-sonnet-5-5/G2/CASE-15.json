@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-15",
+  "case_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "U2 (CH211D, QFN-20 bottom): physical Pin-1 pad is at the bottom-right in the mirrored bottom view, but the silkscreen Pin-1 dot is at the diagonally opposite top-left corner."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "render_view",
+    "run_checks"
+  ],
+  "evidence": "Mirrored bottom view of U2 shows P1 marker on pad 1 (bottom-right) and the only silk dot at the opposite corner next to pads 10/11. U3 (ETA2807, SOT-23-6) silk dot sits beside pad 1; CPL U2 B 0 / U3 B 270 match .epcb2. run_checks (jlc-4l-std) has no scoped GBS/GBP/via findings for U2/U3.",
+  "summary": "U2 silk Pin-1 dot is on the wrong corner; U3 is clean."
+}

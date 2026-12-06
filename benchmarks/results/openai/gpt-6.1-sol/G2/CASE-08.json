@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.decoupling_loop",
+      "component": "C22",
+      "severity": "ERROR",
+      "message": "Worst 3V3 loop connects U4 and C22: 123.576 mm total (82.423 mm power plus 41.153 mm ground), BLOCKER, estimated 92.68 nH."
+    }
+  ],
+  "answers": {
+    "total_decoupling_loops": 79,
+    "worst_3v3_ic": "U4",
+    "worst_3v3_cap": "C22",
+    "worst_3v3_loop_mm": 123.576
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "analyze_physics"
+  ]
+}

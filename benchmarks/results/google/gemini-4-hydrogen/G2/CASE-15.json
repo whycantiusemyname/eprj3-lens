@@ -1,0 +1,31 @@
+{
+  "task_id": "CASE-15",
+  "case_id": "CASE-15",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Bottom silkscreen (GBO) Pin-1 dot on U2 (CH211D) is placed at the top-left corner beside pins 10/11, opposite the physical Pin-1 pad at the bottom-right corner in the mirrored bottom-side view. U3 (ETA2807) bottom silkscreen Pin-1 dot aligns with physical Pin-1 at top-right; GBS, GBP, via clearance, and CPL orientation for U2 and U3 are clean."
+    }
+  ],
+  "answers": {
+    "mismatched_component": "U2",
+    "defect_type": "SILK_PIN1_MISMATCH",
+    "is_region_clean": false
+  },
+  "evidence": [
+    "Mirrored bottom-side microscope and real Gerber views of U2 show physical Pin-1 pad at bottom-right while the GBO Pin-1 circle sits at top-left beside pins 10/11.",
+    "Mirrored bottom-side microscope and real Gerber views of U3 show physical Pin-1 pad at top-right directly beside the GBO Pin-1 circle.",
+    "jlc-4l-std check returned zero GBS/GBP/via-clearance errors on U2 and U3; CPL.csv rotations (U2=0, U3=270) match .epcb2 angles."
+  ],
+  "summary": "FAIL: U2 (CH211D) has a bottom silkscreen Pin-1 dot mismatch (top-left GBO dot vs bottom-right physical Pin-1); U3 (ETA2807) is clean.",
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "slice_region",
+    "render_view"
+  ]
+}

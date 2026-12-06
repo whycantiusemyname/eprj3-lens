@@ -1,0 +1,28 @@
+{
+  "task_id": "CASE-05",
+  "case_id": "CASE-05",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VSYS",
+      "severity": "ERROR",
+      "message": "VSYS at 1.0 A 1oz FR4: max dT 33.96 C exceeds 20 C limit (BLOCKER); 2oz dT 11.07 C (WARN)"
+    }
+  ],
+  "answers": {
+    "delta_t_1oz_c": 33.96,
+    "delta_t_2oz_c": 11.07,
+    "severity_1oz": "BLOCKER",
+    "severity_2oz": "WARN"
+  },
+  "evidence": [
+    "physics ir-drop VSYS 1A 1oz: drop 19.063 mV, dT 33.96 C, BLOCKER (ports CN3->R26)",
+    "2oz: drop 10.976 mV, dT 11.07 C, WARN"
+  ],
+  "summary": "1oz dT 33.96 C > 20 C limit, so FAIL.",
+  "tools_used": [
+    "analyze_physics"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "message": "R1 silkscreen designator is beside R2 pads instead of its own lower resistor pads, making rework attribution ambiguous.",
+      "severity": "ERROR",
+      "component": "R1"
+    }
+  ],
+  "task_id": "CASE-16",
+  "answers": {
+    "adjacent_component": "R2",
+    "is_region_clean": false,
+    "ambiguous_designator": "R1"
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

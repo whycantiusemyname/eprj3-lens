@@ -1,0 +1,14 @@
+{
+  "task_id": "CASE-20",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "mismatched_component": "NONE",
+    "scoped_error_count": 0,
+    "is_region_clean": true
+  },
+  "tools_used": [
+    "render_view",
+    "run_checks"
+  ]
+}

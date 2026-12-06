@@ -1,0 +1,30 @@
+{
+  "task_id": "CASE-04",
+  "case_id": "CASE-04",
+  "board_verdict": "FAIL",
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS at 5.0 A 1oz FR4: max dT 117.47 C (BLOCKER), IR drop 23.881 mV; hotspot near via at (9.27,12.7) carrying 3.30 A; 2oz still dT 92.64 C"
+    }
+  ],
+  "answers": {
+    "ir_drop_1oz_mv": 23.881,
+    "delta_t_1oz_c": 117.47,
+    "delta_t_2oz_c": 92.64,
+    "severity_1oz": "BLOCKER"
+  },
+  "evidence": [
+    "physics ir-drop VBUS 5A 1oz: drop 23.881 mV, dT 117.47 C, BLOCKER (ports USB2->Q5)",
+    "2oz: drop 13.524 mV, dT 92.64 C, BLOCKER",
+    "Thermal overlay viewed: hotspot at via cluster near USB2 source"
+  ],
+  "summary": "VBUS at 5 A is a BLOCKER at 1oz (via-limited hotspot), so FAIL.",
+  "tools_used": [
+    "analyze_physics",
+    "render_view"
+  ]
+}

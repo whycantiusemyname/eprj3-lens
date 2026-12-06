@@ -1,0 +1,24 @@
+{
+  "task_id": "CASE-24",
+  "case_id": "CASE-24",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "fixed_components": ["C12", "C13"],
+    "unfixed_component": "NONE",
+    "both_fixed": true
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region",
+    "run_checks",
+    "render_view"
+  ],
+  "evidence": {
+    "rev_a_vias_in_pad": ["C12.1 (e8313 at 9.398, 5.663 mm)", "C13.1 (e8314 at 10.541, 5.663 mm)"],
+    "rev_b_vias_in_pad": [],
+    "side_by_side_png": "C:\\Users\\Nana Daiba\\AppData\\Local\\Temp\\eprj3_lens_scratch\\gemini4hydrogen_g2_b4\\c24_c12_c13_side_by_side.png"
+  },
+  "summary": "Revision B completely removed both offending non-EPAD vias-in-pad (e8313 on C12.1 and e8314 on C13.1), confirmed across .epcb2, Gerber DRL files, geometry.via_pad_clearance, and side-by-side comparison."
+}

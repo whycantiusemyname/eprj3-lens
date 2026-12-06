@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-17",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "All eight U4 SMD pads have zero real Gerber GTP paste coverage despite source expecting 100 percent. Side-by-side visual inspection confirms missing U4 apertures; X1 has matching paste on all four pads."
+    }
+  ],
+  "answers": {
+    "u4_paste_state": "MISSING_ZERO_PASTE",
+    "x1_paste_state": "CLEAN_MATCH",
+    "is_region_clean": false
+  },
+  "tools_used": [
+    "inspect_board_summary",
+    "run_checks",
+    "render_view"
+  ]
+}

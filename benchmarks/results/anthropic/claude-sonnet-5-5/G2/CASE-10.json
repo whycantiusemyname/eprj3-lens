@@ -1,0 +1,28 @@
+{
+  "task_id": "CASE-10",
+  "case_id": "CASE-10",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "bottom_mosfet_count": 8,
+    "mosfets_90deg": [
+      "Q2",
+      "Q3",
+      "Q6",
+      "Q7"
+    ],
+    "mosfets_270deg": [
+      "Q1",
+      "Q4",
+      "Q5",
+      "Q8"
+    ],
+    "q8_thermal_via_count": 24
+  },
+  "tools_used": [
+    "slice"
+  ],
+  "evidence": "slice of whole board: 8 PDFN-8 (9-pin) CJAC13TH06 on BOT: Q1/Q4/Q5/Q8 at 270, Q2/Q3/Q6/Q7 at 90 (matches CPL.csv rotations). Q8 pin 9 pad 3.8x4.6 mm centered (37.286,22.098): 24 SW2 vias (4 cols x 6 rows, 0.62/0.31 mm) lie inside.",
+  "summary": "8 bottom MOSFETs; 90 deg Q2,Q3,Q6,Q7; 270 deg Q1,Q4,Q5,Q8; Q8 drain pad has 24 thermal vias (intentional), so PASS."
+}

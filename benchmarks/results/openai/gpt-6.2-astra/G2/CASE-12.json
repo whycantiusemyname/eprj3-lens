@@ -1,0 +1,27 @@
+{
+  "task_id": "CASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "file.rule_solder_mask_inheritance",
+      "component": "TOP",
+      "message": "117 top pads inherit zero solder mask expansion.",
+      "severity": "ERROR"
+    },
+    {
+      "rule_id": "gerber.silk_gto_defects",
+      "component": "GTO",
+      "message": "The silk stroke at y=10.5 mm extends 1.875 mm beyond the right GKO edge.",
+      "severity": "WARNING"
+    }
+  ],
+  "answers": {
+    "rule_solder_pad_top_mm": 0,
+    "has_right_edge_gto_protrusion": true,
+    "right_edge_gto_protrusion_mm": 1.875
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

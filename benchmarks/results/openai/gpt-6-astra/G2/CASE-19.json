@@ -1,0 +1,23 @@
+{
+  "task_id": "CASE-19",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "component": "R4",
+      "severity": "ERROR",
+      "message": "Revision B removes R3's offending via, but retains via e11296 in R4 pad 1 at (68.821, 16.114) mm; drill diameter 0.25 mm. Confirmed by revision side-by-side DRL view and via clearance check."
+    }
+  ],
+  "answers": {
+    "fixed_components": [
+      "R3"
+    ],
+    "unfixed_component": "R4",
+    "both_fixed": false
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

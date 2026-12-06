@@ -1,0 +1,14 @@
+{
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ],
+  "answers": {
+    "is_region_clean": true,
+    "defect_type": "NONE",
+    "mismatched_component": "NONE"
+  },
+  "board_verdict": "PASS",
+  "findings": [],
+  "task_id": "CASE-23"
+}

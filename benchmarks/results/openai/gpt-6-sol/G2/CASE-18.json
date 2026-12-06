@@ -1,0 +1,23 @@
+{
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.incomplete_revision_fix",
+      "message": "Revision B removes the via from C12 pad 1, but the drill via remains inside C13 pad 1.",
+      "severity": "ERROR",
+      "component": "C13"
+    }
+  ],
+  "task_id": "CASE-18",
+  "answers": {
+    "both_fixed": false,
+    "fixed_components": [
+      "C12"
+    ],
+    "unfixed_component": "C13"
+  },
+  "tools_used": [
+    "run_checks",
+    "render_view"
+  ]
+}

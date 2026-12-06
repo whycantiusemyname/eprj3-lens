@@ -1,0 +1,22 @@
+{
+  "task_id": "CASE-01",
+  "case_id": "CASE-01",
+  "board_verdict": "PASS",
+  "verdict": "PASS",
+  "findings": [],
+  "answers": {
+    "component_count": 65,
+    "bottom_component_count": 6,
+    "u1_pad_count": 61,
+    "u1_angle_deg": 90
+  },
+  "evidence": [
+    "summary: 65 components; parsed layer_id counts TOP=59 BOT=6; CPL.csv 65 rows (T59/B6)",
+    "U1 RP2350A QFN-60 EP3.4: 61 pads incl. EPAD, angle 90 (CPL rot 90)"
+  ],
+  "summary": "Informational lookup: 65 components, 6 on bottom, U1 has 61 pads at 90 deg.",
+  "tools_used": [
+    "inspect_board_summary",
+    "slice_region"
+  ]
+}
