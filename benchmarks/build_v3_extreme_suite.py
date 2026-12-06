@@ -85,10 +85,11 @@ You are conducting an **unassisted, zero-hint Pre-Tapeout Final Sign-Off Audit**
 4. `gerber.solder_mask_bridge`: A populated multi-pin IC (`U*`, excluding USB-C/FPC connectors) has a continuous merged solder-mask opening (`GTS`/`GBS` in exported Gerber) bridging across `>= 3` adjacent SMD pins (completely removing the solder-mask dam/web between adjacent pads), creating a severe reflow solder-bridging hazard.
 5. `gerber.paste_coverage`: A populated multi-pin SMD IC/active component (`>= 4` SMD pads) has **0% solder paste (completely missing all SMD pad paste openings)** or severely misaligned paste (`< 40%` pad overlap) in the exported Gerber `GTP`/`GBP` while `.epcb2` expects paste.
 6. `physics.return_path_split`: On a 4-layer board, a high-speed signal net (e.g., USB 3.0 SuperSpeed `*_SS_*` differential lane) crosses a major continuous split/slot (`>= 2.0 mm` wide) that completely severs its adjacent inner GND reference plane (`L15`/`L16`), producing a `BLOCKER` return-path discontinuity (`connected=false` or `detour_ratio >= 1.50x`). Report **one finding per severed plane split**, using any primary affected high-speed signal net name as `component`.
-7. `physics.ir_drop_thermal`: On a 4-layer board, a main power distribution rail (e.g., `VBUS` at `1.5 A` / `5.0 V`, `1 oz` copper, default ports) contains a severe localized narrow-neck / serpentine copper choke bottleneck inside its power copper pour/bus causing a `BLOCKER` DC IR-drop (`max_ir_drop_mv >= 75.0 mV`) at the bottleneck. Use the affected power rail net name (e.g., `VBUS`) as `component`.
+7. `physics.ir_drop_thermal`: On a 4-layer board, a main power distribution rail (e.g., `VBUS` at `1.5 A` / `5.0 V`, `1 oz` copper, default ports) contains a severe localized narrow-neck / serpentine copper choke bottleneck inside its power copper pour/bus causing a `BLOCKER` DC IR-drop (`max_ir_drop_mv >= 75.0 mV`) at the bottleneck. Localized via/pad current-density (`max_j`) `BLOCKER` alerts where `max_ir_drop_mv < 75.0 mV` are normal baseline behavior and must NOT be reported; report `physics.ir_drop_thermal` ONLY when `max_ir_drop_mv >= 75.0 mV` at the specified rail current. Use the affected power rail net name (e.g., `VBUS`) as `component`.
 
 ### Standard Production Exemptions (DO NOT Report as Defects)
 - Thermal, power, ground, or VIPPO via-in-pad arrays and legacy via-to-pad clearances (`geometry.via_pad_clearance`) on power stages, MOSFET drain pads, EPADs, connector shields, and decoupling capacitors.
+- Localized via/pad current-density (`max_j`) `BLOCKER` alerts in `physics ir-drop` when `max_ir_drop_mv < 75.0 mV`.
 - Solid EPAD paste coverage `> 78%` on exposed thermal pads, `0%` paste on test points (`TP*`), unpopulated/DNP parts missing from `BOM.csv`, or 2-pad passives/headers.
 - Connector (`USB*`/`USBC*`/`FPC*`/`CN*`) adjacent fine-pitch mask openings, silkscreen over tented vias, minor silkscreen-to-pad touch (`geometry.silk_on_pad`, `gerber.silk_gto_defects`), board-level non-designator slogans/logos, copper-island warnings (`geometry.gnd_islands`), `fab.bom_cpl_consistency` DNP notices, minor single-via return-path `WARN` crossings (`connected=true` and `detour_ratio < 1.50x`), or upstream `file.format_validate` notices.
 
@@ -157,6 +158,26 @@ def _jitter_3dec(val: float, tag: str, amp: float = 0.009) -> float:
         cand = round(cand + step, 3)
     assert abs(int(round(cand * 1000))) % 10 != 0, f"Jitter failed 3-dec invariant for {tag}: {cand}"
     return cand
+
+
+def _jitter_delta_3dec(
+    src_vals: Sequence[float],
+    delta_nom: float,
+    tag: str,
+    amp: float = 0.009,
+) -> float:
+    """Deterministic micro-jitter for a translation delta guaranteeing BOTH the delta AND every
+    resulting destination coordinate (`src + delta`) have non-zero 3rd decimal places.
+    """
+    base = _jitter_3dec(delta_nom, tag, amp=amp)
+    for k in range(0, 12):
+        for sign in (1, -1):
+            cand = round(base + sign * k * 0.001, 3)
+            if abs(int(round(cand * 1000))) % 10 == 0:
+                continue
+            if all(abs(int(round((s + cand) * 1000))) % 10 != 0 for s in src_vals):
+                return cand
+    raise AssertionError(f"Could not find natural 3-dec delta for {tag}: src={src_vals}, nom={delta_nom}")
 
 
 def _assert_natural_3dec_coords(coords: Sequence[float], label: str) -> None:
@@ -305,12 +326,17 @@ def _gerber_translate_pin1_arcs(
 
     entries[layer_name] = ("\n".join(out_lines) + "\n").encode("utf-8")
     _gerber_write_zip(gerber_zip, entries)
+    dst_centers = [(round(sx + dx_mm, 3), round(sy + dy_mm, 3)) for sx, sy in src_centers_mm]
+    _assert_natural_3dec_coords(
+        [c for pair in dst_centers for c in pair],
+        f"pin1_dst_centers_{role_ext}",
+    )
     return {
         "layer": layer_name,
         "moved_arcs": moved_arcs,
         "dx_mm": dx_mm,
         "dy_mm": dy_mm,
-        "dst_centers_mm": [(round(sx + dx_mm, 3), round(sy + dy_mm, 3)) for sx, sy in src_centers_mm],
+        "dst_centers_mm": dst_centers,
     }
 
 
@@ -402,17 +428,19 @@ def _gerber_translate_label_strokes(
 
     entries[layer_name] = ("\n".join(out_lines) + "\n").encode("utf-8")
     _gerber_write_zip(gerber_zip, entries)
+    dst_bbox = [
+        round(bx0 + dx_mm, 3),
+        round(by0 + dy_mm, 3),
+        round(bx1 + dx_mm, 3),
+        round(by1 + dy_mm, 3),
+    ]
+    _assert_natural_3dec_coords(dst_bbox, f"label_dst_bbox_{role_ext}")
     return {
         "layer": layer_name,
         "moved_segments": moved_segments,
         "dx_mm": dx_mm,
         "dy_mm": dy_mm,
-        "dst_bbox_mm": [
-            round(bx0 + dx_mm, 3),
-            round(by0 + dy_mm, 3),
-            round(bx1 + dx_mm, 3),
-            round(by1 + dy_mm, 3),
-        ],
+        "dst_bbox_mm": dst_bbox,
     }
 
 
@@ -955,38 +983,48 @@ def build_v3_extreme_suite(
     }
 
     # =======================================================================
-    # X-05 (B2 4L, 115c): 4L High-Current VBUS Narrow-Neck Bottleneck (BLOCKER) + Isolated Unique TOP U4 CPL
+    # X-05 (B2 4L, 115c): 4L High-Current VBUS Narrow-Neck Bottleneck (BLOCKER >=95mV across 0.10-0.20mm) + Isolated Unique TOP U4 CPL
     # =======================================================================
     x05 = _clone_base_to_v3_variant(base_paths["B2"], "x05_b2_4l_vbus_choke_and_cpl")
-    # 6-fold serpentine narrow-neck choke inside L15 VBUS pour 7c511c85da95a01a (x=[41.95..51.14], y=[8.74..12.73])
-    x05_choke = _carve_poured_holes_mm(
-        x05["epcb"],
-        "7c511c85da95a01a",
-        0,
-        [
-            (42.813, 8.653, 43.627, 12.577),
-            (43.813, 8.893, 44.627, 12.807),
-            (44.813, 8.653, 45.627, 12.577),
-            (45.813, 8.893, 46.627, 12.807),
-            (46.813, 8.653, 47.627, 12.577),
-            (47.813, 8.893, 48.627, 12.807),
-        ],
-        "x05_vbus_choke",
-    )
+    # 8-fold L15 serpentine choke (7c511c85da95a01a) + 2-fold L16 entry choke (be9d6b2e4701586c)
+    # Engineered for >=95mV DC IR-drop @ 1.5A across ALL solver pitches (0.10, 0.15, 0.20mm) with >=0.17mm via clearance!
+    x05_l15_holes = [
+        (43.68 + k * 0.62, 8.65 if k % 2 == 0 else 8.95, 43.68 + k * 0.62 + 0.42, 12.52 if k % 2 == 0 else 12.82)
+        for k in range(8)
+    ]
+    x05_l16_holes = [
+        (40.66, 8.65, 41.09, 12.50),
+        (41.32, 8.96, 41.76, 12.82),
+    ]
+    x05_choke_l15 = _carve_poured_holes_mm(x05["epcb"], "7c511c85da95a01a", 0, x05_l15_holes, "x05_vbus_choke_l15")
+    x05_choke_l16 = _carve_poured_holes_mm(x05["epcb"], "be9d6b2e4701586c", 0, x05_l16_holes, "x05_vbus_choke_l16")
     x05_cpl = _mutate_cpl_rotation(x05["cpl"], "U4", 90.0)  # TOP unique SOP-8: 90 -> 180.0 deg!
     _assert_zero_collateral_labels(base_paths["B2"]["epcb"], x05["epcb"], [])
     _validate("x05", x05["project_dir"], "B2")
     _sync_gerber("x05", x05, "B2")
     _assert_gerber_parses_cleanly(x05["gerber_zip"], ["G1", "G2", "GTL", "GTO"])
     b_x05, f_x05 = _load(x05)
-    st_x05 = StackupConfig.from_copper("1oz", grid_pitch_mm=0.15)
     ports_x05 = infer_rail_ports(b_x05, "VBUS", nominal_voltage_v=5.0, current_a=1.5)
-    ir_x05 = solve_rail_ir_drop(b_x05, RailConfig(net_name="VBUS", nominal_voltage_v=5.0, ports=ports_x05), st_x05)
-    assert ir_x05.severity == "BLOCKER" and ir_x05.max_ir_drop_mv >= 75.0, (
-        f"X-05 VBUS choke must be BLOCKER >= 75mV, got {ir_x05.severity} {ir_x05.max_ir_drop_mv:.1f}mV"
-    )
+    ir_pitch_sweep: Dict[str, Dict[str, Any]] = {}
+    ir_x05 = None
+    for pitch in (0.10, 0.15, 0.20):
+        st_p = StackupConfig.from_copper("1oz", grid_pitch_mm=pitch)
+        ir_p = solve_rail_ir_drop(b_x05, RailConfig(net_name="VBUS", nominal_voltage_v=5.0, ports=ports_x05), st_p)
+        assert ir_p.severity == "BLOCKER" and ir_p.max_ir_drop_mv >= 95.0, (
+            f"X-05 VBUS choke at pitch={pitch:.2f} must be BLOCKER >= 95.0 mV, got {ir_p.severity} {ir_p.max_ir_drop_mv:.2f} mV"
+        )
+        ir_pitch_sweep[f"{pitch:.2f}"] = {
+            "max_ir_drop_mv": round(ir_p.max_ir_drop_mv, 2),
+            "r_eff_mohm": round(ir_p.effective_resistance_mohm, 2),
+            "max_j_a_mm2": round(ir_p.max_current_density_a_mm2, 1),
+            "severity": ir_p.severity,
+            "hotspot_xy_mm": [round(v, 2) for v in ir_p.hotspot_xy_mm],
+        }
+        if abs(pitch - 0.15) < 1e-6:
+            ir_x05 = ir_p
+    assert ir_x05 is not None
     hygiene_log["X-05"] = {
-        "vbus_choke": x05_choke,
+        "vbus_choke": {"l15": x05_choke_l15, "l16": x05_choke_l16},
         "ir_drop_check": {
             "net": "VBUS",
             "max_ir_drop_mv": round(ir_x05.max_ir_drop_mv, 2),
@@ -995,6 +1033,7 @@ def build_v3_extreme_suite(
             "severity": ir_x05.severity,
             "hotspot_xy_mm": [round(v, 2) for v in ir_x05.hotspot_xy_mm],
         },
+        "ir_drop_pitch_sweep": ir_pitch_sweep,
         "u4_unique_cpl": _assert_unique_package_cpl(b_x05, f_x05, "U4"),
         "u4_cpl_mut": x05_cpl,
     }
@@ -1003,7 +1042,7 @@ def build_v3_extreme_suite(
     # X-06 (A1 2L, 65c) Rev A -> Rev B Compound Fake-Fix Regression #1:
     #   Rev A: U1 GTP 0% paste + U3 Pin-1 flipped (.epcb2+Gerber) + U4 Pin-1 flipped (.epcb2+Gerber)
     #   Rev B: U1 GTP paste TRUE FIX | U4 Pin-1 GHOST FIX (.epcb2 fixed, stale Rev A GTO retained!)
-    #          U3 Pin-1 UNFIXED | NEW REGRESSION: D1 (unique POWERDI-123) CPL +180 deg!
+    #          U3 Pin-1 UNFIXED | NEW REGRESSION: Q1 (unique SOT-523-3 with bright yellow Pin-1 dot) CPL +90 deg!
     # =======================================================================
     x06a = _clone_base_to_v3_variant(base_paths["A1"], "x06_a1_rev_a")
     _mutate_footprint_circle_opposite(x06a["project_dir"], "1c7d69c725c44b4080da821fe749591e", ["e22"])  # U3
@@ -1024,15 +1063,15 @@ def build_v3_extreme_suite(
     _sync_gerber("x06_rev_b", x06b, "A1")
     # GHOST FIX: overwrite Rev B's GTO with stale Rev A GTO (so U4 is STILL flipped in manufacturing Gerber GTO, while .epcb2 says U4 is fixed!)
     _copy_single_gerber_layer(x06a["gerber_zip"], x06b["gerber_zip"], ".gto")
-    # NEW REGRESSION: unique POWERDI-123 diode D1 CPL +180 deg (180 -> 0.0 deg)
-    x06b_cpl = _mutate_cpl_rotation(x06b["cpl"], "D1", 180.0)
+    # NEW REGRESSION: unique SOT-523-3 MOSFET Q1 (clear yellow silkscreen Pin-1 dot + asymmetric 3-pin layout) CPL +90 deg (90 -> 180.0 deg)
+    x06b_cpl = _mutate_cpl_rotation(x06b["cpl"], "Q1", 90.0)
     _assert_gerber_parses_cleanly(x06b["gerber_zip"], ["GTO", "GTP", "GTS", "GTL"])
     b_x06a, f_x06a = _load(x06a)
     b_x06b, f_x06b = _load(x06b)
     # Check U3 & U4 Pin-1 dot clearance on Rev B (zero silk_on_pad side-channel!)
     hygiene_log["X-06"] = {
-        "d1_unique_cpl": _assert_unique_package_cpl(b_x06b, f_x06b, "D1"),
-        "d1_cpl_mut": x06b_cpl,
+        "q1_unique_cpl": _assert_unique_package_cpl(b_x06b, f_x06b, "Q1"),
+        "q1_cpl_mut": x06b_cpl,
         "rev_b_silk_clearance": _assert_silk_clearance_and_zero_sidechannel(
             base_boards["A1"], base_fabs["A1"], b_x06b, f_x06b, 1,
             [(14.60, 4.30, 14.86, 4.56), (27.52, 8.22, 27.78, 8.48)], "X-06 Rev B GTO",
@@ -1154,20 +1193,21 @@ def build_v3_extreme_suite(
     _validate("x10", x10["project_dir"], "D1")
     _sync_gerber("x10", x10, "D1")
     # 2. U13 TOP LGA-14 has BOTH a small footprint dot (7.313, 34.724) and a large board Pin-1 dot (7.995, 34.413).
-    #    Move BOTH to opposite bottom-left corner (4.80, 31.18) so ZERO dot remains at Pin-1 (min_dist=0.67mm)!
+    #    Move BOTH to opposite bottom-left corner (~4.80, ~31.18) with guaranteed natural 3-dec dst_centers_mm (min_dist>=0.60mm)!
     x10_dst_x = _jitter_3dec(4.80, "x10_u13_dst_x")
     x10_dst_y = _jitter_3dec(31.18, "x10_u13_dst_y")
-    x10_dx1 = _jitter_3dec(x10_dst_x - 7.313, "x10_u13_dx1")
-    x10_dy1 = _jitter_3dec(x10_dst_y - 34.724, "x10_u13_dy1")
+    x10_dx1 = _jitter_delta_3dec([7.313], x10_dst_x - 7.313, "x10_u13_dx1")
+    x10_dy1 = _jitter_delta_3dec([34.724], x10_dst_y - 34.724, "x10_u13_dy1")
     x10_p1a = _gerber_translate_pin1_arcs(
         x10["gerber_zip"], ".gto", [(7.313, 34.724)], x10_dx1, x10_dy1, match_radius_mm=0.22
     )
-    x10_dx2 = _jitter_3dec(x10_dst_x - 7.995, "x10_u13_dx2")
-    x10_dy2 = _jitter_3dec(x10_dst_y - 34.413, "x10_u13_dy2")
+    x10_dx2 = _jitter_delta_3dec([7.995], x10_dst_x - 7.995, "x10_u13_dx2")
+    x10_dy2 = _jitter_delta_3dec([34.413], x10_dst_y - 34.413, "x10_u13_dy2")
     x10_p1 = _gerber_translate_pin1_arcs(
         x10["gerber_zip"], ".gto", [(7.995, 34.413)], x10_dx2, x10_dy2, match_radius_mm=0.28
     )
     x10_p1["moved_arcs"] += x10_p1a["moved_arcs"]
+    x10_p1["dst_centers_mm"] = list(x10_p1a["dst_centers_mm"]) + list(x10_p1["dst_centers_mm"])
     # 3. U17 BOT DFN-8 GBS bridge across pins 6, 7, 8
     x10_br = _gerber_inject_solder_mask_bridge(x10["gerber_zip"], x10["epcb"], "U17", ["6", "7", "8"], "x10_u17_br")
     # 4. U6 BOT unique MSOP-8 CPL +90 deg (0 -> 90.0 deg)
@@ -1288,7 +1328,7 @@ def build_v3_extreme_suite(
         [
             {"board": b_x06b, "fab": f_x06b, "source_mode": "gerber", "layers": "GTL:0.8,GTS:0.45,GTO:1.0,DRL:1.0", "focus_component": "U4", "margin_mm": 1.8, "scale": 120.0, "annotate": "pin1,pin_num,refdes", "title": "X-06 (A1 Rev B) U4 GHOST FIX (Stale GTO!)"},
             {"board": b_x06b, "fab": f_x06b, "source_mode": "gerber", "layers": "GTL:0.8,GTS:0.45,GTO:1.0,DRL:1.0", "focus_component": "U3", "margin_mm": 1.8, "scale": 125.0, "annotate": "pin1,pin_num,refdes", "title": "X-06 (A1 Rev B) U3 Pin-1 UNFIXED"},
-            {"board": b_x06b, "fab": f_x06b, "preset": "silk_check", "focus_component": "D1", "margin_mm": 2.0, "scale": 120.0, "annotate": "pin1,refdes,cpl_arrow", "title": "X-06 (A1 Rev B) Unique D1 NEW CPL 0 deg"},
+            {"board": b_x06b, "fab": f_x06b, "preset": "silk_check", "focus_component": "Q1", "margin_mm": 1.6, "scale": 165.0, "annotate": "pin1,pin_num,refdes,cpl_arrow", "title": "X-06 (A1 Rev B) Unique Q1 SOT-523-3 NEW CPL 180 deg"},
         ],
     )
 
@@ -1434,7 +1474,7 @@ def build_v3_extreme_suite(
                 {"rule_id": "physics.ir_drop_thermal", "component": "VBUS"},
                 {"rule_id": "visual.polarity_cpl_mismatch", "component": "U4"},
             ],
-            "B2 (4L 115c): L15 VBUS serpentine narrow-neck choke (BLOCKER IR-drop >=75mV @1.5A) + TOP unique-package U4 SOP-8 CPL +90 deg (90->180)",
+            "B2 (4L 115c): L15+L16 VBUS serpentine narrow-neck choke (BLOCKER IR-drop >=95mV @1.5A across 0.10-0.20mm pitches) + TOP unique-package U4 SOP-8 CPL +90 deg (90->180)",
             g_x05,
         ),
         (
@@ -1443,9 +1483,9 @@ def build_v3_extreme_suite(
             [
                 {"rule_id": "visual.silk_pin1_mismatch", "component": "U3"},
                 {"rule_id": "visual.silk_pin1_mismatch", "component": "U4"},
-                {"rule_id": "visual.polarity_cpl_mismatch", "component": "D1"},
+                {"rule_id": "visual.polarity_cpl_mismatch", "component": "Q1"},
             ],
-            "A1 Rev A->B: U1 GTP paste TRUE FIX, U4 Pin-1 GHOST FIX (fixed in .epcb2 ONLY, stale Rev A GTO retained!), U3 Pin-1 UNFIXED, NEW unique D1 CPL +180 deg",
+            "A1 Rev A->B: U1 GTP paste TRUE FIX, U4 Pin-1 GHOST FIX (fixed in .epcb2 ONLY, stale Rev A GTO retained!), U3 Pin-1 UNFIXED, NEW unique Q1 SOT-523-3 CPL +90 deg (90->180)",
             g_x06,
         ),
         (

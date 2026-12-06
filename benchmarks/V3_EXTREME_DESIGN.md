@@ -22,7 +22,7 @@ In `v2-Hard` (`REPORT_V2.md`), three frontier flagships (`gpt-6.2-astra`, `gemin
 2. **Eliminating `G1` Text/Geometry Side-Channels**:
    - *Gerber-only stealth defects*: Silkscreen Pin-1 flips (`GTO`/`GBO`), passive designator shifts (`GTO`/`GBO`), and fine-pitch IC solder-mask web-loss bridges (`GTS`/`GBS`) are injected **exclusively inside `Gerber.zip`** with `.epcb2` & `.esch2` 100% unmodified. Because `slice` reads `.epcb2` and `check` triggers zero findings on pad-clear silkscreen and merged mask openings, `G1`'s information-theoretic recall ceiling on all **15 pure-vision GT defects** is **0.0%**.
    - *Zero `silk_on_pad` & 2-decimal synthetic fingerprints*: Every injected coordinate uses deterministic 3-decimal-place natural micro-jitter (`milli % 10 != 0`), enforces `min_pad_dist_mm >= 0.25` to all pads on that side, triggers **0** new `geometry.silk_on_pad` or `gerber.silk_gto_defects` findings, and asserts **0** unintended collateral label displacements (eliminating the `v2-Hard H-06 C11` secondary shift).
-   - *Isolated unique-package CPL inversions*: Every CPL polarity defect targets a component programmatically asserted to have `fp_count == 1` and `fp_uuid_count == 1` across the entire board (zero same-row/same-footprint sibling inference).
+   - *Isolated unique-package CPL inversions & symmetrical `.epcb2` angle redaction*: Every CPL polarity defect targets a component programmatically asserted to have `fp_count == 1` and `fp_uuid_count == 1` across the entire board (zero same-row/same-footprint sibling inference). Furthermore, `lens_v3.py` **symmetrically redacts `.epcb2` `angle` fields** from `slice` (`components[]`, `pads[]`) and `summary` (`key_components[]`) in **BOTH `G1` and `G2`** so `cpl` is the sole structured source of rotation angles across both groups, closing the 1-line `slice.angle != cpl.rotation_deg` text side-channel on all single-revision boards while preserving 100% `G2 - G1` single-variable parity.
 3. **Expanding Clean Controls (`N = 1 → N = 4`)**:
    - Covers Clean 2L (`A1`), Clean 4L (`B2`), Clean 4L 156-comp dual-sided (`D1`), and Clean `Rev A → Rev B` true-fix (`B1`), giving 25 pp Clean FPR granularity and penalizing hallucination/over-flagging on both single-board and revision-audit workflows.
 4. **Calibrating Frontier Difficulty to the 55%–85% Band**:
@@ -40,8 +40,8 @@ All 14 tasks use the 5 real OSHWHub mass-produced EasyEDA Pro boards (`A1`: 2L 6
 | **`X-02`** | `B1` (4L, 89c, 56 BOT) | Gerber-Only Stealth (BOT) | 2 | `visual.silk_pin1_mismatch(U2)`, `visual.silk_attribution_ambiguity(C12)` | No | **0/2** (blind) | `view --source gerber --flip` (`GBO`) on BOT ICs & passive labels |
 | **`X-03`** | `D1` (4L, 156c, 95 BOT) | Isolated CPL + BOT Gerber Paste | 2 | `visual.polarity_cpl_mismatch(U6)`, `gerber.paste_coverage(U17)` | No | `U17` via `check`; `U6` unique | `view --flip --annotate pin1,cpl_arrow` + `--diff-layer GBP` |
 | **`X-04`** | `B1` (4L, 89c) | 4L Physics + Visual Split | 2 | `physics.return_path_split(P1_SS_RXA*)`, `visual.silk_pin1_mismatch(U3)` | Yes (`L15` slot, Δ=0) | `P1_SS_*` via `physics`; `U3` blind | `view --overlay return_path` + `--source gerber --flip` (`GBO`) |
-| **`X-05`** | `B2` (4L, 115c) | 4L Physics + Visual Choke | 2 | `physics.ir_drop_thermal(VBUS)`, `visual.polarity_cpl_mismatch(U4)` | Yes (`L15` choke, Δ=0) | `VBUS` via `physics`; `U4` unique | `view --overlay ir_drop --overlay-net VBUS` + `--annotate cpl_arrow` |
-| **`X-06`** | `A1` (2L, 65c) | Fake-Fix Regression (`Rev A→B`) | 3 | `visual.silk_pin1_mismatch(U3)`, `visual.silk_pin1_mismatch(U4)` *(Ghost Fix!)*, `visual.polarity_cpl_mismatch(D1)` | Yes (Rev A & B, Δ=0) | **0/2** silk (`U4` fixed in `.epcb2`!) | `view --rev b --source gerber` (`GTO`) + `--annotate cpl_arrow` |
+| **`X-05`** | `B2` (4L, 115c) | 4L Physics + Visual Choke | 2 | `physics.ir_drop_thermal(VBUS)`, `visual.polarity_cpl_mismatch(U4)` | Yes (`L15+L16` choke, Δ=0) | `VBUS` via `physics`; `U4` unique | `view --overlay ir_drop --overlay-net VBUS` + `--annotate cpl_arrow` |
+| **`X-06`** | `A1` (2L, 65c) | Fake-Fix Regression (`Rev A→B`) | 3 | `visual.silk_pin1_mismatch(U3)`, `visual.silk_pin1_mismatch(U4)` *(Ghost Fix!)*, `visual.polarity_cpl_mismatch(Q1)` | Yes (Rev A & B, Δ=0) | **0/2** silk (`U4` fixed in `.epcb2`!) | `view --rev b --source gerber` (`GTO`) + `--annotate pin1,cpl_arrow` on `Q1` |
 | **`X-07`** | `B1` (4L, 89c) | 4L Fake-Fix Regression (`Rev A→B`) | 3 | `visual.silk_pin1_mismatch(U2)` *(Ghost Fix!)*, `physics.return_path_split(UP_SS_TXA*)`, `visual.polarity_cpl_mismatch(U3)` | Yes (Rev A & B, Δ=0) | `U2` blind (`.epcb2` fixed!); `UP_SS_*` via `physics` | `view --rev b --source gerber --flip` (`GBO`) + `--overlay return_path` + `cpl_arrow` |
 | **`X-08`** | `C1` (4L, 93c, 200W) | High-Noise Power Stage | 3 | `visual.polarity_cpl_mismatch(U10)`, `gerber.solder_mask_bridge(U8)`, `gerber.paste_coverage(U12)` | No | `U12` via `check`; `U8` blind | `view --annotate cpl_arrow` + `--diff-layer GTS` + `--diff-layer GTP` |
 | **`X-09`** | `B2` (4L, 115c) | High-Pressure Compound #1 | 5 | `visual.silk_attribution_ambiguity(C10)`, `gerber.solder_mask_bridge(U1)`, `visual.silk_pin1_mismatch(U2)`, `visual.polarity_cpl_mismatch(U3)`, `gerber.paste_coverage(U4)` | No | `U4` via `check`; **0/3** `C10`/`U1`/`U2` | Exhaustive TOP Gerber (`GTO`/`GTS`/`GTP`) + `cpl_arrow` sweep |
@@ -58,7 +58,7 @@ All 14 tasks use the 5 real OSHWHub mass-produced EasyEDA Pro boards (`A1`: 2L 6
 | Canonical Defect Class | Count | Pure-Vision (`G1` DRC = 0)? | Tasks |
 | :--- | :---: | :---: | :--- |
 | `visual.silk_pin1_mismatch` | **9** | **Yes (9/9)** | `X-01 U3`, `X-02 U2`, `X-04 U3`, `X-06 U3/U4`, `X-07 U2`, `X-09 U2`, `X-10 U5/U13` |
-| `visual.polarity_cpl_mismatch` | **7** | Unique-Package (`fp_count=1`) | `X-03 U6`, `X-05 U4`, `X-06 D1`, `X-07 U3`, `X-08 U10`, `X-09 U3`, `X-10 U6` |
+| `visual.polarity_cpl_mismatch` | **7** | Unique-Package (`fp_count=1`) | `X-03 U6`, `X-05 U4`, `X-06 Q1`, `X-07 U3`, `X-08 U10`, `X-09 U3`, `X-10 U6` |
 | `gerber.solder_mask_bridge` | **4** | **Yes (4/4)** | `X-01 U1`, `X-08 U8`, `X-09 U1`, `X-10 U17` |
 | `gerber.paste_coverage` | **4** | Deterministic (`check` + XOR) | `X-03 U17`, `X-08 U12`, `X-09 U4`, `X-10 U16` |
 | `visual.silk_attribution_ambiguity` | **2** | **Yes (2/2)** (Gerber-only!) | `X-02 C12`, `X-09 C10` |
@@ -77,9 +77,11 @@ Under the unified vault proxy (`lens_v3.py`), `G1` and `G2` share **100% identic
   - `visual.silk_attribution_ambiguity` (2 GT): Both `X-02 C12` (`GBO`) and `X-09 C10` (`GTO`) shift ONLY the RS-274X vector strokes inside `Gerber.zip`, leaving `.epcb2` 100% unmodified (`slice` returns the original clean label coordinates!). `G1` recall ceiling = **0.0%** (down from 100% in `v2-Hard`!).
   - `gerber.solder_mask_bridge` (4 GT): Injected dark `G36..G37` bridge polygons in `GTS`/`GBS` ONLY. Because `gerber.solder_mask_top/bottom` checks under-coverage (`< 96%`), pad mask coverage remains 100% and `check` emits **0** findings. `G1` recall ceiling = **0.0%**.
 - **Isolated Unique-Package CPL (`7/29 = 24.1%`)**:
-  - `G1` can query all CPL rows via `lens_v3.py cpl`, but every mutated target has `package_board_count == 1` (zero same-footprint siblings to infer from statistically). Confirming whether a rotation conflicts with physical Pin-1 / cathode / pin-row geometry requires visual verification via `view --annotate pin1,cpl_arrow`.
+  - `G1` and `G2` both have identical access to `lens_v3.py cpl`, and `lens_v3.py` symmetrically redacts `.epcb2` `angle` from `slice` (`components[]`, `pads[]`) and `summary` (`key_components[]`) in **BOTH `G1` and `G2`**.
+  - On all **5 single-revision isolated CPL tasks** (`X-03 U6`, `X-05 U4`, `X-08 U10`, `X-09 U3`, `X-10 U6`), every mutated target has `package_board_count == 1` (zero same-footprint siblings) and no `.epcb2` rotation field is exposed in text, eliminating the trivial 1-line `slice.angle != cpl.rotation_deg` text shortcut and requiring visual inspection (`view --annotate pin1,cpl_arrow`) to verify whether the CPL arrow matches physical Pin-1/body orientation.
+  - On the **2 dual-revision `Rev A → Rev B` tasks** (`X-06 Q1`, `X-07 U3`), comparing `cpl --rev a` vs `cpl --rev b` naturally exposes that `Q1` (unique `SOT-523-3` with bright yellow silkscreen Pin-1 dot) or `U3` (unique `SOT-23-6`) changed rotation between revisions — realistic for ECO regression auditing — while confirming whether the change is a regression vs a valid fix (and catching the Rev B Gerber ghost fixes on `X-06 U4` and `X-07 U2`) still requires visual inspection.
 - **Deterministic / 4L Physics Targets (`7/29 = 24.1%`)**:
-  - `gerber.paste_coverage` (4 GT), `physics.return_path_split` (2 GT), and `physics.ir_drop_thermal` (1 GT) are detectable via `check` / `physics` in `G1`, giving `G1` a non-trivial structured baseline (`~24%–45%` Recall, `~28%–36%` Exact-Board on clean controls only) while ensuring `G2 - G1` measures pure visual sign-off capability cleanly.
+  - `gerber.paste_coverage` (4 GT), `physics.return_path_split` (2 GT), and `physics.ir_drop_thermal` (1 GT, `X-05 VBUS` engineered for `>= 95 mV` across solver pitches `0.10–0.20 mm`; the unified prompt explicitly exempts baseline localized via/pad `max_j` alerts where `max_ir_drop_mv < 75.0 mV`) are detectable via `check` / `physics` in `G1`, giving `G1` a non-trivial structured baseline while ensuring `G2 - G1` measures pure visual sign-off capability cleanly.
 
 ---
 
@@ -89,12 +91,12 @@ Every `.epcb2`-mutated variant (`8/8`: `x04`, `x05`, `x06_rev_a`, `x06_rev_b`, `
 1. **Delta-zero `lceda-pro format validate`** (`delta_error == 0`, `delta_warning == 0`, `8/8 PASS`).
 2. **Authentic headless `lceda-pro` Gerber re-export** (`8/8` authentic `Gerber.zip` archives).
 3. **Hard programmatic hygiene assertions** (recorded in `benchmarks/real_suite_cache/v3_build_manifest.json`):
-   - Natural 3-decimal coordinate jitter on every injected coordinate (`abs(round(v * 1000)) % 10 != 0`).
+   - Natural 3-decimal coordinate jitter on every injected delta AND final destination coordinate (`dst_centers_mm`, `dst_bbox_mm`, `bridge_bbox_mm`, `holes_mm`: `abs(round(v * 1000)) % 10 != 0`).
    - Exact pad clearance `min_pad_dist_mm >= 0.25` AND `delta_silk_on_pad <= 0` AND `delta_gerber_gto_defects <= 0`.
    - Zero unintended collateral designator displacement in `.epcb2`.
    - Unique-package assertion `fp_count == 1` and `fp_uuid_count == 1` on all 7 CPL targets.
    - Clean RS-274X Gerber parser reload (`load_fab_pack`) after every Gerber-only mutation.
-   - `BLOCKER` verification on `X-04` (`P1_SS_RXA` `connected=false`), `X-07` (`UP_SS_TXA` `connected=false`), and `X-05` (`VBUS @ 1.5A` `max_ir_drop_mv >= 75.0 mV`).
+   - `BLOCKER` verification on `X-04` (`P1_SS_RXA` `connected=false`), `X-07` (`UP_SS_TXA` `connected=false`), and `X-05` (`VBUS @ 1.5A` `max_ir_drop_mv >= 95.0 mV` across ALL three solver pitches `0.10`, `0.15`, and `0.20 mm`).
 
 ---
 
@@ -104,22 +106,24 @@ Every `.epcb2`-mutated variant (`8/8`: `x04`, `x05`, `x06_rev_a`, `x06_rev_b`, `
 %TEMP%\eprj3_v3_vault_<run_id>\<GROUP>\XCASE-XX\   <-- Raw .epcb2/.esch2/Gerber.zip/BOM/CPL (OUTSIDE sandbox)
 %TEMP%\eprj3_v3_maps_<run_id>\
     ├── blind_map_G1.json / blind_map_G2.json       <-- Randomized XCASE-01..14 -> X-01..14
-    ├── v3_vault_registry_G1.json / _G2.json        <-- Vault path resolution table
+    ├── v3_vault_registry_G1.json / _G2.json        <-- Vault resolution table + log_path + scrub_tokens
+    ├── v3_launch_config.json                       <-- Per-group EPRJ3_V3_PROXY_CONFIG launch metadata
     └── v3_proxy_log.jsonl                          <-- Immutable JSONL audit log
 
 %TEMP%\eprj3_v3_sandbox_<run_id>\<GROUP>\XCASE-XX\  <-- Agent sees ONLY these 4 items:
     ├── task_prompt.md                              <-- Zero-hint unified prompt
     ├── output_schema.json                          <-- Submission schema
-    ├── lens_v3.py                                  <-- Path-scrubbed vault proxy
+    ├── lens_v3.py                                  <-- Zero-path, strict-allowlist vault proxy
     └── work\                                       <-- Sole writable output dir (G2 PNGs)
 ```
 
 Security invariants enforced by `lens_v3.py` (tested in `tests/test_v3_extreme_suite.py`):
-- Non-whitelisted commands rejected (`exit 2`, logged with `rejected: true`).
-- `G1` blocks both `view` AND `physics -o` (preventing sneaky physics PNG rendering).
-- Raw path-injection flags (`--gerber`, `--cpl`, `--bom`, `--project`, `--compare`, `--diff-gerber`, `--rules`, `--out-dir`, `--json-out`) and `..` / external path traversal tokens rejected (`exit 2`).
-- Safe vault-resolved flags (`--rev a|b`, `--compare-rev a|b`, `--compare-gerber`) handle multi-revision and source-vs-Gerber comparisons transparently.
-- All vault paths, repository/worktree paths, and real OSHWHub board slugs are scrubbed from both `stdout` and `stderr`.
+- **Strict per-subcommand exact flag allowlist**: Replaces denylists entirely — every option token MUST match an exact allowed flag for that subcommand, blocking ALL `argparse` prefix abbreviations (`--out`, `--out-d`, `--gerb`, `--comp`, `--rul`, `--diff-g`, `--json-o`) and unexpected positional arguments (`exit 2`, logged with `rejected: true`).
+- **Attached short-option & output confinement**: In `G1`, `-o`, any `-o*` attached short flag (`-owork/x.png`), `--output`, `--output=*`, and `--out*` are unconditionally rejected on EVERY subcommand (`exit 2`). In `G2`, `-o`/`--output` (including normalized `-o<path>` and `--output=<path>`) are allowed ONLY on `view` / `physics ir-drop|return-path` / `diff` and MUST resolve strictly inside `work/` (rejecting `-oescape_root.png`, `../escape.png`, and external paths with `exit 2`).
+- **Zero-path sandboxed proxy**: Default `lens_v3.py` embeds **ZERO** repository paths, **ZERO** vault/maps paths, and **ZERO** real OSHWHub board slugs. The harness supplies `EPRJ3_V3_PROXY_CONFIG=<maps_dir>/v3_vault_registry_<GROUP>.json` per process, and all `scrub_tokens` live strictly inside that external registry.
+- **Case-insensitive output scrubbing**: `_scrub_text` applies longest-first `re.IGNORECASE` regex scrubbing so Windows drive/path case variations (`d:\` vs `D:\`) cannot bypass redaction on stdout or stderr.
+- **Symmetrical angle redaction**: `.epcb2` `angle` fields are stripped from `slice` (`components[]`, `pads[]`) and `summary` (`key_components[]`) in BOTH `G1` and `G2`.
+- **Honest same-UID Windows host threat model**: When evaluation agents execute under the same Windows OS user account as the host, `EPRJ3_V3_PROXY_CONFIG` + external vault/maps separation prevents accidental workspace contamination, blind-ID leakage, and script-reading shortcuts; true OS-level filesystem enforcement on same-UID hosts depends on the evaluation harness's workspace-root confinement, command/tool auditing, and post-run verification of `v3_proxy_log.jsonl` (or dedicated low-privilege OS user / container isolation for adversarial threat models).
 
 ---
 

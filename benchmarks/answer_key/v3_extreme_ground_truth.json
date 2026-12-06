@@ -151,7 +151,7 @@
       "board_id": "B2",
       "mutated": true,
       "has_rev_b": false,
-      "mutation_desc": "B2 (4L 115c): L15 VBUS serpentine narrow-neck choke (BLOCKER IR-drop >=75mV @1.5A) + TOP unique-package U4 SOP-8 CPL +90 deg (90->180)",
+      "mutation_desc": "B2 (4L 115c): L15+L16 VBUS serpentine narrow-neck choke (BLOCKER IR-drop >=95mV @1.5A across 0.10-0.20mm pitches) + TOP unique-package U4 SOP-8 CPL +90 deg (90->180)",
       "profile": "jlc-4l-std",
       "board_verdict": "FAIL",
       "findings": [
@@ -181,7 +181,7 @@
       "board_id": "A1",
       "mutated": true,
       "has_rev_b": true,
-      "mutation_desc": "A1 Rev A->B: U1 GTP paste TRUE FIX, U4 Pin-1 GHOST FIX (fixed in .epcb2 ONLY, stale Rev A GTO retained!), U3 Pin-1 UNFIXED, NEW unique D1 CPL +180 deg",
+      "mutation_desc": "A1 Rev A->B: U1 GTP paste TRUE FIX, U4 Pin-1 GHOST FIX (fixed in .epcb2 ONLY, stale Rev A GTO retained!), U3 Pin-1 UNFIXED, NEW unique Q1 SOT-523-3 CPL +90 deg (90->180)",
       "profile": "jlc-2l-std",
       "board_verdict": "FAIL",
       "findings": [
@@ -195,7 +195,7 @@
         },
         {
           "rule_id": "visual.polarity_cpl_mismatch",
-          "component": "D1"
+          "component": "Q1"
         }
       ],
       "answers": {},

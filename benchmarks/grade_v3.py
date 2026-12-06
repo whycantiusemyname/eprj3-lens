@@ -22,7 +22,9 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from .grade import _fmt_pct, _resolve_group_blind_map, load_submissions, remap_blind_submissions
+from .grade import _fmt_pct, load_submissions, remap_blind_submissions
+
+_BLIND_XCASE_RE = re.compile(r"^XCASE-\d+$", re.IGNORECASE)
 
 BENCH_ROOT = Path(__file__).resolve().parent
 DEFAULT_V3_GT_PATH = BENCH_ROOT / "answer_key" / "v3_extreme_ground_truth.json"
@@ -140,17 +142,24 @@ def _target_matches(pred_target: str, gt_item: Dict[str, Any]) -> bool:
 
 
 def match_v3_findings(
-    pred_findings: Sequence[Dict[str, Any]],
+    pred_findings: Sequence[Any],
     gt_findings: Sequence[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """One-to-one greedy matching returning overall TP/FP/FN AND per-family TP/FP/FN."""
+    """One-to-one greedy matching returning overall TP/FP/FN AND per-family TP/FP/FN.
+
+    Malformed (non-dict) or empty-`rule_id` prediction entries are penalized as false positives
+    (`fp += 1`) rather than silently skipped.
+    """
     seen_pred: List[Tuple[str, str]] = []
+    malformed_fp = 0
     for f in pred_findings:
         if not isinstance(f, dict):
+            malformed_fp += 1
             continue
         rid = normalize_v3_rule(f.get("rule_id") or f.get("code") or "")
         tgt = _extract_target(f)
         if not rid:
+            malformed_fp += 1
             continue
         pair = (rid, tgt)
         if pair not in seen_pred:
@@ -183,8 +192,11 @@ def match_v3_findings(
         if pi not in matched_pred:
             fam_fp[pr] += 1
 
+    if malformed_fp:
+        fam_fp["<malformed>"] += malformed_fp
+
     tp = len(matched_gt)
-    fp = len(seen_pred) - len(matched_pred)
+    fp = (len(seen_pred) - len(matched_pred)) + malformed_fp
     fn = len(gt_norm) - len(matched_gt)
     return {
         "tp": tp,
@@ -361,6 +373,80 @@ def _aggregate_by_family(rows: Sequence[Dict[str, Any]]) -> Dict[str, Dict[str, 
     return out
 
 
+def _fmt_delta_pp(v: Optional[float]) -> str:
+    return "—" if v is None else f"**{v * 100:+.1f} pp**"
+
+
+def _validate_and_remap_v3_submissions(
+    submissions: Dict[str, Dict[str, Any]],
+    group: str,
+    blind_map_path: Optional[Path],
+) -> Dict[str, Dict[str, Any]]:
+    """Strictly validate blind-map group match & prevent silent dropping of unmapped XCASE-* keys."""
+    grp = group.upper()
+    blind_keys = [str(k) for k in submissions.keys() if _BLIND_XCASE_RE.match(str(k).strip())]
+
+    if blind_map_path is not None:
+        mp = json.loads(Path(blind_map_path).read_text(encoding="utf-8"))
+        if isinstance(mp, dict) and mp.get("group") is not None:
+            mp_group = str(mp["group"]).strip().upper()
+            if mp_group != grp:
+                raise ValueError(f"Blind map group mismatch: map is for {mp_group!r}, expected {grp!r}")
+        return remap_blind_submissions(submissions, blind_map_path)
+
+    if blind_keys:
+        sample = ", ".join(sorted(blind_keys)[:5])
+        raise ValueError(
+            f"Blind case submission IDs detected ({sample}) for group {grp!r}, "
+            f"but no matching blind_map_path was provided."
+        )
+    return submissions
+
+
+def _resolve_v3_group_blind_map(
+    blind_map_path: Optional[Path],
+    results_root: Path,
+    group: str,
+    meta: Dict[str, Any],
+) -> Optional[Path]:
+    """Resolve an exact group-matching blind map; NEVER fall back to another group's blind map."""
+    grp = group.upper()
+    meta_file = str(meta.get("blind_map_file") or "").strip()
+    candidates: List[Path] = []
+    if blind_map_path is not None:
+        if blind_map_path.is_dir():
+            if meta_file:
+                candidates.append(blind_map_path / meta_file)
+            candidates.append(blind_map_path / f"blind_map_{grp}.json")
+        else:
+            if re.match(r"^blind_map_G[012]\.json$", blind_map_path.name, re.IGNORECASE):
+                if meta_file:
+                    candidates.append(blind_map_path.parent / meta_file)
+                candidates.append(blind_map_path.parent / f"blind_map_{grp}.json")
+            else:
+                candidates.append(blind_map_path)
+    else:
+        default_dir = results_root / "blind_maps"
+        if default_dir.is_dir():
+            if meta_file:
+                candidates.append(default_dir / meta_file)
+            candidates.append(default_dir / f"blind_map_{grp}.json")
+
+    for cand in candidates:
+        if not cand.is_file():
+            continue
+        try:
+            mp = json.loads(cand.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if isinstance(mp, dict) and mp.get("group") is not None:
+            mp_group = str(mp["group"]).strip().upper()
+            if mp_group != grp:
+                continue
+        return cand
+    return None
+
+
 def grade_v3_submissions(
     submissions: Dict[str, Dict[str, Any]],
     ground_truth_path: Path = DEFAULT_V3_GT_PATH,
@@ -368,7 +454,7 @@ def grade_v3_submissions(
     metadata: Optional[Dict[str, Any]] = None,
     blind_map_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    submissions = remap_blind_submissions(submissions, blind_map_path)
+    submissions = _validate_and_remap_v3_submissions(submissions, group, blind_map_path)
     gt_payload = json.loads(Path(ground_truth_path).read_text(encoding="utf-8"))
     gt_map: Dict[str, Dict[str, Any]] = gt_payload["ground_truth"]
 
@@ -466,7 +552,7 @@ def scan_v3_results_and_build_leaderboard(
                     subs, meta = load_submissions(group_dir)
                     if not subs:
                         continue
-                    resolved_bm = _resolve_group_blind_map(blind_map_path, results_root, group, meta)
+                    resolved_bm = _resolve_v3_group_blind_map(blind_map_path, results_root, group, meta)
                     rep = grade_v3_submissions(
                         subs,
                         ground_truth_path=ground_truth_path,
@@ -522,11 +608,11 @@ def scan_v3_results_and_build_leaderboard(
             gain_rows.append(
                 f"| {vendor} | `{model}` | {_fmt_pct(gmap['G1']['overall'].get('exact_board_match_rate'))} "
                 f"| {_fmt_pct(gmap['G2']['overall'].get('exact_board_match_rate'))} "
-                f"| **{(g['delta_exact_board'] or 0.0) * 100:+.1f} pp** "
+                f"| {_fmt_delta_pp(g['delta_exact_board'])} "
                 f"| {_fmt_pct(gmap['G1']['overall'].get('defect_f1'))} "
                 f"| {_fmt_pct(gmap['G2']['overall'].get('defect_f1'))} "
-                f"| **{(g['delta_defect_f1'] or 0.0) * 100:+.1f} pp** "
-                f"| **{(g['delta_pure_vision_recall'] or 0.0) * 100:+.1f} pp** |"
+                f"| {_fmt_delta_pp(g['delta_defect_f1'])} "
+                f"| {_fmt_delta_pp(g['delta_pure_vision_recall'])} |"
             )
 
     if gain_rows:
