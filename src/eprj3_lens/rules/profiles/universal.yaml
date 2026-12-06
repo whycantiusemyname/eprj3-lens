@@ -1,0 +1,5 @@
+name: universal
+description: Pure universal deterministic PCB/Gerber fact checks (zero board-specific or FPC assumptions).
+enable_tags:
+  - universal
+rules: {}

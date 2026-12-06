@@ -1,0 +1,1493 @@
+"""Pure universal deterministic PCB/Gerber fact rules (zero board-specific or FPC assumptions).
+
+Every rule in this module is tagged with ``"universal"`` and enabled by default in
+the ``universal`` profile.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from shapely.geometry import LineString, Point, Polygon, box as sbox
+from shapely.ops import polygonize, unary_union
+
+from ..analysis import analyze_net_islands
+from ..models import BoardModel, FootprintDef, GerberLayer, Pad
+from ..parsers.excellon import detect_duplicate_drill_files
+from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox
+from .core import CheckContext, Finding, rule
+
+
+# ---------------------------------------------------------------------------
+# Internal pure helpers
+# ---------------------------------------------------------------------------
+
+def _extract_polygons(geom: Any) -> List[Polygon]:
+    if geom is None or geom.is_empty:
+        return []
+    gtype = geom.geom_type
+    if gtype == "Polygon":
+        return [geom]
+    if gtype == "MultiPolygon":
+        return list(geom.geoms)
+    if gtype == "GeometryCollection":
+        out: List[Polygon] = []
+        for g in geom.geoms:
+            out.extend(_extract_polygons(g))
+        return out
+    return []
+
+
+def _run_lceda_format_validate(file_path: str | Path) -> Dict[str, Any]:
+    """Run ``lceda-pro format validate --file <path>`` as a syntax/schema gate."""
+    exe = shutil.which("lceda-pro")
+    p = Path(file_path)
+    if not exe:
+        return {"file": str(p), "status": "SKIPPED", "reason": "lceda-pro CLI not found on PATH"}
+    if not p.is_file():
+        return {"file": str(p), "status": "ERROR", "reason": "File not found"}
+    try:
+        proc = subprocess.run(
+            [exe, "format", "validate", "--file", str(p)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        )
+        raw = (proc.stdout or "").strip()
+        parsed = None
+        if raw:
+            start = raw.find("{")
+            if start >= 0:
+                try:
+                    parsed = json.loads(raw[start:])
+                except Exception:
+                    parsed = None
+        if isinstance(parsed, dict):
+            val = parsed.get("value") if isinstance(parsed.get("value"), dict) else parsed
+            ok = bool(val.get("ok", False))
+            summary = val.get("summary", {}) if isinstance(val.get("summary"), dict) else {}
+            problems = val.get("problems", [])
+            err_cnt = int(
+                summary.get(
+                    "error",
+                    sum(
+                        1
+                        for pr in problems
+                        if isinstance(pr, dict) and str(pr.get("severity", "")).upper() == "ERROR"
+                    ),
+                )
+            )
+            return {
+                "file": str(p),
+                "status": "PASS" if (ok and err_cnt == 0) else "FAIL",
+                "ok": ok,
+                "error_count": err_cnt,
+                "warning_count": int(summary.get("warning", 0)),
+                "problem_count": len(problems),
+                "problems_sample": problems[:10],
+            }
+        return {
+            "file": str(p),
+            "status": "PASS" if proc.returncode == 0 else "FAIL",
+            "returncode": proc.returncode,
+            "raw_excerpt": raw[:300],
+        }
+    except Exception as exc:
+        return {"file": str(p), "status": "ERROR", "reason": str(exc)}
+
+
+def _footprint_layer_signature(fp: FootprintDef, layer_id: int) -> Dict[str, Any]:
+    fills = [f for f in fp.raw_fills if int(f.get("layerId", -1)) == layer_id]
+    polys = [p for p in fp.raw_polys if int(p.get("layerId", -1)) == layer_id]
+    fill_paths = sorted(json.dumps(f.get("path", []), sort_keys=True) for f in fills)
+    poly_paths = sorted(json.dumps(p.get("path", []), sort_keys=True) for p in polys)
+    return {
+        "fill_count": len(fills),
+        "poly_count": len(polys),
+        "fill_paths": fill_paths,
+        "poly_paths": poly_paths,
+    }
+
+
+def _footprint_pad_expansion_signature(fp: FootprintDef) -> Dict[str, Any]:
+    sig: Dict[str, Any] = {}
+    for p in fp.raw_pads:
+        num = str(p.get("num", ""))
+        sig[num] = {
+            "topPasteExpansion": p.get("topPasteExpansion"),
+            "bottomPasteExpansion": p.get("bottomPasteExpansion"),
+            "topSolderExpansion": p.get("topSolderExpansion"),
+            "bottomSolderExpansion": p.get("bottomSolderExpansion"),
+        }
+    return sig
+
+
+def _effective_solder_expansion_mm(board: BoardModel, pad: Pad, side: int) -> float:
+    """Resolve effective solder mask expansion for a pad on side 1 (TOP) or 2 (BOT)."""
+    if side == 1:
+        if pad.top_solder_expansion is not None:
+            return pad.top_solder_expansion
+        if board.design_rules.solder_pad_top_expan_mm is not None:
+            return board.design_rules.solder_pad_top_expan_mm
+    else:
+        if pad.bot_solder_expansion is not None:
+            return pad.bot_solder_expansion
+        if board.design_rules.solder_pad_bot_expan_mm is not None:
+            return board.design_rules.solder_pad_bot_expan_mm
+    return 0.0508
+
+
+def _extract_board_outline_polygon(ctx: CheckContext) -> Tuple[Optional[Any], str]:
+    """Build board interior polygon from real Gerber GKO first, falling back to board.board_outline."""
+    gko = ctx.fab_layer("GKO")
+    if gko is not None and gko.primitives:
+        polys: List[Polygon] = []
+        lines: List[LineString] = []
+        for prim in gko.primitives:
+            if not prim.polarity:
+                continue
+            if prim.kind == "polygon" and len(prim.points) >= 3:
+                p = Polygon(prim.points)
+                if not p.is_valid:
+                    p = p.buffer(0)
+                if not p.is_empty and p.area > 0.5:
+                    polys.append(p)
+            elif prim.kind in ("line", "arc") and len(prim.points) >= 2:
+                pts = list(prim.points)
+                # Direct closed ring check
+                if len(pts) >= 4 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 0.05:
+                    p = Polygon(pts)
+                    if not p.is_valid:
+                        p = p.buffer(0)
+                    if not p.is_empty and p.area > 0.5:
+                        polys.append(p)
+                        continue
+                # Split into 2-point segments so polygonize handles shared endpoints cleanly
+                for i in range(len(pts) - 1):
+                    if math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) > 1e-6:
+                        lines.append(LineString([pts[i], pts[i + 1]]))
+
+        if lines:
+            # Snap coordinates slightly (0.001mm grid) to close tiny RS-274X rounding gaps
+            snapped_lines = [
+                LineString([(round(x, 3), round(y, 3)) for x, y in ls.coords])
+                for ls in lines
+            ]
+            merged_lines = unary_union(snapped_lines)
+            for p in polygonize(merged_lines):
+                if not p.is_valid:
+                    p = p.buffer(0)
+                if not p.is_empty and p.area > 0.5:
+                    polys.append(p)
+
+        if polys:
+            u = unary_union(polys)
+            if not u.is_empty:
+                return u, "GKO"
+
+    # Fallback: BoardModel.board_outline (layer 11)
+    if ctx.board.board_outline:
+        b_polys: List[Polygon] = []
+        b_lines: List[LineString] = []
+        for ring in ctx.board.board_outline:
+            if len(ring) >= 3:
+                if math.hypot(ring[0][0] - ring[-1][0], ring[0][1] - ring[-1][1]) <= 0.05 or len(ring) >= 3:
+                    p = Polygon(ring)
+                    if not p.is_valid:
+                        p = p.buffer(0)
+                    if not p.is_empty and p.area > 0.5:
+                        b_polys.append(p)
+                        continue
+            if len(ring) >= 2:
+                for i in range(len(ring) - 1):
+                    b_lines.append(LineString([ring[i], ring[i + 1]]))
+        if b_lines:
+            for p in polygonize(unary_union(b_lines)):
+                if not p.is_valid:
+                    p = p.buffer(0)
+                if not p.is_empty and p.area > 0.5:
+                    b_polys.append(p)
+        if b_polys:
+            u = unary_union(b_polys)
+            if not u.is_empty:
+                return u, "board_outline"
+
+    return None, "none"
+
+
+def _is_checkable_solder_mask_pad(pad: Pad, side: int) -> bool:
+    """Return True if a pad should have a solder mask opening on side 1 (TOP) or 2 (BOT)."""
+    if pad.layer_id == side:
+        return True
+    if pad.layer_id == 12:
+        # Plated through-hole pad (skip pure non-plated mounting holes with no copper pad)
+        if not pad.plated:
+            return False
+        if pad.hole_diameter > 0.0 and pad.hole_diameter >= min(pad.width, pad.height) - 1e-3:
+            return False
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# 1. File / Source Integrity Rules
+# ---------------------------------------------------------------------------
+
+@rule(
+    id="file.format_validate",
+    category="file",
+    tags=["universal", "file"],
+    default_severity="ERROR",
+    description="Run `lceda-pro format validate` syntax/schema check on .epcb2 and .esch2 files.",
+)
+def rule_format_validate(ctx: CheckContext) -> List[Finding]:
+    if not ctx.run_format_validate:
+        ctx.mark_skipped("run_format_validate=False")
+        return []
+
+    exe = shutil.which("lceda-pro")
+    if not exe:
+        ctx.mark_skipped("lceda-pro CLI not found on PATH")
+        return []
+
+    files: List[str] = []
+    if ctx.board.epcb_path:
+        files.append(ctx.board.epcb_path)
+    files.extend(ctx.board.esch_paths)
+
+    if not files:
+        ctx.mark_skipped("No .epcb2/.esch2 files recorded on BoardModel")
+        return []
+
+    findings: List[Finding] = []
+    for fpath in files:
+        res = _run_lceda_format_validate(fpath)
+        if res.get("status") == "FAIL":
+            findings.append(
+                Finding(
+                    rule_id="file.format_validate",
+                    severity="ERROR",
+                    message=f"lceda-pro format validate failed on {Path(fpath).name}",
+                    metrics={
+                        "code": "FORMAT_VALIDATE_FAIL",
+                        "file": str(fpath),
+                        "error_count": res.get("error_count", 1),
+                        "warning_count": res.get("warning_count", 0),
+                        "problems_sample": res.get("problems_sample", []),
+                    },
+                )
+            )
+    return findings
+
+
+@rule(
+    id="file.ghost_writeback",
+    category="file",
+    tags=["universal", "file"],
+    default_severity="ERROR",
+    description="Compare .esch2 vs .epcb2 embedded FOOTPRINTs sharing UUID (paste, silkscreen, pad expansions).",
+)
+def rule_ghost_writeback(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    if not board.esch_footprints or not board.epcb_footprints:
+        return []
+
+    uuid_to_comps: Dict[str, List[str]] = {}
+    for comp in board.components.values():
+        uuid_to_comps.setdefault(comp.footprint_uuid, []).append(comp.designator)
+
+    findings: List[Finding] = []
+    for uuid, pcb_fp in board.epcb_footprints.items():
+        sch_fp = board.esch_footprints.get(uuid)
+        if sch_fp is None:
+            continue
+        used_by = sorted(uuid_to_comps.get(uuid, []))
+        diffs: List[str] = []
+
+        # 1. Layer 7 (GTP) & Layer 8 (GBP) paste
+        for lid, lname in ((7, "GTP/L7"), (8, "GBP/L8")):
+            p_sig = _footprint_layer_signature(pcb_fp, lid)
+            s_sig = _footprint_layer_signature(sch_fp, lid)
+            if p_sig != s_sig:
+                diffs.append(
+                    f"{lname} fills differ (.epcb2={p_sig['fill_count']} fills vs .esch2={s_sig['fill_count']} fills)"
+                )
+
+        # 2. Layer 3 (GTO) & Layer 4 (GBO) silkscreen
+        for lid, lname in ((3, "GTO/L3"), (4, "GBO/L4")):
+            p_sig = _footprint_layer_signature(pcb_fp, lid)
+            s_sig = _footprint_layer_signature(sch_fp, lid)
+            if p_sig != s_sig:
+                diffs.append(
+                    f"{lname} silkscreen differs (.epcb2={p_sig['poly_count']} strokes/{p_sig['fill_count']} fills "
+                    f"vs .esch2={s_sig['poly_count']} strokes/{s_sig['fill_count']} fills)"
+                )
+
+        # 3. Pad paste/solder expansion differences
+        p_pads = _footprint_pad_expansion_signature(pcb_fp)
+        s_pads = _footprint_pad_expansion_signature(sch_fp)
+        if p_pads != s_pads:
+            changed_pins = [
+                pin
+                for pin in sorted(set(p_pads) | set(s_pads))
+                if p_pads.get(pin) != s_pads.get(pin)
+            ]
+            diffs.append(f"Pad paste/solder expansion differs on pins {changed_pins[:8]}")
+
+        if diffs:
+            target_comp = board.components.get(used_by[0]) if used_by else None
+            bb = tuple(target_comp.bbox) if target_comp else None
+            loc = (target_comp.x, target_comp.y) if target_comp else None
+            findings.append(
+                Finding(
+                    rule_id="file.ghost_writeback",
+                    severity="ERROR",
+                    message=(
+                        f"Ghost writeback trap on footprint '{pcb_fp.title or sch_fp.title}' "
+                        f"(uuid={uuid}, used by {used_by}): "
+                        + "; ".join(diffs)
+                        + ". Opening/saving in EasyEDA GUI will overwrite .epcb2 from .esch2!"
+                    ),
+                    location_mm=loc,
+                    bbox_mm=bb,
+                    metrics={
+                        "code": "GHOST_WRITEBACK_RISK",
+                        "footprint_uuid": uuid,
+                        "footprint_title": pcb_fp.title or sch_fp.title,
+                        "affected_components": used_by,
+                        "differences": diffs,
+                    },
+                    suggested_view={
+                        "component": used_by[0] if used_by else None,
+                        "diff_gerber_layer": "GTP",
+                    }
+                    if used_by
+                    else None,
+                )
+            )
+    return findings
+
+
+@rule(
+    id="file.wrong_layer_paste",
+    category="file",
+    tags=["universal", "file", "paste"],
+    default_severity="ERROR",
+    description="Detect FILL polygons on layerId=9/10 (GTA/GBA) overlapping paste-disabled SMD pads with 0% L7/L8 paste.",
+)
+def rule_wrong_layer_paste(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    asm_fills = [f for f in board.fills if f.layer_id in (9, 10)]
+    if not asm_fills:
+        return []
+
+    smd_pads_by_side: Dict[int, List[Tuple[Pad, Polygon]]] = {1: [], 2: []}
+    for p in board.pads:
+        if p.is_smd and p.layer_id in (1, 2):
+            smd_pads_by_side[p.layer_id].append((p, pad_to_polygon(p)))
+
+    paste_union_by_side: Dict[int, Optional[Any]] = {}
+    for side, paste_lid in ((1, 7), (2, 8)):
+        geoms = [
+            g
+            for f in board.fills
+            if f.layer_id == paste_lid
+            for g in [fill_to_polygon(f)]
+            if g is not None
+        ]
+        paste_union_by_side[side] = unary_union(geoms) if geoms else None
+
+    findings: List[Finding] = []
+    flagged = set()
+    for f in asm_fills:
+        side = 1 if f.layer_id == 9 else 2
+        expected_paste_lid = 7 if side == 1 else 8
+        fg = fill_to_polygon(f)
+        if fg is None or fg.is_empty:
+            continue
+        paste_union = paste_union_by_side[side]
+        for p, pg in smd_pads_by_side[side]:
+            if not pg.intersects(fg):
+                continue
+            inter = pg.intersection(fg)
+            if inter.area < 0.01:
+                continue
+            has_paste_fill = bool(
+                paste_union is not None
+                and paste_union.intersects(pg)
+                and paste_union.intersection(pg).area > 0.01
+            )
+            if p.paste_disabled and not has_paste_fill:
+                key = (p.designator, p.pin_num, side)
+                if key in flagged:
+                    continue
+                flagged.add(key)
+                comp = board.components.get(p.designator)
+                bb = tuple(comp.bbox) if comp else tuple(pg.bounds)
+                layer_label = "TOP_ASSEMBLY/GTA" if f.layer_id == 9 else "BOT_ASSEMBLY/GBA"
+                paste_label = "GTP" if expected_paste_lid == 7 else "GBP"
+                findings.append(
+                    Finding(
+                        rule_id="file.wrong_layer_paste",
+                        severity="ERROR",
+                        message=(
+                            f"Pad {p.designator}.{p.pin_num} has paste-like FILL on layerId={f.layer_id} "
+                            f"({layer_label}) with auto-paste disabled and 0% on layerId={expected_paste_lid} "
+                            f"({paste_label}) — stencil export will have 0% solder paste!"
+                        ),
+                        location_mm=(p.cx, p.cy),
+                        bbox_mm=bb,
+                        metrics={
+                            "code": "WRONG_LAYER_PASTE_ON_ASSEMBLY",
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "layer_id": f.layer_id,
+                            "expected_layer_id": expected_paste_lid,
+                            "fill_area_mm2": round(fg.area, 4),
+                        },
+                        suggested_view={"component": p.designator, "preset": "smt_stencil"},
+                    )
+                )
+    return findings
+
+
+@rule(
+    id="file.rule_solder_mask_inheritance",
+    category="file",
+    tags=["universal", "file", "solder_mask"],
+    default_params={"min_expansion_mm": 0.0},
+    default_severity="ERROR",
+    description="Detect pads inheriting 0 mm (or <= min_expansion_mm) solder mask expansion from .epcb2 RULE.SOLDER.",
+)
+def rule_solder_mask_inheritance(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    dr = board.design_rules
+    min_exp = float(ctx.param("min_expansion_mm", 0.0))
+
+    findings: List[Finding] = []
+    side_specs = [
+        ("TOP", 1, dr.solder_pad_top_expan_mm, lambda p: p.top_solder_expansion is None),
+        ("BOT", 2, dr.solder_pad_bot_expan_mm, lambda p: p.bot_solder_expansion is None),
+    ]
+
+    for side_label, side_id, rule_exp, is_inheriting in side_specs:
+        if rule_exp is None or rule_exp > min_exp + 1e-9:
+            continue
+        side_pads = [p for p in board.pads if _is_checkable_solder_mask_pad(p, side_id)]
+        inheriting = [p for p in side_pads if is_inheriting(p)]
+        if not inheriting:
+            continue
+
+        designators = sorted({p.designator for p in inheriting if p.designator})
+        xs = [p.cx for p in inheriting]
+        ys = [p.cy for p in inheriting]
+        bb = (min(xs), min(ys), max(xs), max(ys))
+        center = (sum(xs) / len(xs), sum(ys) / len(ys))
+        sev = "ERROR" if rule_exp <= 1e-9 else "WARNING"
+        sample_des = ", ".join(designators[:12]) + (
+            f" (+{len(designators) - 12} more)" if len(designators) > 12 else ""
+        )
+        findings.append(
+            Finding(
+                rule_id="file.rule_solder_mask_inheritance",
+                severity=sev,
+                message=(
+                    f".epcb2 RULE.SOLDER sets {side_label} pad solder mask expansion to {rule_exp:.4f} mm "
+                    f"(<= {min_exp:.4f} mm); {len(inheriting)}/{len(side_pads)} {side_label} pads across "
+                    f"{len(designators)} components ({sample_des}) inherit this expansion!"
+                ),
+                location_mm=center,
+                bbox_mm=bb,
+                metrics={
+                    "code": "RULE_SOLDER_MASK_ZERO_INHERITANCE",
+                    "side": side_label,
+                    "rule_expansion_mm": round(rule_exp, 4),
+                    "min_expansion_mm": round(min_exp, 4),
+                    "affected_pad_count": len(inheriting),
+                    "total_side_pad_count": len(side_pads),
+                    "affected_designator_count": len(designators),
+                    "affected_designators": designators,
+                    "sample_pads": [f"{p.designator}.{p.pin_num}" for p in inheriting[:20]],
+                },
+                suggested_view={
+                    "preset": "smt_stencil" if side_id == 1 else "copper_bot",
+                    "full_board": True,
+                },
+            )
+        )
+    return findings
+
+
+# ---------------------------------------------------------------------------
+# 2. Pure Geometry Rules
+# ---------------------------------------------------------------------------
+
+@rule(
+    id="geometry.via_pad_clearance",
+    category="geometry",
+    tags=["universal", "geometry", "via"],
+    default_params={"min_ring_to_pad_mm": 0.05},
+    default_severity="ERROR",
+    description="Check exact edge-to-edge clearance from both via drill hole and outer copper ring to every non-EPAD SMD pad.",
+)
+def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    min_ring_mm = float(ctx.param("min_ring_to_pad_mm", 0.05))
+
+    smd_pads = [(p, pad_to_polygon(p)) for p in board.pads if p.is_smd and not p.is_epad]
+    if not smd_pads or not board.vias:
+        return []
+
+    findings: List[Finding] = []
+    for v in board.vias:
+        v_pt = Point(v.cx, v.cy)
+        hole_r = max(0.0, v.hole_diameter / 2.0)
+        outer_r = max(hole_r, v.outer_diameter / 2.0)
+        search_r = outer_r + min_ring_mm + 0.02
+        v_outer_poly = v_pt.buffer(max(0.01, outer_r), quad_segs=12)
+
+        for p, pg in smd_pads:
+            pb = pg.bounds
+            if (
+                v.cx + search_r < pb[0]
+                or v.cx - search_r > pb[2]
+                or v.cy + search_r < pb[1]
+                or v.cy - search_r > pb[3]
+            ):
+                continue
+
+            if pg.contains(v_pt):
+                inward = pg.exterior.distance(v_pt)
+                drill_dist = -inward - hole_r
+                ring_dist = -inward - outer_r
+            else:
+                center_to_pad = pg.distance(v_pt)
+                drill_dist = center_to_pad - hole_r
+                ring_dist = center_to_pad - outer_r
+
+            same_net = bool(v.net) and (v.net == p.net)
+            bb = tuple(pg.union(v_outer_poly).bounds)
+
+            if drill_dist <= 1e-6:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.via_pad_clearance",
+                        severity="ERROR",
+                        message=(
+                            f"Via {v.via_id} ({v.net or '<no_net>'}) drill penetrates non-EPAD SMD pad "
+                            f"{p.designator}.{p.pin_num} ({p.net or '<no_net>'}) "
+                            f"[drill_edge={drill_dist:.3f} mm, ring_edge={ring_dist:.3f} mm] — "
+                            f"solder wicking / tombstoning risk!"
+                        ),
+                        location_mm=(v.cx, v.cy),
+                        bbox_mm=bb,
+                        metrics={
+                            "code": "VIA_IN_NON_EPAD_PAD",
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "pad_layer_id": p.layer_id,
+                            "pad_net": p.net,
+                            "via_id": v.via_id,
+                            "via_net": v.net,
+                            "same_net": same_net,
+                            "via_xy_mm": [round(v.cx, 3), round(v.cy, 3)],
+                            "pad_xy_mm": [round(p.cx, 3), round(p.cy, 3)],
+                            "via_hole_mm": round(v.hole_diameter, 3),
+                            "via_od_mm": round(v.outer_diameter, 3),
+                            "drill_edge_to_pad_mm": round(drill_dist, 4),
+                            "ring_edge_to_pad_mm": round(ring_dist, 4),
+                            "min_ring_to_pad_mm": round(min_ring_mm, 4),
+                        },
+                        suggested_view={
+                            "component": p.designator,
+                            "preset": "copper_top" if p.layer_id == 1 else "copper_bot",
+                            "highlight_nets": [p.net] if p.net else [],
+                        },
+                    )
+                )
+            elif ring_dist < min_ring_mm - 1e-9:
+                bite_desc = (
+                    f"bites {abs(ring_dist):.3f} mm into"
+                    if ring_dist < 0.0
+                    else f"is only {ring_dist:.3f} mm from"
+                )
+                findings.append(
+                    Finding(
+                        rule_id="geometry.via_pad_clearance",
+                        severity="WARNING",
+                        message=(
+                            f"Via {v.via_id} ({v.net or '<no_net>'}) outer copper ring {bite_desc} "
+                            f"non-EPAD SMD pad {p.designator}.{p.pin_num} ({p.net or '<no_net>'}) "
+                            f"[ring_edge={ring_dist:.3f} mm < {min_ring_mm:.3f} mm, "
+                            f"drill_edge={drill_dist:.3f} mm]"
+                        ),
+                        location_mm=(v.cx, v.cy),
+                        bbox_mm=bb,
+                        metrics={
+                            "code": "VIA_BITING_PAD",
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "pad_layer_id": p.layer_id,
+                            "pad_net": p.net,
+                            "via_id": v.via_id,
+                            "via_net": v.net,
+                            "same_net": same_net,
+                            "via_xy_mm": [round(v.cx, 3), round(v.cy, 3)],
+                            "pad_xy_mm": [round(p.cx, 3), round(p.cy, 3)],
+                            "via_hole_mm": round(v.hole_diameter, 3),
+                            "via_od_mm": round(v.outer_diameter, 3),
+                            "drill_edge_to_pad_mm": round(drill_dist, 4),
+                            "ring_edge_to_pad_mm": round(ring_dist, 4),
+                            "min_ring_to_pad_mm": round(min_ring_mm, 4),
+                        },
+                        suggested_view={
+                            "component": p.designator,
+                            "preset": "copper_top" if p.layer_id == 1 else "copper_bot",
+                            "highlight_nets": [p.net] if p.net else [],
+                        },
+                    )
+                )
+    return findings
+
+
+@rule(
+    id="geometry.gnd_islands",
+    category="geometry",
+    tags=["universal", "geometry", "gnd"],
+    default_params={"net": "GND", "neck_threshold_mm": 0.30, "min_island_area_mm2": 0.30},
+    default_severity="ERROR",
+    description="Detect disconnected copper islands and hair-thin pseudo-connection necks on the reference net.",
+)
+def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    net_name = str(ctx.param("net", "GND"))
+    neck_thresh = float(ctx.param("neck_threshold_mm", 0.30))
+    min_island_area = float(ctx.param("min_island_area_mm2", 0.30))
+
+    findings: List[Finding] = []
+    for lid, lname in ((2, f"BOT_{net_name}"), (1, f"TOP_{net_name}")):
+        has_pour = any(p.layer_id == lid and p.net == net_name for p in board.pours)
+        if not has_pour and lid == 1:
+            continue
+        isl = analyze_net_islands(
+            board, net_name=net_name, layer_id=lid, neck_threshold_mm=neck_thresh
+        )
+        if isl.island_count == 0:
+            continue
+
+        if isl.island_count > 1:
+            big_islands = [i for i in isl.islands if i.area_mm2 >= min_island_area]
+            if len(big_islands) > 1:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.gnd_islands",
+                        severity="WARNING" if lid == 1 else "ERROR",
+                        message=(
+                            f"{net_name} plane on {lname} is split into {len(big_islands)} disconnected "
+                            f"copper islands ({', '.join(f'#{i.island_id}:{i.area_pct:.0f}%' for i in big_islands)})!"
+                        ),
+                        location_mm=big_islands[1].centroid,
+                        bbox_mm=tuple(board.bbox),
+                        metrics={
+                            "code": "GND_FRAGMENTED_ISLANDS",
+                            "net": net_name,
+                            "layer_id": lid,
+                            "island_count": len(big_islands),
+                            "islands": [
+                                {
+                                    "id": i.island_id,
+                                    "area_mm2": round(i.area_mm2, 2),
+                                    "pct": round(i.area_pct, 1),
+                                    "min_bridge_mm": round(i.min_bridge_width_mm, 2),
+                                }
+                                for i in big_islands
+                            ],
+                        },
+                        suggested_view={
+                            "color_by_island": net_name,
+                            "island_layer": lid,
+                            "full_board": True,
+                        },
+                    )
+                )
+
+        for i in isl.islands:
+            if i.pseudo_connected and i.bottleneck_xy is not None:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.gnd_islands",
+                        severity="WARNING",
+                        message=(
+                            f"{net_name} island #{i.island_id} on {lname} has hair-thin pseudo-connection neck "
+                            f"({i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm) at "
+                            f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm"
+                        ),
+                        location_mm=i.bottleneck_xy,
+                        bbox_mm=tuple(i.bbox),
+                        metrics={
+                            "code": "GND_PSEUDO_CONNECTION",
+                            "net": net_name,
+                            "layer_id": lid,
+                            "island_id": i.island_id,
+                            "min_bridge_width_mm": round(i.min_bridge_width_mm, 3),
+                            "neck_threshold_mm": round(neck_thresh, 3),
+                        },
+                        suggested_view={
+                            "color_by_island": net_name,
+                            "island_layer": lid,
+                        },
+                    )
+                )
+    return findings
+
+
+@rule(
+    id="geometry.silk_on_pad",
+    category="geometry",
+    tags=["universal", "geometry", "silk"],
+    default_params={"min_clearance_mm": 0.05},
+    default_severity="WARNING",
+    description="Check silkscreen strokes (POLY), visible texts (STRING/ATTR), and silkscreen FILL/CIRCLE polygons on L3/L4 against pad solder mask openings.",
+)
+def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    min_clearance_mm = float(ctx.param("min_clearance_mm", 0.05))
+
+    mask_openings: Dict[int, List[Tuple[Pad, Polygon]]] = {1: [], 2: []}
+    for p in board.pads:
+        if p.layer_id in (1, 12):
+            exp = _effective_solder_expansion_mm(board, p, side=1)
+            mask_openings[1].append((p, pad_to_polygon(p, expansion_mm=max(0.0, exp) + min_clearance_mm)))
+        if p.layer_id in (2, 12):
+            exp = _effective_solder_expansion_mm(board, p, side=2)
+            mask_openings[2].append((p, pad_to_polygon(p, expansion_mm=max(0.0, exp) + min_clearance_mm)))
+
+    findings: List[Finding] = []
+
+    # 1. Silkscreen POLY strokes (L3 -> top, L4 -> bot)
+    for poly in board.polys:
+        if poly.layer_id not in (3, 4) or len(poly.points) < 2:
+            continue
+        side = 1 if poly.layer_id == 3 else 2
+        ls = LineString(poly.points).buffer(max(0.05, poly.width / 2.0), quad_segs=4)
+        lb = ls.bounds
+        for p, mg in mask_openings[side]:
+            mb = mg.bounds
+            if lb[2] < mb[0] or lb[0] > mb[2] or lb[3] < mb[1] or lb[1] > mb[3]:
+                continue
+            inter = ls.intersection(mg)
+            if not inter.is_empty and inter.area > 0.002:
+                c = inter.centroid
+                src_comp = poly.source_component or p.designator
+                findings.append(
+                    Finding(
+                        rule_id="geometry.silk_on_pad",
+                        severity="WARNING",
+                        message=(
+                            f"Silkscreen stroke overlaps solder mask opening of {p.designator}.{p.pin_num} "
+                            f"({inter.area:.3f} mm²)"
+                        ),
+                        location_mm=(c.x, c.y),
+                        bbox_mm=tuple(inter.union(mg).bounds),
+                        metrics={
+                            "code": "SILK_ON_PAD",
+                            "kind": "stroke",
+                            "layer_id": poly.layer_id,
+                            "component": src_comp,
+                            "pad": f"{p.designator}.{p.pin_num}",
+                            "overlap_area_mm2": round(inter.area, 4),
+                            "min_clearance_mm": min_clearance_mm,
+                        },
+                        suggested_view={"component": p.designator, "preset": "silk_check"},
+                    )
+                )
+                break
+
+    # 2. Visible silkscreen TEXT boxes (L3/L4)
+    for txt in board.texts:
+        if not txt.visible or txt.layer_id not in (3, 4) or not txt.text.strip():
+            continue
+        side = 1 if txt.layer_id == 3 else 2
+        tb = text_approx_bbox(txt)
+        tg = sbox(*tb)
+        for p, mg in mask_openings[side]:
+            mb = mg.bounds
+            if tb[2] < mb[0] or tb[0] > mb[2] or tb[3] < mb[1] or tb[1] > mb[3]:
+                continue
+            inter = tg.intersection(mg)
+            if not inter.is_empty and inter.area > 0.01:
+                c = inter.centroid
+                src_comp = txt.parent_component or p.designator
+                findings.append(
+                    Finding(
+                        rule_id="geometry.silk_on_pad",
+                        severity="WARNING",
+                        message=(
+                            f"Silkscreen text '{txt.text}' overlaps pad {p.designator}.{p.pin_num} "
+                            f"solder opening ({inter.area:.3f} mm²)"
+                        ),
+                        location_mm=(c.x, c.y),
+                        bbox_mm=tuple(tg.union(mg).bounds),
+                        metrics={
+                            "code": "SILK_TEXT_ON_PAD",
+                            "kind": "text",
+                            "text": txt.text,
+                            "layer_id": txt.layer_id,
+                            "component": src_comp,
+                            "pad": f"{p.designator}.{p.pin_num}",
+                            "overlap_area_mm2": round(inter.area, 4),
+                            "min_clearance_mm": min_clearance_mm,
+                        },
+                        suggested_view={"component": p.designator, "preset": "silk_check"},
+                    )
+                )
+                break
+
+    # 3. Footprint & board silkscreen FILL / CIRCLE polygons on layers 3 & 4
+    for fill in board.fills:
+        if fill.layer_id not in (3, 4):
+            continue
+        side = 1 if fill.layer_id == 3 else 2
+        fg = fill_to_polygon(fill)
+        if fg is None or fg.is_empty:
+            continue
+        fb = fg.bounds
+        for p, mg in mask_openings[side]:
+            mb = mg.bounds
+            if fb[2] < mb[0] or fb[0] > mb[2] or fb[3] < mb[1] or fb[1] > mb[3]:
+                continue
+            inter = fg.intersection(mg)
+            if not inter.is_empty and inter.area > 0.002:
+                c = inter.centroid
+                src_comp = fill.source_component or p.designator
+                findings.append(
+                    Finding(
+                        rule_id="geometry.silk_on_pad",
+                        severity="WARNING",
+                        message=(
+                            f"Silkscreen fill/circle ({fill.fill_id}) on L{fill.layer_id} overlaps solder mask "
+                            f"opening of {p.designator}.{p.pin_num} ({inter.area:.3f} mm²)"
+                        ),
+                        location_mm=(c.x, c.y),
+                        bbox_mm=tuple(fg.union(mg).bounds),
+                        metrics={
+                            "code": "SILK_FILL_ON_PAD",
+                            "kind": "fill",
+                            "fill_id": fill.fill_id,
+                            "layer_id": fill.layer_id,
+                            "component": src_comp,
+                            "pad": f"{p.designator}.{p.pin_num}",
+                            "overlap_area_mm2": round(inter.area, 4),
+                            "min_clearance_mm": min_clearance_mm,
+                        },
+                        suggested_view={"component": p.designator, "preset": "silk_check"},
+                    )
+                )
+                break
+
+    return findings
+
+
+# ---------------------------------------------------------------------------
+# 3. Real Gerber & Fabrication Pack Rules
+# ---------------------------------------------------------------------------
+
+@rule(
+    id="gerber.paste_coverage",
+    category="gerber",
+    tags=["universal", "gerber", "paste"],
+    default_params={"epad_max_paste_pct": 78.0, "mismatch_tol_pct": 18.0},
+    default_severity="ERROR",
+    description="Cross-verify SMD pads against real Gerber GTP/GBP paste coverage, EPAD overage, and source-vs-Gerber mismatch.",
+)
+def rule_gerber_paste_coverage(ctx: CheckContext) -> List[Finding]:
+    if ctx.fab is None:
+        ctx.mark_skipped("No FabPack provided")
+        return []
+
+    gtp_geom = ctx.fab_geom("GTP")
+    gbp_geom = ctx.fab_geom("GBP")
+    if gtp_geom is None and gbp_geom is None:
+        ctx.mark_skipped("Neither GTP nor GBP layer found in FabPack")
+        return []
+
+    board = ctx.board
+    epad_max_pct = float(ctx.param("epad_max_paste_pct", 78.0))
+    mismatch_tol_pct = float(ctx.param("mismatch_tol_pct", 18.0))
+
+    findings: List[Finding] = []
+    side_configs = [
+        (1, "GTP", 7, 9, gtp_geom),
+        (2, "GBP", 8, 10, gbp_geom),
+    ]
+
+    for side, role, paste_lid, asm_lid, gerb_geom in side_configs:
+        if gerb_geom is None:
+            continue
+
+        src_paste_fills = [
+            g for f in board.fills if f.layer_id == paste_lid for g in [fill_to_polygon(f)] if g is not None
+        ]
+        src_paste_union = unary_union(src_paste_fills) if src_paste_fills else None
+        src_asm_fills = [
+            g for f in board.fills if f.layer_id == asm_lid for g in [fill_to_polygon(f)] if g is not None
+        ]
+        src_asm_union = unary_union(src_asm_fills) if src_asm_fills else None
+
+        for p in board.pads:
+            if not p.is_smd or p.layer_id != side:
+                continue
+            pg = pad_to_polygon(p)
+            if pg.area < 1e-4:
+                continue
+            comp = board.components.get(p.designator)
+            comp_bb = tuple(comp.bbox) if comp else tuple(pg.bounds)
+
+            has_paste_fill = bool(
+                src_paste_union is not None
+                and src_paste_union.intersects(pg)
+                and src_paste_union.intersection(pg).area > 1e-4
+            )
+            has_asm_fill = bool(
+                src_asm_union is not None
+                and src_asm_union.intersects(pg)
+                and src_asm_union.intersection(pg).area > 1e-4
+            )
+
+            pad_paste_exp = p.top_paste_expansion if side == 1 else p.bot_paste_expansion
+            src_paste_geom = None
+            if not p.paste_disabled:
+                # EasyEDA Pro: POLYGON pads with pasteExpansion=None defer to explicit L7/L8 fills when present
+                if not (p.shape == "POLYGON" and pad_paste_exp is None and has_paste_fill):
+                    src_paste_geom = pad_to_polygon(p, expansion_mm=(pad_paste_exp or 0.0))
+            if has_paste_fill and src_paste_union is not None:
+                part = src_paste_union.intersection(pg)
+                src_paste_geom = part if src_paste_geom is None else src_paste_geom.union(part)
+            src_paste_pct = (
+                (100.0 * src_paste_geom.intersection(pg).area / pg.area)
+                if src_paste_geom is not None
+                else 0.0
+            )
+
+            gerb_inter = gerb_geom.intersection(pg)
+            gerb_paste_pct = 100.0 * gerb_inter.area / pg.area
+
+            is_intentional_nopaste = (
+                p.paste_disabled
+                and not has_asm_fill
+                and not p.is_epad
+                and p.designator.upper().startswith(("TP", "FID", "MH", "H", "J", "CN"))
+            )
+
+            if gerb_paste_pct < 2.0 and not is_intentional_nopaste:
+                findings.append(
+                    Finding(
+                        rule_id="gerber.paste_coverage",
+                        severity="ERROR",
+                        message=(
+                            f"Real Gerber {role} has 0% solder paste on SMD pad {p.designator}.{p.pin_num} "
+                            f"(source expected {src_paste_pct:.1f}%) — check layerId={paste_lid} vs {asm_lid} "
+                            f"or disabled paste!"
+                        ),
+                        location_mm=(p.cx, p.cy),
+                        bbox_mm=comp_bb,
+                        metrics={
+                            "code": "GERBER_PASTE_ZERO",
+                            "gerber_role": role,
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "net": p.net,
+                            "source_paste_pct": round(src_paste_pct, 1),
+                            "gerber_paste_pct": round(gerb_paste_pct, 1),
+                        },
+                        suggested_view={"component": p.designator, "diff_gerber_layer": role},
+                    )
+                )
+            elif p.is_epad and gerb_paste_pct > epad_max_pct:
+                findings.append(
+                    Finding(
+                        rule_id="gerber.paste_coverage",
+                        severity="ERROR",
+                        message=(
+                            f"EPAD {p.designator}.{p.pin_num} real Gerber {role} coverage is {gerb_paste_pct:.1f}% "
+                            f"(> {epad_max_pct:.0f}% limit; source .epcb2 expected {src_paste_pct:.1f}%) — "
+                            f"solid paste causes QFN floating/voids (or ghost writeback from .esch2)!"
+                        ),
+                        location_mm=(p.cx, p.cy),
+                        bbox_mm=comp_bb,
+                        metrics={
+                            "code": "GERBER_EPAD_PASTE_OVERAGE",
+                            "gerber_role": role,
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "net": p.net,
+                            "source_paste_pct": round(src_paste_pct, 1),
+                            "gerber_paste_pct": round(gerb_paste_pct, 1),
+                            "recommended_max_pct": epad_max_pct,
+                        },
+                        suggested_view={"component": p.designator, "diff_gerber_layer": role},
+                    )
+                )
+            elif abs(gerb_paste_pct - src_paste_pct) > mismatch_tol_pct:
+                findings.append(
+                    Finding(
+                        rule_id="gerber.paste_coverage",
+                        severity="ERROR",
+                        message=(
+                            f"Source-vs-Gerber {role} mismatch on {p.designator}.{p.pin_num}: "
+                            f".epcb2 expects {src_paste_pct:.1f}% paste, real Gerber {role} has {gerb_paste_pct:.1f}%!"
+                        ),
+                        location_mm=(p.cx, p.cy),
+                        bbox_mm=comp_bb,
+                        metrics={
+                            "code": "GERBER_SOURCE_PASTE_MISMATCH",
+                            "gerber_role": role,
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "net": p.net,
+                            "source_paste_pct": round(src_paste_pct, 1),
+                            "gerber_paste_pct": round(gerb_paste_pct, 1),
+                            "mismatch_tol_pct": mismatch_tol_pct,
+                        },
+                        suggested_view={"component": p.designator, "diff_gerber_layer": role},
+                    )
+                )
+
+    return findings
+
+
+def _check_solder_mask_side(
+    ctx: CheckContext,
+    *,
+    rule_id: str,
+    side: int,
+    role: str,
+    under_code: str,
+    tight_code: str,
+    preset: str,
+) -> List[Finding]:
+    if ctx.fab is None:
+        ctx.mark_skipped("No FabPack provided")
+        return []
+
+    mask_geom = ctx.fab_geom(role)
+    if mask_geom is None:
+        ctx.mark_skipped(f"Gerber {role} layer not present in FabPack")
+        return []
+
+    min_exp = float(ctx.param("min_expansion_mm", 0.015))
+    board = ctx.board
+    side_label = "TOP" if side == 1 else "BOT"
+    findings: List[Finding] = []
+
+    for p in board.pads:
+        if not _is_checkable_solder_mask_pad(p, side):
+            continue
+        pg = pad_to_polygon(p)
+        if pg.area < 1e-4:
+            continue
+        comp = board.components.get(p.designator)
+        comp_bb = tuple(comp.bbox) if comp else tuple(pg.bounds)
+
+        mask_cov = mask_geom.intersection(pg).area / pg.area
+        pg_exp = pad_to_polygon(p, expansion_mm=min_exp)
+        mask_exp_cov = mask_geom.intersection(pg_exp).area / pg_exp.area
+        exp_ring = pg_exp.difference(pg)
+        ring_cov = (
+            mask_geom.intersection(exp_ring).area / exp_ring.area
+            if exp_ring.area > 1e-6
+            else mask_exp_cov
+        )
+
+        if mask_cov < 0.96:
+            findings.append(
+                Finding(
+                    rule_id=rule_id,
+                    severity="ERROR",
+                    message=(
+                        f"Real Gerber {role} only opens {mask_cov * 100:.1f}% of {side_label} pad "
+                        f"{p.designator}.{p.pin_num} (solder mask encroaches on copper pad)!"
+                    ),
+                    location_mm=(p.cx, p.cy),
+                    bbox_mm=comp_bb,
+                    metrics={
+                        "code": under_code,
+                        "side": side_label,
+                        "gerber_role": role,
+                        "component": p.designator,
+                        "pin": p.pin_num,
+                        "pad_layer_id": p.layer_id,
+                        "pad_coverage_pct": round(mask_cov * 100.0, 1),
+                        "exp_coverage_pct": round(mask_exp_cov * 100.0, 1),
+                        "exp_ring_coverage_pct": round(ring_cov * 100.0, 1),
+                        "min_expansion_mm": min_exp,
+                    },
+                    suggested_view={"component": p.designator, "preset": preset},
+                )
+            )
+        elif ring_cov < 0.80:
+            findings.append(
+                Finding(
+                    rule_id=rule_id,
+                    severity="WARNING",
+                    message=(
+                        f"Real Gerber {role} expansion on {side_label} pad {p.designator}.{p.pin_num} "
+                        f"is below {min_exp:.3f} mm ({ring_cov * 100:.1f}% expansion-ring coverage)"
+                    ),
+                    location_mm=(p.cx, p.cy),
+                    bbox_mm=comp_bb,
+                    metrics={
+                        "code": tight_code,
+                        "side": side_label,
+                        "gerber_role": role,
+                        "component": p.designator,
+                        "pin": p.pin_num,
+                        "pad_layer_id": p.layer_id,
+                        "pad_coverage_pct": round(mask_cov * 100.0, 1),
+                        "exp_coverage_pct": round(mask_exp_cov * 100.0, 1),
+                        "exp_ring_coverage_pct": round(ring_cov * 100.0, 1),
+                        "min_expansion_mm": min_exp,
+                    },
+                    suggested_view={"component": p.designator, "preset": preset},
+                )
+            )
+    return findings
+
+
+@rule(
+    id="gerber.solder_mask_top",
+    category="gerber",
+    tags=["universal", "gerber", "solder_mask"],
+    default_params={"min_expansion_mm": 0.015},
+    default_severity="ERROR",
+    description="Verify real Gerber GTS top solder mask opening coverage and expansion on top SMD and PTH pads.",
+)
+def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
+    return _check_solder_mask_side(
+        ctx,
+        rule_id="gerber.solder_mask_top",
+        side=1,
+        role="GTS",
+        under_code="GERBER_SOLDERMASK_UNDER_COVERAGE",
+        tight_code="GERBER_SOLDERMASK_TIGHT_EXPANSION",
+        preset="smt_stencil",
+    )
+
+
+@rule(
+    id="gerber.solder_mask_bottom",
+    category="gerber",
+    tags=["universal", "gerber", "solder_mask"],
+    default_params={"min_expansion_mm": 0.015},
+    default_severity="ERROR",
+    description="Verify real Gerber GBS bottom solder mask opening coverage and expansion on all bottom SMD and PTH pads.",
+)
+def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
+    return _check_solder_mask_side(
+        ctx,
+        rule_id="gerber.solder_mask_bottom",
+        side=2,
+        role="GBS",
+        under_code="GERBER_BOT_SOLDERMASK_UNDER_COVERAGE",
+        tight_code="GERBER_BOT_SOLDERMASK_TIGHT_EXPANSION",
+        preset="copper_bot",
+    )
+
+
+@rule(
+    id="gerber.silk_gto_defects",
+    category="gerber",
+    tags=["universal", "gerber", "silk"],
+    default_params={"pad_clearance_mm": 0.02, "outline_margin_mm": 0.05},
+    default_severity="WARNING",
+    description="Inspect real Gerber GTO silkscreen vector primitives for GTS solder-opening overlap and GKO board-outline protrusion.",
+)
+def rule_gerber_silk_gto_defects(ctx: CheckContext) -> List[Finding]:
+    if ctx.fab is None:
+        ctx.mark_skipped("No FabPack provided")
+        return []
+
+    gto_geom = ctx.fab_geom("GTO")
+    if gto_geom is None or gto_geom.is_empty:
+        ctx.mark_skipped("Gerber GTO layer not present or empty in FabPack")
+        return []
+
+    pad_clearance_mm = float(ctx.param("pad_clearance_mm", 0.02))
+    outline_margin_mm = float(ctx.param("outline_margin_mm", 0.05))
+    findings: List[Finding] = []
+
+    # 1. Real GTO silkscreen ink overlapping real GTS solder mask openings
+    gts_geom = ctx.fab_geom("GTS")
+    if gts_geom is not None and not gts_geom.is_empty:
+        gts_check = (
+            gts_geom.buffer(pad_clearance_mm, quad_segs=6)
+            if pad_clearance_mm > 1e-6
+            else gts_geom
+        )
+        overlap = gto_geom.intersection(gts_check)
+        overlap_polys = [p for p in _extract_polygons(overlap) if p.area > 0.001]
+
+        # Group overlapping ink regions by nearest affected top/PTH pad so multi-stroke characters emit clean localized findings
+        grouped_by_pad: Dict[str, List[Tuple[Polygon, Optional[Pad]]]] = {}
+        unattributed: List[Polygon] = []
+
+        for op in overlap_polys:
+            ob = op.bounds
+            search_bb = (ob[0] - 0.5, ob[1] - 0.5, ob[2] + 0.5, ob[3] + 0.5)
+            cand_pads = [
+                p for p in ctx.spatial.query_pads(search_bb) if p.layer_id in (1, 12)
+            ]
+            best_pad: Optional[Pad] = None
+            best_dist = 1e9
+            for p in cand_pads:
+                d = pad_to_polygon(p).distance(op)
+                if d < best_dist:
+                    best_dist = d
+                    best_pad = p
+            if best_pad is not None and best_dist <= 0.35:
+                key = f"{best_pad.designator}.{best_pad.pin_num}"
+                grouped_by_pad.setdefault(key, []).append((op, best_pad))
+            else:
+                unattributed.append(op)
+
+        for pad_key, entries in sorted(grouped_by_pad.items()):
+            merged_op = unary_union([e[0] for e in entries])
+            ref_pad = entries[0][1]
+            assert ref_pad is not None
+            direct_area = merged_op.intersection(gts_geom).area
+            c = merged_op.centroid
+            bb = tuple(merged_op.union(pad_to_polygon(ref_pad)).bounds)
+            findings.append(
+                Finding(
+                    rule_id="gerber.silk_gto_defects",
+                    severity="WARNING",
+                    message=(
+                        f"Real Gerber GTO silkscreen overlaps GTS solder mask opening at {pad_key} "
+                        f"(overlap={merged_op.area:.4f} mm², direct_on_opening={direct_area:.4f} mm²)"
+                    ),
+                    location_mm=(c.x, c.y),
+                    bbox_mm=bb,
+                    metrics={
+                        "code": "GERBER_GTO_ON_GTS_OPENING",
+                        "component": ref_pad.designator,
+                        "pin": ref_pad.pin_num,
+                        "pad": pad_key,
+                        "overlap_area_mm2": round(merged_op.area, 4),
+                        "direct_overlap_area_mm2": round(direct_area, 4),
+                        "pad_clearance_mm": pad_clearance_mm,
+                    },
+                    suggested_view={"component": ref_pad.designator, "preset": "silk_check"},
+                )
+            )
+
+        for op in unattributed:
+            direct_area = op.intersection(gts_geom).area
+            c = op.centroid
+            findings.append(
+                Finding(
+                    rule_id="gerber.silk_gto_defects",
+                    severity="WARNING",
+                    message=(
+                        f"Real Gerber GTO silkscreen overlaps GTS solder mask opening at "
+                        f"({c.x:.2f}, {c.y:.2f}) mm (overlap={op.area:.4f} mm²)"
+                    ),
+                    location_mm=(c.x, c.y),
+                    bbox_mm=tuple(op.bounds),
+                    metrics={
+                        "code": "GERBER_GTO_ON_GTS_OPENING",
+                        "overlap_area_mm2": round(op.area, 4),
+                        "direct_overlap_area_mm2": round(direct_area, 4),
+                        "pad_clearance_mm": pad_clearance_mm,
+                    },
+                    suggested_view={"preset": "silk_check"},
+                )
+            )
+
+    # 2. Real GTO silkscreen ink protruding outside real GKO board outline (or board.board_outline fallback)
+    outline_poly, outline_src = _extract_board_outline_polygon(ctx)
+    if outline_poly is not None and not outline_poly.is_empty:
+        allowed_region = (
+            outline_poly.buffer(outline_margin_mm, join_style=2)
+            if outline_margin_mm > 1e-6
+            else outline_poly
+        )
+        protruding = gto_geom.difference(allowed_region)
+        prot_polys = [p for p in _extract_polygons(protruding) if p.area > 0.002]
+
+        if prot_polys:
+            # Cluster adjacent protruding strokes (within 0.6mm) so one protruding text label = one clean finding
+            cluster_halo = unary_union([p.buffer(0.3, quad_segs=4) for p in prot_polys])
+            clusters = _extract_polygons(cluster_halo)
+            for cl in clusters:
+                member_polys = [p for p in prot_polys if cl.intersects(p)]
+                if not member_polys:
+                    continue
+                merged_prot = unary_union(member_polys)
+                c = merged_prot.centroid
+                # Estimate max protrusion beyond the actual outline boundary
+                max_prot = 0.0
+                for mp in member_polys:
+                    for vx, vy in mp.exterior.coords:
+                        d = outline_poly.distance(Point(vx, vy))
+                        if d > max_prot:
+                            max_prot = d
+                findings.append(
+                    Finding(
+                        rule_id="gerber.silk_gto_defects",
+                        severity="WARNING",
+                        message=(
+                            f"Real Gerber GTO silkscreen protrudes {max_prot:.3f} mm outside {outline_src} "
+                            f"board outline at ({c.x:.2f}, {c.y:.2f}) mm (area={merged_prot.area:.4f} mm²)"
+                        ),
+                        location_mm=(c.x, c.y),
+                        bbox_mm=tuple(merged_prot.bounds),
+                        metrics={
+                            "code": "GERBER_GTO_OUTSIDE_OUTLINE",
+                            "protruding_area_mm2": round(merged_prot.area, 4),
+                            "max_protrusion_mm": round(max_prot, 4),
+                            "outline_margin_mm": outline_margin_mm,
+                            "outline_source": outline_src,
+                        },
+                        suggested_view={"preset": "silk_check"},
+                    )
+                )
+
+    return findings
+
+
+@rule(
+    id="gerber.duplicate_drill",
+    category="gerber",
+    tags=["universal", "gerber", "drill"],
+    default_params={"overlap_threshold": 0.5, "tol_mm": 0.05},
+    default_severity="ERROR",
+    description="Detect overlapping or duplicate PTH Excellon drill files in the fabrication package.",
+)
+def rule_gerber_duplicate_drill(ctx: CheckContext) -> List[Finding]:
+    if ctx.fab is None or not ctx.fab.drill_files:
+        ctx.mark_skipped("No Excellon drill files in FabPack")
+        return []
+
+    overlap_threshold = float(ctx.param("overlap_threshold", 0.5))
+    tol_mm = float(ctx.param("tol_mm", 0.05))
+    raw_findings = detect_duplicate_drill_files(
+        ctx.fab.drill_files, overlap_threshold=overlap_threshold, tol_mm=tol_mm
+    )
+
+    findings: List[Finding] = []
+    for rf in raw_findings:
+        metrics = {k: v for k, v in rf.items() if k not in ("severity", "message")}
+        findings.append(
+            Finding(
+                rule_id="gerber.duplicate_drill",
+                severity=str(rf.get("severity", "ERROR")).upper(),
+                message=str(rf.get("message", "Duplicate or conflicting drill files detected.")),
+                metrics=metrics,
+            )
+        )
+    return findings
+
+
+@rule(
+    id="fab.bom_cpl_consistency",
+    category="gerber",
+    tags=["universal", "fab"],
+    default_params={"max_cpl_drift_mm": 0.35},
+    default_severity="ERROR",
+    description="Verify BOM, CPL, and PCB component designators match cleanly and CPL centroids do not drift.",
+)
+def rule_fab_bom_cpl_consistency(ctx: CheckContext) -> List[Finding]:
+    if ctx.fab is None or (not ctx.fab.bom and not ctx.fab.cpl):
+        ctx.mark_skipped("No BOM/CPL files in FabPack")
+        return []
+
+    board = ctx.board
+    fab_pack = ctx.fab
+    max_drift = float(ctx.param("max_cpl_drift_mm", 0.35))
+    findings: List[Finding] = []
+
+    pcb_des = {
+        c.designator
+        for c in board.components.values()
+        if not c.designator.upper().startswith(("TP", "FID", "MH"))
+    }
+
+    if fab_pack.bom:
+        bom_des = {d for entry in fab_pack.bom for d in entry.designators}
+        missing_in_bom = sorted(pcb_des - bom_des)
+        extra_in_bom = sorted(bom_des - set(board.components.keys()))
+        if missing_in_bom or extra_in_bom:
+            findings.append(
+                Finding(
+                    rule_id="fab.bom_cpl_consistency",
+                    severity="ERROR",
+                    message=(
+                        f"BOM vs PCB designator mismatch: missing_in_bom={missing_in_bom[:8]}, "
+                        f"extra_in_bom={extra_in_bom[:8]}"
+                    ),
+                    metrics={
+                        "code": "BOM_PCB_MISMATCH",
+                        "missing_in_bom": missing_in_bom[:20],
+                        "extra_in_bom": extra_in_bom[:20],
+                    },
+                )
+            )
+
+    if fab_pack.cpl:
+        cpl_des = {e.designator for e in fab_pack.cpl}
+        if fab_pack.bom:
+            bom_des = {d for entry in fab_pack.bom for d in entry.designators}
+            missing_in_cpl = sorted(bom_des - cpl_des)
+            extra_in_cpl = sorted(cpl_des - bom_des)
+            if missing_in_cpl or extra_in_cpl:
+                findings.append(
+                    Finding(
+                        rule_id="fab.bom_cpl_consistency",
+                        severity="ERROR",
+                        message=(
+                            f"BOM vs CPL designator mismatch: missing_in_cpl={missing_in_cpl[:8]}, "
+                            f"extra_in_cpl={extra_in_cpl[:8]}"
+                        ),
+                        metrics={
+                            "code": "BOM_CPL_MISMATCH",
+                            "missing_in_cpl": missing_in_cpl[:20],
+                            "extra_in_cpl": extra_in_cpl[:20],
+                        },
+                    )
+                )
+
+        for entry in fab_pack.cpl:
+            comp = board.components.get(entry.designator)
+            if comp is not None:
+                dist = math.hypot(comp.x - entry.mid_x, comp.y - entry.mid_y)
+                if dist > max_drift:
+                    findings.append(
+                        Finding(
+                            rule_id="fab.bom_cpl_consistency",
+                            severity="WARNING",
+                            message=(
+                                f"CPL coordinate for {entry.designator} drifts {dist:.2f} mm "
+                                f"from PCB centroid (limit {max_drift:.2f} mm)"
+                            ),
+                            location_mm=(comp.x, comp.y),
+                            bbox_mm=tuple(comp.bbox),
+                            metrics={
+                                "code": "CPL_COORDINATE_DRIFT",
+                                "component": entry.designator,
+                                "pcb_xy_mm": [round(comp.x, 3), round(comp.y, 3)],
+                                "cpl_xy_mm": [round(entry.mid_x, 3), round(entry.mid_y, 3)],
+                                "drift_mm": round(dist, 3),
+                                "max_cpl_drift_mm": max_drift,
+                            },
+                            suggested_view={"component": entry.designator},
+                        )
+                    )
+
+    return findings

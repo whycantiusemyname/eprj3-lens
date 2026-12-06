@@ -1,0 +1,21 @@
+name: jlc-fpc
+description: JLCPCB Flex PCB (FPC) capability profile with stiffener clearance and FPC drill/trace limits (extends universal).
+extends: universal
+rules:
+  fpc.stiffener_component_clearance:
+    enabled: true
+    params:
+      min_clearance_mm: 0.80
+  fpc.stiffener_via_clearance:
+    enabled: true
+    params:
+      min_clearance_mm: 0.80
+  mfg.min_track_width:
+    enabled: true
+    params:
+      min_width_mm: 0.10
+  mfg.min_via_spec:
+    enabled: true
+    params:
+      min_hole_mm: 0.15
+      min_od_mm: 0.35

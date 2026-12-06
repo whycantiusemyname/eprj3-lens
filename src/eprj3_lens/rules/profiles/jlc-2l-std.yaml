@@ -1,0 +1,13 @@
+name: jlc-2l-std
+description: JLCPCB 2-layer standard rigid FR4 capability profile (extends universal).
+extends: universal
+rules:
+  mfg.min_track_width:
+    enabled: true
+    params:
+      min_width_mm: 0.127
+  mfg.min_via_spec:
+    enabled: true
+    params:
+      min_hole_mm: 0.30
+      min_od_mm: 0.55
