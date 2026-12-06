@@ -865,7 +865,7 @@ def render_board_view(
                     if not p.is_empty and bbox_intersects(p.bounds, win):
                         _draw_shapely_polygon(md, vp, p, fill=LAYER_COLORS["STIFFENER_FILL"])
                 if preset.show_stiffener_danger and len(ring) >= 2:
-                    danger = LineString(ring).buffer(0.8, resolution=6)
+                    danger = LineString(ring).buffer(0.8, quad_segs=6)
                     if bbox_intersects(danger.bounds, win):
                         _draw_shapely_polygon(md, vp, danger, fill=LAYER_COLORS["STIFFENER_DANGER"], outline=(255, 65, 90, 210), outline_width=1)
                 _draw_polyline(md, vp, ring, 0.22, LAYER_COLORS["MECHANICAL"])

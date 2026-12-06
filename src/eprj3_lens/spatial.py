@@ -48,18 +48,18 @@ def pad_to_polygon(pad: Pad, expansion_mm: float = 0.0) -> Polygon:
 
     if pad.shape in ("ELLIPSE", "OVAL", "CIRCLE"):
         if abs(w - h) < 1e-4:
-            return Point(pad.cx, pad.cy).buffer(w / 2.0, resolution=16)
+            return Point(pad.cx, pad.cy).buffer(w / 2.0, quad_segs=16)
         # Stadium / obround shape
         if w > h:
             r = h / 2.0
             dx = (w - h) / 2.0
             p1, p2 = _rotate_points([(-dx, 0.0), (dx, 0.0)], pad.cx, pad.cy, pad.angle)
-            return LineString([p1, p2]).buffer(r, resolution=12)
+            return LineString([p1, p2]).buffer(r, quad_segs=12)
         else:
             r = w / 2.0
             dy = (h - w) / 2.0
             p1, p2 = _rotate_points([(0.0, -dy), (0.0, dy)], pad.cx, pad.cy, pad.angle)
-            return LineString([p1, p2]).buffer(r, resolution=12)
+            return LineString([p1, p2]).buffer(r, quad_segs=12)
 
     # RECT (with optional corner_radius)
     hw, hh = w / 2.0, h / 2.0
@@ -72,7 +72,7 @@ def pad_to_polygon(pad: Pad, expansion_mm: float = 0.0) -> Polygon:
             (inner_hw, inner_hh),
             (-inner_hw, inner_hh),
         ]
-        poly = Polygon(_rotate_points(corners, pad.cx, pad.cy, pad.angle)).buffer(r, resolution=8)
+        poly = Polygon(_rotate_points(corners, pad.cx, pad.cy, pad.angle)).buffer(r, quad_segs=8)
         return poly
 
     corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
@@ -82,13 +82,13 @@ def pad_to_polygon(pad: Pad, expansion_mm: float = 0.0) -> Polygon:
 def track_to_polygon(track: Track) -> Polygon:
     r = max(0.01, track.width / 2.0)
     if abs(track.x1 - track.x2) < 1e-6 and abs(track.y1 - track.y2) < 1e-6:
-        return Point(track.x1, track.y1).buffer(r, resolution=8)
-    return LineString([(track.x1, track.y1), (track.x2, track.y2)]).buffer(r, resolution=6)
+        return Point(track.x1, track.y1).buffer(r, quad_segs=8)
+    return LineString([(track.x1, track.y1), (track.x2, track.y2)]).buffer(r, quad_segs=6)
 
 
 def via_to_polygon(via: Via, use_hole: bool = False) -> Polygon:
     d = via.hole_diameter if use_hole else via.outer_diameter
-    return Point(via.cx, via.cy).buffer(max(0.01, d / 2.0), resolution=12)
+    return Point(via.cx, via.cy).buffer(max(0.01, d / 2.0), quad_segs=12)
 
 
 def fill_to_polygon(fill: FillPolygon) -> Optional[Polygon]:
@@ -168,7 +168,7 @@ class SpatialIndex:
         ]
         self._track_tree = STRtree(self._track_geoms) if self._track_geoms else None
 
-        self._via_geoms = [Point(v.cx, v.cy).buffer(max(0.05, v.outer_diameter / 2.0), resolution=6) for v in board.vias]
+        self._via_geoms = [Point(v.cx, v.cy).buffer(max(0.05, v.outer_diameter / 2.0), quad_segs=6) for v in board.vias]
         self._via_tree = STRtree(self._via_geoms) if self._via_geoms else None
 
         self._comp_list: List[Component] = list(board.components.values())

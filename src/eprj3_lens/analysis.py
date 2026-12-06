@@ -240,8 +240,8 @@ def find_via_in_non_epad_pads(board: BoardModel) -> List[Dict[str, Any]]:
     smd_pads = [(p, pad_to_polygon(p)) for p in board.pads if p.is_smd and not p.is_epad]
     for v in board.vias:
         v_pt = Point(v.cx, v.cy)
-        v_hole = v_pt.buffer(max(0.05, v.hole_diameter / 2.0), resolution=8)
-        v_pad = v_pt.buffer(max(0.08, v.outer_diameter / 2.0), resolution=8)
+        v_hole = v_pt.buffer(max(0.05, v.hole_diameter / 2.0), quad_segs=8)
+        v_pad = v_pt.buffer(max(0.08, v.outer_diameter / 2.0), quad_segs=8)
         for p, pg in smd_pads:
             # Fast bbox pre-check
             pb = pg.bounds
@@ -293,7 +293,7 @@ def find_silkscreen_on_pads(board: BoardModel, min_clearance_mm: float = 0.05) -
         if poly.layer_id not in (3, 4) or len(poly.points) < 2:
             continue
         side = 1 if poly.layer_id == 3 else 2
-        ls = LineString(poly.points).buffer(max(0.05, poly.width / 2.0), resolution=4)
+        ls = LineString(poly.points).buffer(max(0.05, poly.width / 2.0), quad_segs=4)
         lb = ls.bounds
         for p, mg in mask_openings[side]:
             mb = mg.bounds

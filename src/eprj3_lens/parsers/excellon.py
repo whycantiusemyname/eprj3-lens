@@ -470,8 +470,9 @@ def detect_duplicate_drill_files(
                 overlapping_pairs.add((i, j))
                 findings.append(
                     {
+                        "code": "DUPLICATE_DRILL_FILE",
                         "kind": "overlapping_drill_hits",
-                        "severity": "error",
+                        "severity": "ERROR",
                         "files": [df_a.filename, df_b.filename],
                         "plated": [df_a.plated, df_b.plated],
                         "hit_counts": [len(df_a.hits), len(df_b.hits)],
@@ -493,8 +494,9 @@ def detect_duplicate_drill_files(
         )
         findings.append(
             {
+                "code": "MULTIPLE_PTH_DRILL_FILES",
                 "kind": "multiple_pth_drill_files",
-                "severity": "error" if has_pth_overlap else "warning",
+                "severity": "ERROR" if has_pth_overlap else "WARNING",
                 "files": [df.filename for df in pth_files],
                 "hit_counts": [len(df.hits) for df in pth_files],
                 "message": (

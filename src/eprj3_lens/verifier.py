@@ -53,15 +53,17 @@ def run_lceda_format_validate(file_path: str | Path) -> Dict[str, Any]:
                 except Exception:
                     parsed = None
         if isinstance(parsed, dict):
-            ok = bool(parsed.get("ok", False))
-            data = parsed.get("data", {}) if isinstance(parsed.get("data"), dict) else {}
-            problems = data.get("problems", parsed.get("problems", []))
-            err_cnt = sum(1 for pr in problems if isinstance(pr, dict) and str(pr.get("severity", "")).upper() == "ERROR")
+            val = parsed.get("value") if isinstance(parsed.get("value"), dict) else parsed
+            ok = bool(val.get("ok", False))
+            summary = val.get("summary", {}) if isinstance(val.get("summary"), dict) else {}
+            problems = val.get("problems", [])
+            err_cnt = int(summary.get("error", sum(1 for pr in problems if isinstance(pr, dict) and str(pr.get("severity", "")).upper() == "ERROR")))
             return {
                 "file": str(p),
                 "status": "PASS" if (ok and err_cnt == 0) else "FAIL",
                 "ok": ok,
                 "error_count": err_cnt,
+                "warning_count": int(summary.get("warning", 0)),
                 "problem_count": len(problems),
                 "problems_sample": problems[:10],
             }
@@ -250,7 +252,7 @@ def _gerber_layer_to_shapely(gerber: GerberLayer) -> Optional[Any]:
     for prim in gerber.primitives:
         g = None
         if prim.kind == "circle" and prim.radius > 1e-5:
-            g = Point(prim.cx, prim.cy).buffer(prim.radius, resolution=12)
+            g = Point(prim.cx, prim.cy).buffer(prim.radius, quad_segs=12)
         elif prim.kind == "polygon" and len(prim.points) >= 3:
             p = Polygon(prim.points)
             if not p.is_valid:
@@ -258,7 +260,7 @@ def _gerber_layer_to_shapely(gerber: GerberLayer) -> Optional[Any]:
             if not p.is_empty:
                 g = p
         elif prim.kind in ("line", "arc") and len(prim.points) >= 2:
-            g = LineString(prim.points).buffer(max(0.01, prim.width / 2.0), resolution=6)
+            g = LineString(prim.points).buffer(max(0.01, prim.width / 2.0), quad_segs=6)
         if g is None or g.is_empty:
             continue
         if batch_pol is None:
