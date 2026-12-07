@@ -100,7 +100,7 @@ _SUBCOMMAND_ALLOWLISTS: Dict[str, Dict[str, Set[str]]] = {{
     }},
     "check": {{
         "value": {{"--profile", "--select", "--ignore", "--param", "--max-snapshots"}},
-        "bool": {{"--no-format-validate", "--list-rules", "-h", "--help"}},
+        "bool": {{"--no-format-validate", "--full-json", "--list-rules", "-h", "--help"}},
         "output": set(),
         "proxy_value": {{"--rev"}},
         "proxy_bool": set(),
@@ -204,6 +204,8 @@ _SUBCOMMAND_ALLOWLISTS: Dict[str, Dict[str, Set[str]]] = {{
             "--focus-group",
             "--cols",
             "--tile-size",
+            "--max-tiles",
+            "--page",
         }},
         "bool": {{
             "--flip",
@@ -220,9 +222,9 @@ _SUBCOMMAND_ALLOWLISTS: Dict[str, Dict[str, Set[str]]] = {{
         "proxy_bool": {{"--compare-gerber"}},
     }},
     "diff": {{
-        "value": {{"--layer", "--mode", "--focus", "--bbox", "--margin", "--scale", "--title"}},
-        "bool": {{"--flip", "-h", "--help"}},
-        "output": {{"-o", "--output"}},
+        "value": {{"--render-mode", "--max-hotspots"}},
+        "bool": {{"--render", "--full-json", "-h", "--help"}},
+        "output": {{"--out-dir"}},
         "proxy_value": {{"--rev", "--compare-rev"}},
         "proxy_bool": set(),
     }},
@@ -551,7 +553,7 @@ def _parse_strict_args(
                 safe_p, perr = _validate_safe_work_output(inline_val)
                 if perr or safe_p is None:
                     return None, (perr or "Invalid output path", "unsafe_output_path")
-                filtered.extend(["--output", str(safe_p)])
+                filtered.extend([flag_name, str(safe_p)])
                 i += 1
                 continue
             if flag_name in val_flags:
@@ -791,19 +793,33 @@ def main() -> int:
                 cli_argv.extend(["--diff-gerber", binfo["gerber_zip"]])
         cli_argv.extend(filtered)
     elif cmd == "diff":
-        if compare_rev is not None:
-            cbinfo = _get_rev(compare_rev)
-            if not cbinfo:
-                return _err(
-                    f"Requested --compare-rev '{{compare_rev}}' does not exist for this case.",
-                    log_path,
-                    cmd,
-                    rev,
-                    raw_rest,
-                )
-            cli_argv = ["diff", proj_path, cbinfo["project_dir"]] + filtered
-        else:
-            cli_argv = ["diff", proj_path] + filtered
+        target_cmp_rev = compare_rev if compare_rev is not None else ("b" if rev == "a" else "a")
+        cbinfo = _get_rev(target_cmp_rev)
+        if not cbinfo:
+            return _err(
+                f"Revision '{{target_cmp_rev}}' does not exist for this case (diff requires dual-revision board).",
+                log_path,
+                cmd,
+                rev,
+                raw_rest,
+            )
+        cli_argv = [
+            "diff",
+            proj_path,
+            cbinfo["project_dir"],
+            "--gerber-a",
+            binfo["gerber_zip"],
+            "--gerber-b",
+            cbinfo["gerber_zip"],
+            "--cpl-a",
+            binfo["cpl"],
+            "--cpl-b",
+            cbinfo["cpl"],
+            "--bom-a",
+            binfo["bom"],
+            "--bom-b",
+            cbinfo["bom"],
+        ] + filtered
     else:
         return _err(f"Unhandled command '{{cmd}}'", log_path, cmd, rev, raw_rest)
 
@@ -857,11 +873,15 @@ def _build_v3_prompt_md(
     ]
     if group == "G2":
         lines.append(
-            "  - `python lens_v3.py view -o work/<name>.png [--rev a|b] [--source eprj3|gerber] [--preset ...] [--layers ...] [--flip] [--focus COMP] [--bbox x1,y1,x2,y2] [--annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes] [--compare-gerber] [--diff-layer GTP|GBP|GTS|GBS|GTO|GBO] [--compare-rev a|b] [--compare-mode side_by_side|onion_diff] [--compare-layer ...] [--overlay ir_drop|return_path] [--overlay-net NET] [--scale N]` — offline CAD/Gerber/physics visual microscope (outputs PNG inside `work/`)"
+            "  - `python lens_v3.py view -o work/<name>.png [--rev a|b] [--source eprj3|gerber] [--preset ...] [--layers ...] [--flip] [--focus COMP] [--bbox x1,y1,x2,y2] [--annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes] [--compare-gerber] [--diff-layer GTP|GBP|GTS|GBS|GTO|GBO] [--compare-rev a|b] [--compare-mode side_by_side|onion_diff] [--compare-layer ...] [--overlay ir_drop|return_path] [--overlay-net NET] [--scale N]` — offline CAD/Gerber/physics visual microscope (outputs PNG inside `work/`). Also supports batch microscope contact sheets: `--contact-sheet --focus-group active_ics|all_ics|polarized|top_ics|bottom_ics|connectors|passives|top_all|bottom_all` or `--focus-grid U1,U2,...` (`--cols`, `--tile-size`, `--max-tiles`, `--page`; auto-mirrors bottom parts)."
         )
+        if has_rev_b:
+            lines.append(
+                "  - `python lens_v3.py diff [--out-dir work/diff_out --render --render-mode side_by_side|onion_diff|both --max-hotspots 8]` — read-only Rev A → Rev B structured diff (components/pads/vias/silk/CPL/BOM/Gerber desyncs + auto hotspot rendering inside `work/`)."
+            )
     else:
         lines.append(
-            "- **Visual rendering (`view`) is DISABLED in Group `G1`.**"
+            "- **Visual rendering (`view` / `diff`) is DISABLED in Group `G1`.**"
         )
     lines.extend(
         [
@@ -975,7 +995,10 @@ def prepare_v3_sandboxes(
         ]
         if group == "G2":
             usage_lines.append(
-                "  python lens_v3.py view -o work/<out>.png [--rev a|b] [--source eprj3|gerber] [--compare-gerber] [--compare-rev a|b] ..."
+                "  python lens_v3.py view -o work/<out>.png [--rev a|b] [--source eprj3|gerber] [--contact-sheet --focus-group active_ics | --focus-grid U1,U2] [--compare-gerber] [--compare-rev a|b] ..."
+            )
+            usage_lines.append(
+                "  python lens_v3.py diff [--out-dir work/diff_out --render --render-mode side_by_side|onion_diff|both]"
             )
 
         for idx, task in enumerate(shuffled, start=1):

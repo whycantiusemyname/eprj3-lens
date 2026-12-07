@@ -1,8 +1,8 @@
 """Build the `eprj3-lens-bench v3-Extreme` 14-Task Pure-Vision & 4L Physics Blind Audit Suite.
 
 Uses the 5 locally cached OSHWHub mass-produced EasyEDA Pro boards strictly READ-ONLY
-(defaulting to local `benchmarks/real_suite_cache/base` with automatic read-only fallback
-to `D:\\HardWareProjects\\eprj3-lens\\benchmarks\\real_suite_cache\\base`).
+(defaulting to local `benchmarks/real_suite_cache/base`, with optional `EPRJ3_BASE_BOARDS_DIR`
+or `--base-dir` override).
 
 Outputs (all strictly inside this worktree/repo):
   - benchmarks/tasks/v3_extreme_tasks.json                  (14 zero-hint blind tasks; identical prompt)
@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import tempfile
@@ -67,7 +68,11 @@ V3_MANIFEST_PATH = REAL_CACHE / "v3_build_manifest.json"
 V3_TASKS_PATH = BENCH_ROOT / "tasks" / "v3_extreme_tasks.json"
 V3_GT_PATH = BENCH_ROOT / "answer_key" / "v3_extreme_ground_truth.json"
 
-FALLBACK_READONLY_BASE_DIR = Path(r"D:\HardWareProjects\eprj3-lens\benchmarks\real_suite_cache\base")
+FALLBACK_READONLY_BASE_DIR = (
+    Path(os.environ["EPRJ3_BASE_BOARDS_DIR"])
+    if os.environ.get("EPRJ3_BASE_BOARDS_DIR")
+    else (REAL_CACHE / "base")
+)
 
 # ---------------------------------------------------------------------------
 # Unified Zero-Hint Sign-Off Prompt (100% byte-for-byte identical across all 14 tasks)

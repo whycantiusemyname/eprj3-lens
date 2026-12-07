@@ -7,8 +7,8 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Read-Only](https://img.shields.io/badge/Design-Pure%20Read--Only-0969DA)](#核心能力)
-[![Pytest](https://img.shields.io/badge/pytest-17%2F17%20PASS-2EA043)](tests/test_eprj3_lens.py)
-[![MCP stdio](https://img.shields.io/badge/MCP-6%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
+[![Pytest](https://img.shields.io/badge/pytest-30%2F30%20PASS-2EA043)](tests/test_eprj3_lens.py)
+[![MCP stdio](https://img.shields.io/badge/MCP-7%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
 
 `eprj3-lens` 帮助硬件工程师和多模态 AI Agent 在**不打开桌面 GUI、不修改工程源文件**的前提下，快速“看清”并验证一块电路板：
 
@@ -95,6 +95,12 @@ eprj3-lens workbench examples/case2_high_density_visual_inspection \
 - **三源统一与双源对比**：既可渲染 `.epcb2` 源码，也可直接渲染 `--source gerber` 真实光绘，或通过 `--compare` 生成 `side_by_side`（并排）与 `onion_diff`（洋葱皮差异）对比图。
 - **纯事实几何叠加**：按需开启刻度网格（`--grid`）、全板位置小地图（`--minimap`）、焊盘/板框安全参考环（`--halo`）、1 脚标记/位号/CPL 旋转箭头/真光绘 `GTO` 丝印矢量（`--annotate`）。
 - **单网高亮与地平面连通域**：高亮指定网络并压暗其余铜皮，或按连通孤岛为 `GND` 铜皮自动分色并标出过窄颈宽。
+- **批量显微接触表（`view --contact-sheet`）**：通过 `--focus-group active_ics|all_ics|polarized|top_ics|bottom_ics|connectors|passives` 或 `--focus-grid U1,U2,...` 一键拼接高清多器件网格大图，按所在面自动切换正向/`BOT (MIRRORED)` 镜像、标注 CPL 角度箭头与 1 脚标记并带统一毫米比例尺，将 15–20 次串行看图压缩为 1–2 次调用。
+- **跨版本只读对比（`eprj3-lens diff <rev_a> <rev_b>`）**：确定性列出器件、焊盘、过孔、丝印、铜皮走线、CPL、BOM 与逐层 Gerber 变更，直接揪出 `GERBER_ONLY_CHANGE` 与 `SOURCE_CHANGED_WITHOUT_GERBER_UPDATE`（幽灵修复/滞后光绘），并自动按面镜像渲染热点 `side_by_side` / `onion_diff` 图。
+
+> **原生批量显微接触表实板样张**（4 层 USB3.0 PDHUB 板 `active_ics` 11 颗正反混合器件 683 ms 一键渲染，顶面自动正向 `TOP`、底面自动水平镜像 `BOT (MIRRORED)` + 右向 `GBO` 丝印 + `CPL` 箭头与比例尺）：
+>
+> ![B1 active_ics 批量显微接触表](docs/images/contact_sheet_b1_active_ics.png)
 
 | 高密器件局部显微镜（透明叠层 + 网格 + 小地图 + 参考环 + 1 脚与贴片方向） | 底面水平镜像视角（底层铜皮、阻焊、元件朝向与板框内退参考环） |
 |---|---|
@@ -156,7 +162,7 @@ eprj3-lens physics decoupling <project>
 
 ### 3. 可扩展规则检查框架（类 ESLint / pytest）
 
-`eprj3-lens check`（兼容别名 `verify`）内置 **17 条纯只读确定性规则** 与 **4 套 YAML 规则集（Profile）**，默认按板型按需启用，支持命令行筛选规则、覆盖参数或加载自定义 Python 规则文件。
+`eprj3-lens check`（兼容别名 `verify`）内置 **17 条纯只读确定性规则** 与 **4 套 YAML 规则集（Profile）**，默认按板型按需启用，支持命令行筛选规则、覆盖参数或加载自定义 Python 规则文件。默认 stdout 仅输出紧凑规则汇总（`affected_components[:10]` + `report_path`，大板体积压降 **91%–98.5%**，避免灌爆 Agent 上下文），传入 `--full-json` 保留全量输出，`--no-format-validate` 可跳过 ~30s 外部格式校验实现秒级复核。
 
 | Profile | 规则数 | 适用场景 |
 |---|---|---|
@@ -213,9 +219,9 @@ eprj3-lens check examples/case4_physics_ir_thermal_return_path/before \
 
 `eprj3-lens` 将**客观检查能力**与**人工/Agent 审板经验**分开维护：
 
-- **CLI / Python SDK**：面向脚本、CI 与本地命令行，提供 `summary`、`slice`、`view`、`check`、`workbench`、`physics` 子命令及对应的 Python API（`eprj3_lens.parsers`、`eprj3_lens.rules`、`eprj3_lens.renderer`、`eprj3_lens.physics`）。
-- **原生 stdio MCP（6 个只读工具）**：`inspect_board_summary`、`slice_region`、`render_view`、`run_checks`、`generate_workbench`、`analyze_physics`。
-- **独立 Agent Skill**：[`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) 汇总了按板型选 Profile、高密区域出图配方、物理场评估和编写外部规则的完整工作流；工具本身不耦合特定板型的业务经验。
+- **CLI / Python SDK**：面向脚本、CI 与本地命令行，提供 `summary`、`slice`、`view`（含 `--contact-sheet`）、`diff`、`check`（紧凑摘要 + `--no-format-validate`）、`workbench`、`physics` 子命令及对应的 Python API（`eprj3_lens.parsers`、`eprj3_lens.rules`、`eprj3_lens.renderer`、`eprj3_lens.diff`、`eprj3_lens.physics`）。
+- **原生 stdio MCP（7 个只读工具）**：`inspect_board_summary`、`slice_region`、`render_view`、`run_checks`、`generate_workbench`、`analyze_physics`、`diff_revisions`。
+- **独立 Agent Skill**：[`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) 汇总了按板型选 Profile、接触表与高密区域出图配方、跨版本 `diff`、物理场评估、编写外部规则以及「多缺陷反早停检查清单」的完整工作流；工具本身不耦合特定板型的业务经验。
 
 ---
 
@@ -310,8 +316,8 @@ pytest -v
 | **1. 自由组合视觉显微镜与离线交互工作台** | ✅ 已完成 | `eprj3-lens view`（`--layers` / `--flip` / `--source` / `--compare` / `--grid` / `--minimap` / `--halo` / `--annotate`）与 `eprj3-lens workbench` | 纯离线 50–160 ms 生成高清 PNG；支持任意图层透明度、底面镜像、并排/洋葱差异对比；输出单文件 HTML5 交互工作台（见 `docs/images/` 与 `docs/*.html`） |
 | **2. 统一毫米空间查询与只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary` / `slice` / `physics ir-drop` / `sweep-copper` / `return-path` / `decoupling` | 全链路统一 mm 坐标系与 `.epcb2` `RULE` 解析；Case 4 改版前后 2D 压降求解 12–18 ms（`75.0 mV / 82.4°C` → `21.5 mV / 4.0°C`），回流绕行 `1.13x` → `0.93x` |
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
-| **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI、6 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
-| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 20/20 PASS |
+| **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI（含接触表与跨版本 `diff`）、7 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南与反早停清单 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
+| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 30/30 PASS |
 | **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --scan-results benchmarks/results_v2 --blind-map benchmarks/results_v2/blind_maps` | **`v1.0`**：11 模型 3 厂商（Anthropic/Google/OpenAI）408 份提交，三旗舰 `G0→G2` F1 `+25.9~+38.5 pp`（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：11 模型 3 厂商（OpenAI/Google/DeepSeek，共覆盖 **4 大厂商**）112 组统一零提示独立盲审，三厂商 `G1→G2` 整板全对 `+62.5~+75.0 pp`（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)） |
 
 ---
@@ -327,18 +333,19 @@ eprj3-lens/
 ├── examples/                      # 4 组开源可复现示例工程 + 自定义规则示例
 ├── benchmarks/                    # 真实电路板盲测基准套件、确定性评分器、11 模型原始结果与分析报告
 ├── docs/                          # 示例渲染图、Benchmark 对比图与离线 HTML5 交互工作台
-├── tests/                         # 单元测试、基准防作弊与端到端测试（20/20 PASS）
+├── tests/                         # 单元测试、基准防作弊与端到端测试（30/30 PASS）
 └── src/eprj3_lens/
     ├── models.py                  # 统一毫米坐标系 BoardModel & FabPack 数据模型
     ├── parsers/                   # .epcb2/.esch2（含 RULE 块）与 RS-274X Gerber/Excellon/BOM/CPL 解析器
     ├── spatial.py                 # Shapely 空间索引与按需切片
     ├── analysis.py                # 地平面连通域、过孔净空、丝印压盘、补强净空几何分析
+    ├── diff.py                    # 跨版本只读结构化对比与源码-光绘脱节热点引擎
     ├── rules/                     # @rule 引擎、内置规则与 4 套 YAML Profile
     ├── physics/                   # 只读 2D 压降/温升求解器、跨分割回流与去耦回路分析
-    ├── renderer/                  # 离线 PNG 显微镜渲染器与单文件 HTML5 工作台生成器
+    ├── renderer/                  # 离线 PNG 显微镜、批量接触表渲染器与单文件 HTML5 工作台生成器
     ├── verifier.py                # 规则检查兼容入口
     ├── cli.py                     # CLI 入口
-    └── mcp_server.py              # 6 工具只读 stdio MCP 服务
+    └── mcp_server.py              # 7 工具只读 stdio MCP 服务
 ```
 
 ---

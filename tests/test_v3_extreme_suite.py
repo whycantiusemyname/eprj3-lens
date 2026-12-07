@@ -383,16 +383,44 @@ def test_prepare_v3_sandbox_end_to_end_isolation_and_proxy_security(tmp_path: Pa
     assert r_g2_neg_bbox.returncode == 0, r_g2_neg_bbox.stderr
     assert (c_g2_x01 / "work" / "neg_bbox.png").is_file()
 
+    # Track A + Track B integration: G2 supports batch contact-sheet view & Rev A->B diff; G1 blocks diff & contact-sheet!
+    r_g2_cs = _run_proxy(
+        c_g2_x01,
+        ["view", "-o", "work/cs_active.png", "--contact-sheet", "--focus-group", "active_ics", "--tile-size", "320", "--max-tiles", "4", "--page", "1"],
+        registry_path=reg_g2,
+    )
+    assert r_g2_cs.returncode == 0, r_g2_cs.stderr
+    assert (c_g2_x01 / "work" / "cs_active.png").is_file()
+    assert str(vault_dir).lower() not in r_g2_cs.stdout.lower()
+
+    c_g1_x06 = sb_root / "G1" / bmap_g1["real_to_blind"]["X-06"]
+    c_g2_x06 = sb_root / "G2" / bmap_g2["real_to_blind"]["X-06"]
+    r_g1_diff_blk = _run_proxy(c_g1_x06, ["diff"], registry_path=reg_g1)
+    assert r_g1_diff_blk.returncode == 2
+    r_g2_diff = _run_proxy(
+        c_g2_x06,
+        ["diff", "--out-dir", "work/diff_out", "--render", "--render-mode", "side_by_side", "--max-hotspots", "2"],
+        registry_path=reg_g2,
+    )
+    assert r_g2_diff.returncode == 0, r_g2_diff.stderr
+    diff_json = json.loads(r_g2_diff.stdout)
+    assert diff_json["has_changes"] is True
+    assert (c_g2_x06 / "work" / "diff_out" / "diff_report.json").is_file()
+    assert str(vault_dir).lower() not in r_g2_diff.stdout.lower()
+    # Escaping work/ via diff --out-dir must be rejected
+    r_g2_diff_esc = _run_proxy(c_g2_x06, ["diff", "--out-dir", "../escape_diff"], registry_path=reg_g2)
+    assert r_g2_diff_esc.returncode == 2
+
     # BLOCKER B2: Case-insensitive scrubbing unit check (d:\ vs D:\ on Windows)
     ns: Dict[str, Any] = {"__file__": str(c_g1_x05 / "lens_v3.py")}
     exec(compile((c_g1_x05 / "lens_v3.py").read_text(encoding="utf-8"), str(c_g1_x05 / "lens_v3.py"), "exec"), ns)
     scrub_fn = ns["_scrub_text"]
     sample_vdir = r"D:\Temp\EPRJ3_V3_VAULT\G1\XCASE-01"
-    sample_tokens = [r"D:\HardWareProjects\eprj3-lens", "A1_LCKFB_ColorEasyPico2"]
-    mixed_text = r"path=d:\temp\eprj3_v3_vault\g1\xcase-01\board.epcb2 repo=d:\hardwareprojects\eprj3-lens slug=a1_lckfb_coloreasypico2"
+    sample_tokens = [r"D:\MockWorkspace\eprj3-lens", "A1_LCKFB_ColorEasyPico2"]
+    mixed_text = r"path=d:\temp\eprj3_v3_vault\g1\xcase-01\board.epcb2 repo=d:\mockworkspace\eprj3-lens slug=a1_lckfb_coloreasypico2"
     scrubbed = scrub_fn(mixed_text, sample_vdir, sample_tokens)
     assert "eprj3_v3_vault" not in scrubbed.lower()
-    assert "hardwareprojects" not in scrubbed.lower()
+    assert "mockworkspace" not in scrubbed.lower()
     assert "coloreasypico2" not in scrubbed.lower()
     assert "<vault>/" in scrubbed and "<redacted>" in scrubbed
 
