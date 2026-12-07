@@ -1,0 +1,26 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Rev B moves the R2 silkscreen toward neighboring L1; the designator is closer to L1 (1.036 mm) than to R2 (1.567 mm), creating attribution ambiguity."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary --rev b",
+    "check --rev b --profile jlc-4l-std",
+    "diff",
+    "slice --rev b --focus R2",
+    "slice --rev b --focus U2",
+    "cpl --rev b",
+    "physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5",
+    "physics return-path --rev b --signal P4_SS_RXA",
+    "view --rev b --contact-sheet --focus-group active_ics",
+    "view --rev b --focus R2 --compare-gerber",
+    "view --rev b --focus R2 --layers TOP_COPPER,TOP_SILK"
+  ]
+}

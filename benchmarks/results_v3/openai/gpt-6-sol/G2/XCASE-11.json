@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Rev B top GTO R2 designator at (63.434, 15.738) mm is closer to neighboring L1 (1.036 mm) than its own R2 body (1.567 mm); source silkscreen also retains this displaced label, risking assembly misidentification."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary --rev b",
+    "lens_v3.py check --rev b --profile jlc-4l-std",
+    "lens_v3.py diff",
+    "lens_v3.py slice --rev b --focus R2",
+    "lens_v3.py cpl --rev b",
+    "lens_v3.py physics ir-drop --rev b",
+    "lens_v3.py physics return-path --rev b",
+    "lens_v3.py view --rev b --source gerber"
+  ]
+}

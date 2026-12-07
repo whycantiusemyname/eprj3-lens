@@ -1,0 +1,42 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Source and exported GBO place the SOP-8 notch at the pins 4/5 end and the dot beside pin 5; electrical pin 1 is at the opposite end beside pin 8."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U13",
+      "severity": "ERROR",
+      "message": "Exported GTO places the Pin-1 dot at the pin-8 corner, diagonally opposite electrical pin 1. Source-versus-Gerber XOR confirms the source pin-1-corner dot is missing and an opposite-corner dot is exported."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "All six SMD pads have 0% paste coverage in exported GBP although the source expects 100%; the GBP XOR view confirms all six paste apertures are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl --focus U15",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --source gerber --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 600 --max-tiles 24",
+    "python lens_v3.py view -o work/ics2.png --focus-group active_ics --source gerber --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 450 --max-tiles 24 --page 2",
+    "python lens_v3.py view -o work/src.png --focus-group all_ics --source eprj3 --annotate pin1,pin_num,cpl_arrow --tile-size 450",
+    "python lens_v3.py view -o work/paste.png --focus U16 --compare-gerber --diff-layer GBP --layers GBL,GBP --flip --annotate pin1,pin_num",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1,G2 --scale 30",
+    "python lens_v3.py view -o work/silks.png --source gerber --layers GTO,GBO --scale 40",
+    "python lens_v3.py view -o work/u5diff.png --focus U5 --compare-gerber --diff-layer GBO --flip --annotate pin1,pin_num --margin 0.5",
+    "python lens_v3.py view -o work/u13diff.png --focus U13 --compare-gerber --diff-layer GTO --annotate pin1,pin_num --margin 0.5",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref GND --signal-layer 1 --ref-layer 15"
+  ]
+}

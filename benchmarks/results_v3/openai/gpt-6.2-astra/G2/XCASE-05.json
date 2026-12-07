@@ -4,15 +4,17 @@
   "findings": [],
   "answers": {},
   "tools_used": [
+    "python lens_v3.py --help",
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-2l-std",
     "python lens_v3.py cpl",
     "python lens_v3.py slice",
     "python lens_v3.py view --help",
-    "python lens_v3.py view -o work/v0.png --source gerber --layers GTL:0.35,GTS:0.8,GTO:1 --focus-grid U1,U3,U4,Q1 --cols 2 --tile-size 540 --annotate pin1 --no-grid",
-    "python lens_v3.py view -o work/v1.png --source eprj3 --preset silk_check --focus-grid U1,U3,U4,Q1 --cols 2 --tile-size 540 --annotate pin1 --no-grid",
-    "python lens_v3.py view -o work/v2.png --source gerber --layers GTL:0.3,GTO:1 --no-grid --no-labels --scale 35",
-    "python lens_v3.py view -o work/v3.png --source gerber --layers GBL:0.3,GBO:1,GBS:0.25,GBP:0.5,G1:1,G2:1 --flip --no-grid --no-labels --scale 25",
-    "python lens_v3.py view -o work/polar.png --source gerber --layers GTL:0.35,GTP:0.7,GTO:1 --focus-grid D1,D2,D3,LED1,PWR_LED,X1,USB1,BOOT1,SW1 --cols 3 --tile-size 400 --annotate pin1 --no-grid"
+    "python lens_v3.py view --source gerber --layers GTL:0.45,GTO:1 --focus-grid U1,U3,U4,Q1,D1,LED1,PWR_LED,X1 --annotate pin1 --margin 0.6 --tile-size 330 --cols 4 -o work/silk.png",
+    "python lens_v3.py view --layers GTL:0.45,GTO:1 --focus-grid U1,U3,U4,Q1,D1,LED1,PWR_LED,X1 --annotate pin1 --margin 0.6 --tile-size 330 --cols 4 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers GTS:1 --focus-grid U1,U3,U4 --margin 0.3 --tile-size 330 --cols 3 -o work/mask.png",
+    "python lens_v3.py view --source gerber --layers GTO:1 --no-labels --no-grid --scale 38 -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBO,GBS,GBP,G1,G2 --no-grid --scale 20 -o work/bottom.png",
+    "python lens_v3.py view --source gerber --layers GTL:0.35,GTP:1 --focus-grid U1,U3,U4,X1 --margin 0.3 --tile-size 330 --cols 4 -o work/paste.png"
   ]
 }

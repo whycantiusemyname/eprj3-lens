@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ME6217C33M5G, SOT-23-5) has copper Pin-1 pad (VSYS) at Top-Left (11.908, 7.046) mm (matching L49:COMPONENT_MARKING at 11.81, 7.55 mm), while the silkscreen Pin-1 dot in both .epcb2 and exported Gerber GTO is placed 180 deg opposite at Bottom-Right (~14.8, 4.55) mm near Pin 4."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (W25Q32JVUUIQ, USON-8) has copper Pin-1 pad (QSPI_SS) at Bottom-Left (24.200, 5.293) mm. Rev B .epcb2 moved the Pin-1 silkscreen dot to Bottom-Left (24.210, 4.513) mm, but Gerber GTO was not re-exported (Rev A and Rev B GTO are identical), so real manufacturing Gerber GTO still places the Pin-1 dot 180 deg opposite at Top-Right (27.650, 8.350) mm near Pin 5."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Q1 (DMG1012T-7, SOT-523-3_L1.6-W0.8-P1.00-LS1.6-BR) has PCB footprint angle 90.0 deg (Pin 1 at Top-Right 14.889, 15.890 mm; Pin 2 at Top-Left 13.889, 15.890 mm; Pin 3 at Bottom-Center 14.390, 14.590 mm), matching Rev A CPL rotation 90.0 deg, but Rev B CPL.csv regressed Q1 rotation_deg to 180.0 deg (90 deg conflict with copper pads and Pin-1 orientation)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py diff",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py view"
+  ]
+}

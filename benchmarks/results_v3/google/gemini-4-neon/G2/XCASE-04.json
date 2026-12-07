@@ -6,30 +6,30 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "Source-only ghost fix on Rev B: although U2's (BOT QFN-20 CH211D) silkscreen Pin-1 dot was moved in .epcb2 from (78.14, 11.02) mm to (74.33, 8.48) mm adjacent to copper Pin 1 (SPI_MISO/SDA at 74.73, 8.95 mm), Gerber GBO was not re-exported (identical to Rev A). Real exported Rev B Gerber GBO still places the Pin-1 dot at the opposite corner next to Pin 10/11 (180 deg from Pin 1)."
+      "message": "Ghost fix on Rev B: U2 (CH211D, QFN-20 on BOT) moved its Pin-1 silkscreen dot in .epcb2 from (78.14, 11.02) mm to (74.33, 8.48) mm adjacent to copper Pin 1, but exported Gerber GBO was not updated (stale Rev A export, 0 changed primitives) and still places the Pin-1 dot at the opposite corner near pins 10/11 (180 degrees opposite electrical copper Pin 1)."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "New Rev B regression: U3 (BOT SOT-23-6 ETA2807, unique footprint SOT-23-6_LTC6994IS6-1TRMPBF, package_board_count=1) sits at (68.482, 15.846) mm with PCB footprint rotation 270.0 deg (matching Rev A CPL 270.0 deg), but Rev B CPL.csv changed its rotation to 0.0 deg (a 90.0 deg mismatch against its copper pads and Pin-1 orientation)."
+      "message": "Rev B regression: U3 (ETA2807, unique SOT-23-6_LTC6994IS6-1TRMPBF package on BOT, package_board_count=1) CPL.csv rotation was changed from 270.0 deg (Rev A, matching .epcb2 pcb_angle_b_deg=270.0 deg) to 0.0 deg in Rev B, introducing a 90-degree rotation mismatch relative to its PCB footprint and copper pad orientation."
     },
     {
       "rule_id": "physics.return_path_split",
       "component": "UP_SS_RXA",
       "severity": "ERROR",
-      "message": "New Rev B Gerber-only regression on inner GND plane G1 (L15): a ~3.2-3.7 mm wide continuous vertical split at X=64.01..67.73 mm (full board height) completely severs the L15 GND reference plane in exported Gerber G1 (with zero corresponding .epcb2 change), producing a BLOCKER return-path discontinuity (connected=false) for TOP-layer USB 3.0 SuperSpeed lanes UP_SS_RXA (gap=3.18 mm at 65.80, 26.37 mm), UP_SS_RXB (gap=3.19 mm), UP_SS_TXA (gap=3.16 mm), and UP_SS_TXB (gap=3.17 mm)."
+      "message": "Rev B Gerber-only regression on inner GND reference plane G1 (L15): a continuous ~3.18 mm wide vertical slot at x=64.21..67.38 mm (y=0.02..27.42 mm) completely severs the L15 GND plane with no corresponding .epcb2 source change, causing a BLOCKER return-path discontinuity (connected=false, gap_length_mm=3.18 mm) across USB 3.0 SuperSpeed lanes UP_SS_RXA, UP_SS_RXB, UP_SS_TXA, and UP_SS_TXB."
     }
   ],
   "answers": {},
   "tools_used": [
     "lens_v3.py summary",
-    "lens_v3.py diff",
     "lens_v3.py check",
-    "lens_v3.py slice",
+    "lens_v3.py diff",
     "lens_v3.py cpl",
-    "lens_v3.py view",
+    "lens_v3.py slice",
     "lens_v3.py physics ir-drop",
-    "lens_v3.py physics return-path"
+    "lens_v3.py physics return-path",
+    "lens_v3.py view"
   ]
 }

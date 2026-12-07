@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTO places U3 (ME6217C33M5G, SOT-23-5) silkscreen Pin-1 indicator dot at the bottom-right corner (~14.70, 4.55 mm) adjacent to Pin 4 (14.508, 5.146 mm), flipped 180 degrees opposite its actual electrical copper Pin-1 pad U3.1 (VSYS at top-left, 11.908, 7.046 mm), whereas .epcb2 placed the dot at top-left."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTS contains a continuous merged solder-mask opening bridging across 3 adjacent 0.40 mm-pitch bottom-edge SMD pins of U1 (RP2350A, QFN-60): U1.2 (GPIO0, 31.001, 6.925 mm), U1.3 (GPIO1, 31.401, 6.925 mm), and U1.4 (GPIO2, 31.801, 6.925 mm), completely removing the solder-mask dams between pins 2-3 and 3-4."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics"
+  ]
+}

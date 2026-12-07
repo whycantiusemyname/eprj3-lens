@@ -1,0 +1,40 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Rev B exported GBO retains the Pin-1 dot near (78.136, 11.021) mm, diagonally opposite electrical pad 1 near (74.731, 8.951) mm. The source dot was corrected to (74.326, 8.481) mm, but GBO is unchanged from Rev A."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B CPL specifies 0 degrees for populated bottom-side U3, while its unchanged PCB footprint orientation is 270 degrees, introducing a 90-degree placement mismatch."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "Rev B introduces a Gerber-only G1/L15 GND plane split near x=65.76 mm. UP_SS_TXA crosses a 3.158 mm gap at y=24.638 mm; return-path analysis reports connected=false and BLOCKER. Rev A had continuous reference copper."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py diff --out-dir work/diff_out --render --render-mode both --max-hotspots 3",
+    "python lens_v3.py slice --rev b --bbox 62,13,70,19",
+    "python lens_v3.py slice --rev b --bbox 64,0,68,27 --margin 0",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view (Rev B source and Gerber active-IC/passive contact sheets; U2, R1/R2, paste/mask and inner-plane views; G1 source/Gerber XOR and revision comparison)",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_RXA --ref GND --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXA --ref-layer 15",
+    "python lens_v3.py physics return-path --rev a --signal UP_SS_TXA --ref-layer 15"
+  ]
+}

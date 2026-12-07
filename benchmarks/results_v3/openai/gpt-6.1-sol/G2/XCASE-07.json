@@ -1,0 +1,29 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS inner-layer L15 copper bus contains a serpentine narrow-neck choke between USB1 and F1. At 1.5 A, 5.0 V and 1 oz copper, default-port analysis reports BLOCKER: max_ir_drop_mv=108.225 (limit 75.0 mV), effective resistance 72.15 mOhm; hotspot at (44.015, 12.339) mm. The copper/IR overlay confirms the localized serpentine bottleneck."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --net USBSS_TXP",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref-layer 16",
+    "python lens_v3.py physics return-path --signal USBSS_RXP",
+    "python lens_v3.py physics return-path --signal USBSS_TXN",
+    "python lens_v3.py physics return-path --signal USBSS_RXN",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1"
+  ]
+}

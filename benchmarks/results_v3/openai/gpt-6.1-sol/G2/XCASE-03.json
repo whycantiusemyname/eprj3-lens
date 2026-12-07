@@ -1,0 +1,42 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B source and exported GTO place the orientation dot beside pin 4 at the lower-right corner; electrical pin 1 is at the opposite upper-left corner."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Rev B source moves the Pin-1 dot to (24.21, 4.513) mm, but exported GTO remains identical to Rev A with the dot at (27.65, 8.35) mm, opposite copper pin 1 at (24.2, 5.293) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Rev B CPL specifies 180 degrees while the unchanged PCB footprint is at 90 degrees; this 90-degree regression conflicts with the asymmetric three-pad SOT-523 orientation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-2l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py view --rev b -o work/active.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --compare-gerber",
+    "python lens_v3.py slice --rev b --focus U4",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view --rev b --source gerber --focus U4 --layers GTL,GTO --annotate pin1,pin_num,gto_strokes -o work/u4_gerber.png",
+    "python lens_v3.py view --rev b --source gerber --focus U1 --layers GTL,GTS,GTP --annotate pin_num -o work/u1_mfg.png",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group all_ics --layers GTL,GTS,GTP,GTO --annotate pin1,pin_num -o work/ic_mfg.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTL,GTO --annotate refdes -o work/top_mfg.png",
+    "python lens_v3.py view --rev b --source gerber --focus U3 --layers GTL,GTO --annotate pin1,pin_num,gto_strokes -o work/u3_gerber.png",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group all_ics --layers GTS --annotate pin_num -o work/mask.png",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group all_ics --layers GTP --annotate pin_num -o work/paste.png",
+    "python lens_v3.py slice --rev b --focus Q1 --margin 0",
+    "python lens_v3.py view --rev b --source gerber --layers GBL,GBO,GBS,GBP --flip -o work/bottom.png"
+  ]
+}

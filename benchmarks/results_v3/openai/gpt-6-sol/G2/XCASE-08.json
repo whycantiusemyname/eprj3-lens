@@ -1,0 +1,37 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "USB D+/D- cross a 4.388–4.508 mm continuous split in adjacent L16 GND plane near (10.4, 20.2) mm; both return-path solves report connected=false and BLOCKER."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "At 1.5 A, 5.0 V and 1 oz copper, maximum DC IR drop is 102.769 mV (BLOCKER), with hotspot near (1.05, 12.6) mm and narrow 0.203 mm power traces reaching 103.99 C estimated rise."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "python lens_v3.py slice --focus U13",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view --contact-sheet --focus-group all_ics",
+    "python lens_v3.py view --contact-sheet --focus-group polarized",
+    "python lens_v3.py view --source gerber --preset top_check",
+    "python lens_v3.py view --source gerber --preset bottom_check --flip",
+    "python lens_v3.py view --source gerber --focus U13",
+    "python lens_v3.py view --source gerber --focus U9",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics return-path --signal CH_USB_DP",
+    "python lens_v3.py physics return-path --signal CH_USB_DM",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP"
+  ]
+}

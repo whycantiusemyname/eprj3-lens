@@ -1,0 +1,20 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group all_ics --annotate pin1,pin_num,refdes,cpl_arrow --compare-gerber",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py slice --net VBUS",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U9 --margin 0.2",
+    "python lens_v3.py slice --focus USB1 --margin 0.2",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5",
+    "python lens_v3.py view -o work/gerber.png --source gerber --contact-sheet --focus-group all_ics --annotate pin1,pin_num,refdes,cpl_arrow"
+  ]
+}

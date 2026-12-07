@@ -1,0 +1,50 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Rev B source moves U2 bottom-silk Pin-1 marker to (74.326, 8.481) mm near copper pad 1 at (74.731, 8.950) mm, but exported GBO is unchanged from Rev A and retains the marker at (78.136, 11.021) mm, the opposite corner."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Rev B GTO places R2 designator at (63.434, 15.738) mm beside L1; it is 1.036 mm from L1 versus 1.567 mm from its own R2 body and clear of pads."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B CPL specifies 0 degrees for bottom-side U3 while the PCB footprint orientation is 270 degrees; Rev A CPL was 270 degrees, so placement is 90 degrees off."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_RXA",
+      "severity": "ERROR",
+      "message": "Rev B top-layer SuperSpeed lanes cross a continuous L15 GND reference-plane gap near x=65.8 mm; UP_SS_RXA crosses 3.177 mm of missing reference copper and return-path analysis reports connected=false, BLOCKER. The same split affects UP_SS_RXB and UP_SS_TXA/TXB."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py slice --rev b --focus U2",
+    "python lens_v3.py slice --rev b --focus U3",
+    "python lens_v3.py slice --rev b --bbox 0,0,94.823,27.127",
+    "python lens_v3.py cpl --rev b --focus U3",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXA",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXB",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXB",
+    "python lens_v3.py view --rev b --source gerber --focus U2",
+    "python lens_v3.py view --rev b --source gerber --focus U1",
+    "python lens_v3.py view --rev b --source gerber --focus U3",
+    "python lens_v3.py view --rev b --source gerber --bbox 61,12,68,18",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group all_ics"
+  ]
+}

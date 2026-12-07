@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "On candidate release Revision B (unchanged from Rev A), bottom-side SOT-23-6 buck converter U3 (ETA2807, footprint SOT-23-6_LTC6994IS6-1TRMPBF) has horizontal 3-pin copper pad rows (pins 1-3 at y=17.145 mm, pins 4-6 at y=14.547 mm; vertical pad fingers 0.532x1.072 mm matching its unrotated 0-deg library footprint) with Pin 1 (GND) and GBO Pin-1 dot at (67.532, 17.145) mm (0.0 deg orientation, 180 deg opposite horizontal SOT-23-6 parts U5/U6 at 180.0 deg), but CPL.csv specifies rotation_deg=270.0 deg (rotated 90 deg perpendicular to its copper pads)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "diff",
+    "view",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path"
+  ]
+}

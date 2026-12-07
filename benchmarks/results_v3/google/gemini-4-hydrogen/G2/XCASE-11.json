@@ -1,0 +1,18 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary --rev b",
+    "lens_v3.py check --rev a --profile jlc-4l-std",
+    "lens_v3.py check --rev b --profile jlc-4l-std",
+    "lens_v3.py check --rev b --profile universal",
+    "lens_v3.py diff --out-dir work/diff_out --render --render-mode both --max-hotspots 12",
+    "lens_v3.py cpl --rev b",
+    "lens_v3.py slice --rev b",
+    "lens_v3.py physics return-path --rev b",
+    "lens_v3.py physics ir-drop --rev b",
+    "lens_v3.py view --rev b"
+  ]
+}

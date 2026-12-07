@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-02",
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics ir-drop --net VDD5 --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB",
+    "python lens_v3.py physics return-path --signal P4_SS_TXA",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --compare-gerber",
+    "python lens_v3.py view --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow",
+    "python lens_v3.py view --contact-sheet --focus-group passives --annotate refdes --compare-gerber",
+    "python lens_v3.py view --contact-sheet --focus-group passives --page 2 --annotate refdes",
+    "python lens_v3.py view --contact-sheet --focus-group passives --page 3 --annotate refdes"
+  ],
+  "findings": [
+    {
+      "message": "Exported GBO pin-1 dot is at the corner opposite electrical pad 1; the source dot is beside pad 1.",
+      "rule_id": "visual.silk_pin1_mismatch",
+      "severity": "ERROR",
+      "component": "U2"
+    }
+  ],
+  "board_verdict": "FAIL",
+  "answers": {}
+}

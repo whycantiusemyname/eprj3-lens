@@ -1,0 +1,25 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Exported GTO places U3's Pin-1 dot at the lower-right corner near pad 4, opposite electrical pad 1 at (11.908, 7.046) mm in the upper-left. The source .epcb2 dot is correctly upper-left; the GTO comparison shows that dot missing and an opposite-corner Gerber-only dot."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --compare-gerber",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U3 --margin 0.5",
+    "python lens_v3.py view -o work/gerber_ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTO,GTS,GTP,G1 --scale 35",
+    "python lens_v3.py view -o work/bottom.png --source gerber --layers GBO,GBS,GBP,G2 --flip --scale 25",
+    "python lens_v3.py view -o work/u3_compare.png --focus U3 --compare-gerber --diff-layer GTO --annotate pin1,pin_num --scale 130",
+    "python lens_v3.py view -o work/source_top.png --source eprj3 --preset top_check --scale 30"
+  ]
+}

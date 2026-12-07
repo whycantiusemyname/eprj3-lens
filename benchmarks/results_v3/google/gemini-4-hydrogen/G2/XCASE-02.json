@@ -1,0 +1,48 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "In exported manufacturing Gerber GBO, U2 (QFN-20, BOT) has its silkscreen Pin-1 dot missing at copper Pad 1 (bottom-right in mirrored bottom view) and instead placed at the opposite diagonal top-left corner near the U2 designator and Pads 10/11, whereas .epcb2 places the Pin-1 marker at Pad 1."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_HS_DP",
+      "severity": "ERROR",
+      "message": "High-speed USB differential signal P1_HS_DP on L2 (BOT_COPPER) crosses a 2.44 mm wide continuous split in the adjacent inner GND reference plane (L16) at (17.39, 13.74) mm caused by the VBUS_OUT/VDD33 power routing corridor, completely severing the return path (connected=false, BLOCKER; also impacts P1_HS_DM, P2_HS_DP, P2_HS_DM, and P3_HS_DM)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 0,0,96,28",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --focus U2",
+    "python lens_v3.py slice --focus U3",
+    "python lens_v3.py slice --focus U5",
+    "python lens_v3.py slice --focus Q1",
+    "python lens_v3.py slice --focus D1",
+    "python lens_v3.py slice --focus D2",
+    "python lens_v3.py slice --focus LED1",
+    "python lens_v3.py slice --focus X1",
+    "python lens_v3.py slice --focus P1",
+    "python lens_v3.py slice --focus P2",
+    "python lens_v3.py slice --focus P3",
+    "python lens_v3.py slice --focus P4",
+    "python lens_v3.py slice --focus P5",
+    "python lens_v3.py slice --focus USBC1",
+    "python lens_v3.py slice --net P3_HS_DM",
+    "python lens_v3.py slice --net VDD33",
+    "python lens_v3.py view --contact-sheet --focus-group all_ics",
+    "python lens_v3.py view --contact-sheet --focus-group polarized",
+    "python lens_v3.py view --contact-sheet --focus-group passives",
+    "python lens_v3.py view --compare-gerber",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

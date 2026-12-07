@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-10",
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 500",
+    "python lens_v3.py view -o work/pass.png --source gerber --contact-sheet --focus-group passives --annotate refdes --tile-size 400 --max-tiles 100",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py physics ir-drop --net 12V --current 1.5 --voltage 5"
+  ],
+  "findings": [
+    {
+      "severity": "ERROR",
+      "component": "U12",
+      "message": "Exported GTP has 0% paste on U12 SMD pads although source expects paste.",
+      "rule_id": "gerber.paste_coverage"
+    },
+    {
+      "severity": "ERROR",
+      "component": "12V",
+      "message": "At 1.5 A and 1 oz copper, simulated drop is 161.835 mV (BLOCKER); narrow 0.254 mm inner-layer traces carry the rail.",
+      "rule_id": "physics.ir_drop_thermal"
+    }
+  ],
+  "board_verdict": "FAIL"
+}

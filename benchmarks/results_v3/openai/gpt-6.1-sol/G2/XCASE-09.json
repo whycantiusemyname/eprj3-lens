@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "L15 GND has a continuous approximately 3.2 mm wide split near x=33.74 mm, crossing P1_SS_RXA at y=22.293 mm. Return-path analysis reports connected=false and BLOCKER; P2_SS_RXA crosses the same severed plane split. Reported once for this split."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --bbox 0,0,95,28",
+    "python lens_v3.py view --source eprj3",
+    "python lens_v3.py view --source gerber",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_RXA --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_RXA --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --ref-layer 15"
+  ]
+}

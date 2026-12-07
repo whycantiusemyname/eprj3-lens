@@ -1,0 +1,32 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U8",
+      "severity": "ERROR",
+      "message": "Exported GTO U8 silkscreen notch and dot mark the bottom end near pin 1's opposite corner; electrical pin 1 is the upper-right pad at (11.636, 3.207) mm."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Exported GTP has 0% paste on all eight U12 SMD pads, while the source footprint expects paste on each pad."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py slice --bbox 0,0,62,38 --margin 0",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,net,refdes,cpl_arrow --compare-gerber",
+    "python lens_v3.py view -o work/passives.png --source gerber --contact-sheet --focus-group passives --annotate refdes --compare-gerber",
+    "python lens_v3.py slice --focus U8",
+    "python lens_v3.py cpl --focus U8",
+    "python lens_v3.py cpl --focus U12",
+    "python lens_v3.py view -o work/u8.png --source gerber --focus U8 --annotate pin1,pin_num,refdes,cpl_arrow --layers GTO,GTS,GTP --scale 160 --compare-gerber"
+  ]
+}

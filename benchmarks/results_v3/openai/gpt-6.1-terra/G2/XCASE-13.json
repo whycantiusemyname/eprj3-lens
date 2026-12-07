@@ -1,0 +1,24 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "The exported bottom paste Gerber has 0% paste coverage on all nine U17 SMD pads, while the source expects paste."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group all_ics --annotate pin1,pin_num,refdes --source gerber",
+    "python lens_v3.py view -o work/passives.png --contact-sheet --focus-group passives --source gerber --max-tiles 100",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py slice --focus U17"
+  ]
+}

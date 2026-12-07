@@ -1,0 +1,26 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "All eight U4 SMD pads have 0% solder paste coverage in exported GTP, while the source .epcb2 expects 100% coverage. Source-versus-Gerber GTP inspection confirms all eight openings are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --focus U4",
+    "python lens_v3.py slice --focus USB1",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics return-path --signal TX1_P --ref-layer 15",
+    "python lens_v3.py physics return-path --signal RX1_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal TX2_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal RX2_P --ref-layer 15"
+  ]
+}

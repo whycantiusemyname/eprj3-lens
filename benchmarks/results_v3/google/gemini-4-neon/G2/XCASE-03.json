@@ -6,19 +6,19 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "Unfixed Rev A defect still present on Rev B in both .epcb2 and exported Gerber GTO: U3 (ME6217C33M5G, SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR) has its Top silkscreen Pin-1 dot at the bottom-right corner below Pin 4 (~14.7, 4.4 mm), diagonally opposite (180 deg) from its actual electrical copper Pin-1 pad (VSYS) at the top-left corner (11.908, 7.046 mm)."
+      "message": "Unfixed Rev A defect present in both Rev B .epcb2 and exported Gerber GTO: U3 (ME6217C33M5G, SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR) has electrical copper Pin 1 (VSYS) at the top-left (11.908, 7.046) mm, but its GTO silkscreen Pin-1 dot is placed at the diagonally opposite bottom-right corner (~14.75, 4.55) mm directly below Pin 4 (180 deg flipped)."
     },
     {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U4",
       "severity": "ERROR",
-      "message": "Source-only ghost fix on Rev B (stale Gerber GTO export): U4 (W25Q32JVUUIQ, USON-8_L4.0-W3.0-P0.80-BL_WINBOND_UU) has copper Pin-1 at the bottom-left corner, and while Rev B .epcb2 moved the silkscreen Pin-1 dot to bottom-left (24.21, 4.513 mm), Rev B Gerber GTO was not re-exported and still places the Pin-1 dot at the stale Rev A top-right corner (27.65, 8.35 mm) adjacent to Pin 5."
+      "message": "Source-only ghost fix (SOURCE_CHANGED_WITHOUT_GERBER_UPDATE on GTO): U4 (W25Q32JVUUIQ, USON-8_L4.0-W3.0-P0.80-BL_WINBOND_UU) has electrical copper Pin 1 (QSPI_SS) at the bottom-left (24.200, 5.293) mm. While Rev B .epcb2 moved the silkscreen Pin-1 dot from (27.65, 8.35) mm to (24.21, 4.513) mm below Pin 1, the exported Rev B Gerber GTO was not re-exported (identical to Rev A) and still places the Pin-1 dot at the diagonally opposite top-right corner (27.65, 8.35) mm next to Pin 5."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "Q1",
       "severity": "ERROR",
-      "message": "Newly introduced Rev B CPL regression: Q1 (DMG1012T-7, SOT-523-3_L1.6-W0.8-P1.00-LS1.6-BR) has PCB footprint angle 90.0 deg (Pin 1 at top-right, Pin 2 at top-left, Pin 3 at bottom-center, matching Rev A CPL 90.0 deg), but Rev B CPL.csv rotates Q1 by +90 deg to 180.0 deg, conflicting with its copper pads and Pin-1 mark."
+      "message": "Rev B regression: Q1 (DMG1012T-7, SOT-523-3_L1.6-W0.8-P1.00-LS1.6-BR, unique package on board) is placed on the PCB at 90.0 deg (Pin 1 at top-right (14.889, 15.890) mm with adjacent Pin-1 silkscreen dot, Pin 2 at top-left, Pin 3 at bottom-center; Rev A CPL was 90.0 deg), whereas Rev B CPL.csv rotates Q1 to 180.0 deg (90 deg rotation mismatch vs footprint pads and polarity)."
     }
   ],
   "answers": {},

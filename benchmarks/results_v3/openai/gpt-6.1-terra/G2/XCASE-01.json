@@ -1,0 +1,19 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --signal USBHS_P",
+    "python lens_v3.py slice --net VBUS",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber",
+    "python lens_v3.py view --contact-sheet --focus-group passives --source gerber",
+    "python lens_v3.py view --compare-gerber --diff-layer GTO",
+    "python lens_v3.py view --source gerber --layers G1,G2",
+    "python lens_v3.py view --overlay return_path --overlay-net USBHS_P --signal-layer 2 --ref-layer 16"
+  ]
+}

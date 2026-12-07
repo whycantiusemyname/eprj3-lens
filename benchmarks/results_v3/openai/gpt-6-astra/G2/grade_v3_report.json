@@ -1,21 +1,21 @@
 {
   "benchmark": "eprj3-lens-bench-v3-extreme",
   "version": "3.0-extreme",
-  "group": "G1",
+  "group": "G2",
   "metadata": {},
   "overall": {
     "task_count": 14,
     "submitted_count": 14,
     "completion_rate": 1.0,
-    "tp": 17,
-    "fp": 3,
-    "fn": 12,
-    "defect_recall": 0.5862,
-    "defect_precision": 0.85,
-    "defect_f1": 0.6939,
-    "verdict_accuracy": 0.9286,
-    "exact_board_match_rate": 0.5,
-    "clean_board_fpr": 0.25,
+    "tp": 18,
+    "fp": 0,
+    "fn": 11,
+    "defect_recall": 0.6207,
+    "defect_precision": 1.0,
+    "defect_f1": 0.766,
+    "verdict_accuracy": 1.0,
+    "exact_board_match_rate": 0.4286,
+    "clean_board_fpr": 0.0,
     "clean_submitted_count": 4,
     "clean_total_count": 4,
     "evidence_grounding": 1.0
@@ -27,12 +27,12 @@
       "visual.silk_pin1_mismatch"
     ],
     "gt_count": 15,
-    "tp": 4,
+    "tp": 8,
     "fp": 0,
-    "fn": 11,
-    "recall": 0.2667,
+    "fn": 7,
+    "recall": 0.5333,
     "precision": 1.0,
-    "f1": 0.4211
+    "f1": 0.6957
   },
   "by_family": {
     "gerber.paste_coverage": {
@@ -46,12 +46,12 @@
     },
     "gerber.solder_mask_bridge": {
       "gt_count": 4,
-      "tp": 1,
+      "tp": 0,
       "fp": 0,
-      "fn": 3,
-      "recall": 0.25,
-      "precision": 1.0,
-      "f1": 0.4
+      "fn": 4,
+      "recall": 0.0,
+      "precision": 0.0,
+      "f1": 0.0
     },
     "physics.ir_drop_thermal": {
       "gt_count": 1,
@@ -73,30 +73,30 @@
     },
     "visual.polarity_cpl_mismatch": {
       "gt_count": 7,
-      "tp": 6,
-      "fp": 3,
-      "fn": 1,
-      "recall": 0.8571,
-      "precision": 0.6667,
-      "f1": 0.75
+      "tp": 3,
+      "fp": 0,
+      "fn": 4,
+      "recall": 0.4286,
+      "precision": 1.0,
+      "f1": 0.6
     },
     "visual.silk_attribution_ambiguity": {
       "gt_count": 2,
-      "tp": 0,
+      "tp": 1,
       "fp": 0,
-      "fn": 2,
-      "recall": 0.0,
-      "precision": 0.0,
-      "f1": 0.0
+      "fn": 1,
+      "recall": 0.5,
+      "precision": 1.0,
+      "f1": 0.6667
     },
     "visual.silk_pin1_mismatch": {
       "gt_count": 9,
-      "tp": 3,
+      "tp": 7,
       "fp": 0,
-      "fn": 6,
-      "recall": 0.3333,
+      "fn": 2,
+      "recall": 0.7778,
       "precision": 1.0,
-      "f1": 0.5
+      "f1": 0.875
     }
   },
   "by_category": {
@@ -122,14 +122,14 @@
       "submitted_count": 1,
       "completion_rate": 1.0,
       "tp": 0,
-      "fp": 1,
+      "fp": 0,
       "fn": 0,
       "defect_recall": null,
-      "defect_precision": 0.0,
+      "defect_precision": null,
       "defect_f1": null,
-      "verdict_accuracy": 0.0,
-      "exact_board_match_rate": 0.0,
-      "clean_board_fpr": 1.0,
+      "verdict_accuracy": 1.0,
+      "exact_board_match_rate": 1.0,
+      "clean_board_fpr": 0.0,
       "clean_submitted_count": 1,
       "clean_total_count": 1,
       "evidence_grounding": 1.0
@@ -138,12 +138,12 @@
       "task_count": 2,
       "submitted_count": 2,
       "completion_rate": 1.0,
-      "tp": 4,
+      "tp": 6,
       "fp": 0,
-      "fn": 6,
-      "defect_recall": 0.4,
+      "fn": 4,
+      "defect_recall": 0.6,
       "defect_precision": 1.0,
-      "defect_f1": 0.5714,
+      "defect_f1": 0.75,
       "verdict_accuracy": 1.0,
       "exact_board_match_rate": 0.0,
       "clean_board_fpr": null,
@@ -155,14 +155,14 @@
       "task_count": 2,
       "submitted_count": 2,
       "completion_rate": 1.0,
-      "tp": 4,
+      "tp": 6,
       "fp": 0,
-      "fn": 2,
-      "defect_recall": 0.6667,
+      "fn": 0,
+      "defect_recall": 1.0,
       "defect_precision": 1.0,
-      "defect_f1": 0.8,
+      "defect_f1": 1.0,
       "verdict_accuracy": 1.0,
-      "exact_board_match_rate": 0.5,
+      "exact_board_match_rate": 1.0,
       "clean_board_fpr": null,
       "clean_submitted_count": 0,
       "clean_total_count": 0,
@@ -173,13 +173,13 @@
       "submitted_count": 2,
       "completion_rate": 1.0,
       "tp": 2,
-      "fp": 1,
+      "fp": 0,
       "fn": 2,
       "defect_recall": 0.5,
-      "defect_precision": 0.6667,
-      "defect_f1": 0.5714,
+      "defect_precision": 1.0,
+      "defect_f1": 0.6667,
       "verdict_accuracy": 1.0,
-      "exact_board_match_rate": 0.5,
+      "exact_board_match_rate": 0.0,
       "clean_board_fpr": null,
       "clean_submitted_count": 0,
       "clean_total_count": 0,
@@ -189,14 +189,14 @@
       "task_count": 2,
       "submitted_count": 2,
       "completion_rate": 1.0,
-      "tp": 4,
+      "tp": 2,
       "fp": 0,
-      "fn": 1,
-      "defect_recall": 0.8,
+      "fn": 3,
+      "defect_recall": 0.4,
       "defect_precision": 1.0,
-      "defect_f1": 0.8889,
+      "defect_f1": 0.5714,
       "verdict_accuracy": 1.0,
-      "exact_board_match_rate": 0.5,
+      "exact_board_match_rate": 0.0,
       "clean_board_fpr": null,
       "clean_submitted_count": 0,
       "clean_total_count": 0,
@@ -206,14 +206,14 @@
       "task_count": 2,
       "submitted_count": 2,
       "completion_rate": 1.0,
-      "tp": 3,
-      "fp": 1,
-      "fn": 1,
-      "defect_recall": 0.75,
-      "defect_precision": 0.75,
-      "defect_f1": 0.75,
+      "tp": 2,
+      "fp": 0,
+      "fn": 2,
+      "defect_recall": 0.5,
+      "defect_precision": 1.0,
+      "defect_f1": 0.6667,
       "verdict_accuracy": 1.0,
-      "exact_board_match_rate": 0.5,
+      "exact_board_match_rate": 0.0,
       "clean_board_fpr": null,
       "clean_submitted_count": 0,
       "clean_total_count": 0,
@@ -228,16 +228,17 @@
       "submitted": true,
       "schema_valid": true,
       "verdict_correct": true,
-      "exact_board_match": true,
-      "tp": 2,
+      "exact_board_match": false,
+      "tp": 1,
       "fp": 0,
-      "fn": 0,
+      "fn": 1,
       "family_tp": {
-        "visual.silk_pin1_mismatch": 1,
-        "gerber.solder_mask_bridge": 1
+        "visual.silk_pin1_mismatch": 1
       },
       "family_fp": {},
-      "family_fn": {},
+      "family_fn": {
+        "gerber.solder_mask_bridge": 1
+      },
       "clean_false_positive": false,
       "used_forbidden_tools": [],
       "evidence_grounded": true
@@ -250,15 +251,14 @@
       "schema_valid": true,
       "verdict_correct": true,
       "exact_board_match": false,
-      "tp": 0,
-      "fp": 1,
-      "fn": 2,
-      "family_tp": {},
-      "family_fp": {
-        "visual.polarity_cpl_mismatch": 1
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "family_tp": {
+        "visual.silk_pin1_mismatch": 1
       },
+      "family_fp": {},
       "family_fn": {
-        "visual.silk_pin1_mismatch": 1,
         "visual.silk_attribution_ambiguity": 1
       },
       "clean_false_positive": false,
@@ -272,16 +272,17 @@
       "submitted": true,
       "schema_valid": true,
       "verdict_correct": true,
-      "exact_board_match": true,
-      "tp": 2,
+      "exact_board_match": false,
+      "tp": 1,
       "fp": 0,
-      "fn": 0,
+      "fn": 1,
       "family_tp": {
-        "visual.polarity_cpl_mismatch": 1,
         "gerber.paste_coverage": 1
       },
       "family_fp": {},
-      "family_fn": {},
+      "family_fn": {
+        "visual.polarity_cpl_mismatch": 1
+      },
       "clean_false_positive": false,
       "used_forbidden_tools": [],
       "evidence_grounded": true
@@ -295,14 +296,12 @@
       "verdict_correct": true,
       "exact_board_match": false,
       "tp": 1,
-      "fp": 1,
+      "fp": 0,
       "fn": 1,
       "family_tp": {
         "physics.return_path_split": 1
       },
-      "family_fp": {
-        "visual.polarity_cpl_mismatch": 1
-      },
+      "family_fp": {},
       "family_fn": {
         "visual.silk_pin1_mismatch": 1
       },
@@ -317,16 +316,17 @@
       "submitted": true,
       "schema_valid": true,
       "verdict_correct": true,
-      "exact_board_match": true,
-      "tp": 2,
+      "exact_board_match": false,
+      "tp": 1,
       "fp": 0,
-      "fn": 0,
+      "fn": 1,
       "family_tp": {
-        "physics.ir_drop_thermal": 1,
-        "visual.polarity_cpl_mismatch": 1
+        "physics.ir_drop_thermal": 1
       },
       "family_fp": {},
-      "family_fn": {},
+      "family_fn": {
+        "visual.polarity_cpl_mismatch": 1
+      },
       "clean_false_positive": false,
       "used_forbidden_tools": [],
       "evidence_grounded": true
@@ -359,18 +359,17 @@
       "submitted": true,
       "schema_valid": true,
       "verdict_correct": true,
-      "exact_board_match": false,
-      "tp": 1,
+      "exact_board_match": true,
+      "tp": 3,
       "fp": 0,
-      "fn": 2,
+      "fn": 0,
       "family_tp": {
-        "physics.return_path_split": 1
-      },
-      "family_fp": {},
-      "family_fn": {
         "visual.silk_pin1_mismatch": 1,
+        "physics.return_path_split": 1,
         "visual.polarity_cpl_mismatch": 1
       },
+      "family_fp": {},
+      "family_fn": {},
       "clean_false_positive": false,
       "used_forbidden_tools": [],
       "evidence_grounded": true
@@ -383,15 +382,15 @@
       "schema_valid": true,
       "verdict_correct": true,
       "exact_board_match": false,
-      "tp": 2,
+      "tp": 1,
       "fp": 0,
-      "fn": 1,
+      "fn": 2,
       "family_tp": {
-        "visual.polarity_cpl_mismatch": 1,
         "gerber.paste_coverage": 1
       },
       "family_fp": {},
       "family_fn": {
+        "visual.polarity_cpl_mismatch": 1,
         "gerber.solder_mask_bridge": 1
       },
       "clean_false_positive": false,
@@ -406,16 +405,16 @@
       "schema_valid": true,
       "verdict_correct": true,
       "exact_board_match": false,
-      "tp": 2,
+      "tp": 3,
       "fp": 0,
-      "fn": 3,
+      "fn": 2,
       "family_tp": {
+        "visual.silk_attribution_ambiguity": 1,
         "visual.polarity_cpl_mismatch": 1,
         "gerber.paste_coverage": 1
       },
       "family_fp": {},
       "family_fn": {
-        "visual.silk_attribution_ambiguity": 1,
         "gerber.solder_mask_bridge": 1,
         "visual.silk_pin1_mismatch": 1
       },
@@ -431,17 +430,17 @@
       "schema_valid": true,
       "verdict_correct": true,
       "exact_board_match": false,
-      "tp": 2,
+      "tp": 3,
       "fp": 0,
-      "fn": 3,
+      "fn": 2,
       "family_tp": {
-        "visual.polarity_cpl_mismatch": 1,
+        "visual.silk_pin1_mismatch": 2,
         "gerber.paste_coverage": 1
       },
       "family_fp": {},
       "family_fn": {
-        "visual.silk_pin1_mismatch": 2,
-        "gerber.solder_mask_bridge": 1
+        "gerber.solder_mask_bridge": 1,
+        "visual.polarity_cpl_mismatch": 1
       },
       "clean_false_positive": false,
       "used_forbidden_tools": [],
@@ -507,17 +506,15 @@
       "category": "clean_rev_control",
       "submitted": true,
       "schema_valid": true,
-      "verdict_correct": false,
-      "exact_board_match": false,
+      "verdict_correct": true,
+      "exact_board_match": true,
       "tp": 0,
-      "fp": 1,
+      "fp": 0,
       "fn": 0,
       "family_tp": {},
-      "family_fp": {
-        "visual.polarity_cpl_mismatch": 1
-      },
+      "family_fp": {},
       "family_fn": {},
-      "clean_false_positive": true,
+      "clean_false_positive": false,
       "used_forbidden_tools": [],
       "evidence_grounded": true
     }

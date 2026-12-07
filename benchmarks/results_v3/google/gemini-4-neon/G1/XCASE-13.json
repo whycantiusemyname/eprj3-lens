@@ -6,22 +6,13 @@
   "tools_used": [
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py check --profile universal",
     "python lens_v3.py check --profile jlc-4l-std --full-json",
-    "python lens_v3.py check --profile jlc-4l-std --select geometry.silk_on_pad --full-json",
+    "python lens_v3.py check --profile universal",
     "python lens_v3.py check --list-rules",
     "python lens_v3.py cpl",
-    "python lens_v3.py slice --focus U13 --margin 2.0",
-    "python lens_v3.py slice --focus USB1 --margin 1.0",
-    "python lens_v3.py slice --focus D5 --margin 1.0",
-    "python lens_v3.py slice --bbox -5,-5,45,50",
-    "python lens_v3.py slice --net VBUS_5V",
-    "python lens_v3.py slice --net USB_VBUS_5V",
-    "python lens_v3.py slice --net VCC_3V3",
-    "python lens_v3.py slice --net VSYS_S",
-    "python lens_v3.py slice --net VDD33_VOUT",
-    "python lens_v3.py slice --net GND",
+    "python lens_v3.py slice",
     "python lens_v3.py physics ir-drop",
-    "python lens_v3.py physics return-path"
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics decoupling"
   ]
 }

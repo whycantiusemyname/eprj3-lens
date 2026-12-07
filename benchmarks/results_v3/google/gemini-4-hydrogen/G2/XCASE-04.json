@@ -1,0 +1,29 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Ghost fix on Revision B: .epcb2 BOT_SILK moved U2 (CH211D QFN-20) Pin-1 dot from (78.136, 11.021) mm to (74.326, 8.481) mm near electrical Pin 1 (74.731, 8.950) mm, but manufacturing Gerber GBO was not re-exported (identical to Rev A, IoU=69.72% vs .epcb2) and still places the Pin-1 dot at the opposite top-left corner next to pins 10/11."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_RXA",
+      "severity": "ERROR",
+      "message": "Revision B regression: inner GND reference plane (L15/G1) has a continuous ~3.18 mm vertical split around x=64.2-67.4 mm that completely severs the reference plane (connected=false, BLOCKER) across all four upstream USB 3.0 SuperSpeed lanes: UP_SS_RXA (gap 3.177 mm at (65.795, 26.365) mm), UP_SS_RXB (3.194 mm), UP_SS_TXA (3.158 mm), and UP_SS_TXB (3.169 mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py diff",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics return-path",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py view"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "L15 GND reference plane has a continuous ~3.2 mm split near x=33.74 mm. P1_SS_RXA crosses it; return-path analysis reports connected=false and BLOCKER. Other P1/P2 USB 3.0 lanes cross the same split."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --net VBUS",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA",
+    "python lens_v3.py physics return-path --signal P2_SS_RXA",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --compare-gerber",
+    "python lens_v3.py view -o work/u1_gto.png --focus U1 --source gerber --layers GTO,GTS,GTP --annotate pin1,pin_num,refdes --scale 100",
+    "python lens_v3.py view -o work/u2_gbo.png --focus U2 --source gerber --layers GBO,GBS,GBP --flip --annotate pin1,pin_num,refdes --scale 120",
+    "python lens_v3.py view -o work/passives.png --contact-sheet --focus-group passives --source gerber --annotate refdes --max-tiles 32"
+  ]
+}

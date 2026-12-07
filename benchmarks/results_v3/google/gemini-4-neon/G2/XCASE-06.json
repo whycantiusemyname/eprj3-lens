@@ -6,13 +6,13 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "In exported Gerber GTO, the silkscreen Pin-1 indicator dot for U3 (ME6217C33M5G, SOT-23-5, TOP, 180 deg) is missing from the actual copper Pin-1 corner (top-left, near pad U3.1 at ~11.7, 7.8 mm where .epcb2 places it) and is instead displaced 180 deg to the opposite bottom-right corner adjacent to pad U3.4 (~14.8, 4.4 mm)."
+      "message": "In exported Gerber GTO, populated SOT-23-5 regulator U3 (ME6217C33M5G) is missing its top-left Pin-1 silkscreen dot above electrical Pin 1 (VSYS at 11.908, 7.046 mm) and instead places the Pin-1 dot at the opposite bottom-right corner (~14.8, 4.4 mm) below Pin 4 (180 degrees opposite to Pin 1, diverging from .epcb2 source silkscreen)."
     },
     {
       "rule_id": "gerber.solder_mask_bridge",
       "component": "U1",
       "severity": "ERROR",
-      "message": "In exported Gerber GTS, U1 (RP2350A_C42411118, QFN-60, 0.40 mm pitch) has a continuous merged solder-mask opening bridging across 3 adjacent bottom-edge SMD pads (pins 2, 3, and 4), completely removing the solder-mask dams between pins 2-3 and 3-4 while .epcb2 defines separate pad openings."
+      "message": "In exported Gerber GTS, populated QFN-60 MCU U1 (RP2350A) has a continuous merged solder-mask opening bridging across 3 adjacent fine-pitch SMD pins — U1.2 (GPIO0, 31.001, 6.925 mm), U1.3 (GPIO1, 31.401, 6.925 mm), and U1.4 (GPIO2, 31.801, 6.925 mm) — completely removing the solder-mask dams between pins 2-3 and 3-4 while .epcb2 defines separate pad openings."
     }
   ],
   "answers": {},

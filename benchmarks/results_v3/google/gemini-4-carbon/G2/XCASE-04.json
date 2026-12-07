@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Source-only ghost fix on Bottom QFN-20 IC U2 (CH211D): .epcb2 Rev B moved the GBO Pin-1 dot to (74.33, 8.48) mm adjacent to electrical Pin 1 at (74.73, 8.95) mm, but exported Gerber_BottomSilkscreenLayer.GBO was not re-exported and still places the Pin-1 dot at (78.14, 11.02) mm near pins 10/11 (180 degrees opposite corner)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B regression on Bottom SOT-23-6 IC U3 (ETA2807): CPL.csv rotation changed from 270.0 deg (Rev A) to 0.0 deg (Rev B), creating a 90-degree orientation conflict against the actual PCB copper footprint orientation (270.0 deg, Pin 1 at (67.53, 17.15) mm)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_RXA",
+      "severity": "ERROR",
+      "message": "Top-layer USB 3.0 SuperSpeed differential lanes (UP_SS_RXA, UP_SS_RXB, UP_SS_TXA, UP_SS_TXB) cross a continuous ~3.18 mm wide vertical split (x = 64.18..67.44 mm) completely severing adjacent inner GND reference plane L15/G1 in both .epcb2 and Gerber_InnerLayer1.G1 (BLOCKER, connected=false)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "diff",
+    "check",
+    "cpl",
+    "slice",
+    "view",
+    "physics return-path",
+    "physics ir-drop"
+  ]
+}

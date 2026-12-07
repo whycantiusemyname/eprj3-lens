@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Exported top-paste Gerber GTP has 0% solder-paste coverage on all eight U4 SOP-8 SMD pads, while the .epcb2 source expects paste openings; GTS mask openings remain present."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --focus U4",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --signal USBSS_TXN",
+    "python lens_v3.py physics return-path --signal USBSS_TXP",
+    "python lens_v3.py physics return-path --signal USBSS_RXN",
+    "python lens_v3.py physics return-path --signal USBSS_RXP",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,net,refdes,cpl_arrow --compare-gerber --scale 4",
+    "python lens_v3.py view -o work/topfull.png --source gerber --layers GTO,GTS --scale 25 --no-legend",
+    "python lens_v3.py view -o work/u4paste.png --source gerber --layers GTP,GTS --focus U4 --annotate pin_num,refdes --scale 70 --no-legend"
+  ]
+}

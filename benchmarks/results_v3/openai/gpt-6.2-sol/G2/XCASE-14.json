@@ -1,0 +1,79 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "The exported top silkscreen (GTO) places the Pin 1 dot at the upper-right corner near pad 9. Copper pad 1 and the source dot are at the lower-left corner."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "The exported GTO moves the C10 designator about 1.7 mm downward from beside its own footprint. It now aligns with neighboring C9 and is closer to C9's body, while remaining clear of the pads."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported GTS merges the openings for adjacent pads 22, 23, and 24 into one continuous opening, removing both solder-mask dams present in the PCB source."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Exported GTP has 0% solder-paste coverage on all eight SMD pads. The PCB source specifies paste apertures for all eight."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py view -o work/active_eda.png --focus-group active_ics --preset silk_check --annotate pin1,refdes,cpl_arrow",
+    "python lens_v3.py view -o work/active_fab.png --source gerber --focus-group active_ics --preset silk_check --annotate pin1,refdes,cpl_arrow",
+    "python lens_v3.py view -o work/top_diff.png --compare-gerber --diff-layer GTO --scale 25",
+    "python lens_v3.py view -o work/bot_diff.png --compare-gerber --diff-layer GBO --scale 25",
+    "python lens_v3.py view -o work/inner_fab.png --source gerber --layers G1,G2 --scale 24",
+    "python lens_v3.py slice --focus USB1 --margin 2",
+    "python lens_v3.py cpl --side TOP",
+    "python lens_v3.py view -o work/paste_mask_top.png --source gerber --focus-group active_ics --layers GTS,GTP --annotate pin1,refdes",
+    "python lens_v3.py view -o work/paste_mask_bottom.png --source gerber --layers GBS,GBP,GME --scale 25",
+    "python lens_v3.py view -o work/paste_U4.png --focus U4 --compare-gerber --diff-layer GTP",
+    "python lens_v3.py slice --bbox 12,0,67,59",
+    "python lens_v3.py cpl --side BOT",
+    "python lens_v3.py view -o work/U2_silk_diff.png --focus U2 --compare-gerber --diff-layer GTO",
+    "python lens_v3.py view -o work/inner1_diff.png --compare-gerber --diff-layer G1 --scale 20",
+    "python lens_v3.py view -o work/inner2_diff.png --compare-gerber --diff-layer G2 --scale 20",
+    "python lens_v3.py view -o work/top_silk.png --source gerber --layers GTO,GTS --scale 30",
+    "python lens_v3.py view -o work/bot_silk.png --source gerber --layers GBO,GBS --scale 30 --flip",
+    "python lens_v3.py physics return-path --signal USBSS_RXN --ref GND",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref GND",
+    "python lens_v3.py physics return-path --signal USBSS_TXN --ref GND",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref GND",
+    "python lens_v3.py physics return-path --signal USBHS_N --ref GND",
+    "python lens_v3.py physics return-path --signal USBHS_P --ref GND",
+    "python lens_v3.py physics return-path --signal RX1_N --ref GND",
+    "python lens_v3.py physics return-path --signal RX1_P --ref GND",
+    "python lens_v3.py physics return-path --signal RX2_N --ref GND",
+    "python lens_v3.py physics return-path --signal RX2_P --ref GND",
+    "python lens_v3.py physics return-path --signal TX1_N --ref GND",
+    "python lens_v3.py physics return-path --signal TX1_P --ref GND",
+    "python lens_v3.py physics return-path --signal TX2_N --ref GND",
+    "python lens_v3.py physics return-path --signal TX2_P --ref GND",
+    "python lens_v3.py view -o work/U1_mask.png --source gerber --focus U1 --layers GTS --bbox 26,28,42,31 --scale 140 --annotate pin_num",
+    "python lens_v3.py view -o work/U1_mask_diff.png --bbox 26,28,42,31 --compare-gerber --diff-layer GTS --scale 140",
+    "python lens_v3.py view -o work/C10_silk_diff.png --focus C10 --compare-gerber --diff-layer GTO",
+    "python lens_v3.py view -o work/C10_silk.png --source gerber --focus C10 --layers GTO,GTS --annotate refdes",
+    "python lens_v3.py view -o work/source_top_silk.png --layers GTO,GTS --scale 30",
+    "python lens_v3.py view -o work/source_bot_silk.png --layers GBO,GBS --scale 30 --flip",
+    "python lens_v3.py view -o work/G2_usb.png --bbox 34,5,45,15 --compare-gerber --diff-layer G2 --scale 100",
+    "python lens_v3.py physics ir-drop --net 3V3 --current 1.5 --voltage 3.3 --copper 1oz",
+    "python lens_v3.py slice --focus U1 --margin 0"
+  ]
+}

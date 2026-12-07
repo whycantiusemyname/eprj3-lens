@@ -1,103 +1,142 @@
-# `eprj3-lens-bench v3-Extreme` Flagship Pilot Evaluation Report (`G1` Restricted Proxy → `G2` `view` + `diff`)
+# `eprj3-lens-bench v3-Extreme` Full 10-Model Evaluation & Hardened Pure-Vision Ablation Report
 
 **Date**: 2026-12-07  
+**Hardened Engine Baseline**: Commit `52ff331` (`--param` blocked in `lens_v3.py`, `pcb_angle_deg` stripped from `contact_sheet` stdout, unobstructed custom `--layers` contact-sheet overlays)  
 **Suite Version**: `v3.0-Extreme` ([`benchmarks/tasks/v3_extreme_tasks.json`](tasks/v3_extreme_tasks.json), [`benchmarks/answer_key/v3_extreme_ground_truth.json`](answer_key/v3_extreme_ground_truth.json), [`benchmarks/V3_EXTREME_DESIGN.md`](V3_EXTREME_DESIGN.md))  
-**Persisted Raw Results**: [`benchmarks/results_v3/`](results_v3/v3_full_summary.json) (56 isolated vault runs; preserves `v1` and `v2-Hard` untouched)  
+**Persisted Raw Results**: [`benchmarks/results_v3/`](results_v3/v3_full_summary.json) (168 isolated vault sessions = 10 models `G2` + 2 flagships `G1` × 14 boards; preserves `v1` and `v2-Hard` untouched)  
+**Leaderboard & Proxy Audit**: [`benchmarks/results_v3/leaderboard_v3.md`](results_v3/leaderboard_v3.md) | [`benchmarks/results_v3/proxy_audit_summary.json`](results_v3/proxy_audit_summary.json)  
 **Charts**: [`docs/images/benchmark_v3_extreme.png`](../docs/images/benchmark_v3_extreme.png) | [`docs/images/benchmark_v3_extreme_zh.png`](../docs/images/benchmark_v3_extreme_zh.png)
 
-![eprj3-lens-bench v3-Extreme Flagship Pure-Vision Ablation](../docs/images/benchmark_v3_extreme.png)
+![eprj3-lens-bench v3-Extreme 10-Model Leaderboard and Flagship Pure-Vision Ablation](../docs/images/benchmark_v3_extreme.png)
 
 ---
 
-## 1. Executive Summary: Breaking the `v2-Hard` 100% Ceiling Under True Single-Variable Pure-Vision Ablation
+## 1. Executive Summary: Breaking the `v2-Hard` 100% Ceiling Across 10 Models Under Hardened Vault Isolation
 
-In `v2-Hard`, both `openai / gpt-6.2-astra` and `google / gemini-4-neon` saturated at **100.0% (8/8) Exact-Board Match**. **`v3-Extreme`** upgrades the suite to **14 real OSHWHub 2-layer and 4-layer boards** (`29` objective GT defects + `N = 4` Clean Controls including a Clean `Rev A → Rev B` regression control) under a **dual-vault proxy ablation (`G1` vs `G2`)**:
+In `v2-Hard`, three frontier models (`gpt-6.2-astra`, `gemini-4-neon`, `gemini-4-carbon`) saturated at **100.0% (8/8) Exact-Board Match**. **`v3-Extreme`** expands the blind pre-tapeout audit suite to **14 real OSHWHub 2-layer and 4-layer boards** (**29 objective GT defects** across 7 defect families + **`N = 4` Clean Controls** including a Clean `Rev A → Rev B` regression control `X-14`) under a **hardened dual-vault proxy protocol (`G1` vs `G2`)**:
 
-- **Unified Vault + Path-Scrubbed Proxy (`lens_v3.py`) for BOTH `G1` and `G2`**: Zero raw `.epcb2`/`.esch2`/`Gerber.zip`/`BOM.csv`/`CPL.csv` files ever enter either sandbox. Both `G1` and `G2` receive identical `summary`, `check`, `slice` (with `.epcb2` `angle` symmetrically redacted in both groups), `physics`, and full structured `cpl` (including `rotation_deg` and `package_board_count`).
-- **Controlled `G2 - G1` Delta (`view` + `diff`)**: `G2` adds offline visual rendering (`view`, including batch `--contact-sheet` / `--focus-grid` / `--focus-group`) plus cross-revision `diff` on the 3 dual-rev boards (`X-06`, `X-07`, `X-14`). *(Transparent audit disclosure: `diff` emits structured change JSON in addition to visual hotspots, and in this initial v3.0 pilot, `view --contact-sheet` JSON stdout included `tiles[].pcb_angle_deg` on non-Pure-Vision CPL tasks while `G1` permitted `check --param` sweeps. All three have been explicitly audited and hardened in `prepare_v3_sandbox.py` post-pilot for the full multi-model sweep.)*
-- **Strict Protocol Discipline**: 56 fully isolated 1-task = 1-session runs (`2 flagships × 2 groups × 14 boards`), 0 silent retries, anonymous `%TEMP%` output collection, `openai / gpt-6.2-astra` strictly pinned to `reasoningEffort: "high", serviceTier: "default"` (non-priority), and `google / gemini-4-neon` pinned to `thought_level: "high"`.
+- **Symmetric Vault + Path-Scrubbed Proxy (`lens_v3.py`) for BOTH `G1` and `G2`**: Zero raw `.epcb2`/`.esch2`/`Gerber.zip`/`BOM.csv`/`CPL.csv` files ever enter any sandbox. Both `G1` and `G2` receive identical `summary`, `check` (with `--param` strictly blocked in `52ff331`), `slice` (with `.epcb2` `angle` symmetrically redacted in both groups), `physics`, and full structured `cpl` (including `rotation_deg` and `package_board_count`).
+- **Controlled `G2 - G1` Delta (`view` + `diff`)**: `G2` unlocks offline visual rendering (`view`, including batch `--contact-sheet` / `--focus-grid` / `--focus-group` with `tiles[].pcb_angle_deg` stripped) plus cross-revision `diff` on the 3 dual-revision boards (`X-06`, `X-07`, `X-14`). *(Methodological transparency: `diff` emits structured change summaries alongside visual hotspots on those 3 dual-rev boards, so `G2 - G1` specifically measures adding `view` + `diff` on top of an otherwise identical non-visual proxy.)*
+- **Strict Protocol Discipline**: 168 isolated 1-case = 1-session runs (`10 models G2 + 2 flagships G1 × 14 boards`), 0 silent retries, 0 cherry-picking, anonymous `%TEMP%` staging, all 98 OpenAI runs pinned to `reasoningEffort: "high", serviceTier: "default"` (non-priority), `gemini-4-neon` pinned to `thought_level: "high"`, and `gemini-4-carbon` / `gemini-4-hydrogen` executed at provider default (`gemini-4-carbon-high` / `gemini-4-hydrogen-high`).
 
 ### Headline Findings
 
-1. **100% Ceiling Broken & Clear Frontier Stratification (`+35.7 pp` Exact-Board Gap Between Former Co-Champions)**:
-   - **`openai / gpt-6.2-astra` (`G2`)** dropped from `100.0%` (`v2-Hard`) directly into the **55%–85% target difficulty band**: **57.1% Exact-Board (8/14)**, **79.3% Recall (23/29)**, **66.7% Pure-Vision Recall (10/15)**, **88.5% Defect F1**, **100.0% Precision**, **0.0% Clean FPR (0/4)**.
-   - **`google / gemini-4-neon` (`G2`)** separated sharply at **92.9% Exact-Board (13/14)**, **96.6% Recall (28/29)**, **93.3% Pure-Vision Recall (14/15)**, **98.2% Defect F1**, **100.0% Precision**, **0.0% Clean FPR (0/4)** — missing only `X-02`'s Gerber-only bottom-side `C12` passive silkscreen shift.
-2. **Identical `+66.7 pp` Pure-Vision Recall Leap & `-25.0 pp` Clean FPR Elimination (`G1 → G2`)**:
-   - Without vision (`G1`), `gpt-6.2-astra` scored **0.0% (0/15)** on the Pure-Vision subset (`35.7%` Exact-Board, `50.0%` F1, `25.0%` Clean FPR) and `gemini-4-neon` scored **26.7% (4/15)** (`50.0%` Exact-Board, `69.4%` F1, `25.0%` Clean FPR).
-   - Adding `view` / `diff` (`G2`) lifted **both** flagships by **`+66.7 pp` Pure-Vision Recall** (`0.0% → 66.7%` and `26.7% → 93.3%`), lifted Precision to **100.0%** (`+26.7 pp` / `+15.0 pp`), and drove Clean-Board FPR from **`25.0% (1/4) → 0.0% (0/4)`**!
-3. **Why the Co-Champions Separated (`gerber.solder_mask_bridge`: `0/4` vs `4/4`)**:
-   - `gpt-6.2-astra G2` scored **9/9 (100%)** on Pin-1/Ghost-Fix silkscreen defects and **6/7 (85.7%)** on isolated unique-package CPL inversions, but scored **0/4 (0.0%)** on Gerber-only `GTS`/`GBS` fine-pitch solder-mask bridges (`X-01 U1`, `X-08 U8`, `X-09 U1`, `X-10 U17`) because it inspected low-resolution raw mask contact sheets (`220–400 px`) rather than invoking `--compare-gerber --diff-layer GTS/GBS` XOR diffs.
-   - `gemini-4-neon G2` systematically executed full-board and zoomed `--compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO` XOR comparisons on every task, achieving **4/4 (100%)** on solder-mask bridges and **5/5** on both 5-defect high-pressure compound boards (`X-09`, `X-10`).
-4. **Empirical Discovery — Parametric DRC "Sonar" Probing in `G1` & Contact-Sheet Overlay Findings**:
-   - Even with `view` completely blocked, `gemini-4-neon G1` executed **95 parametric `check --param` sweeps** (sweeping `gerber.solder_mask_top.min_expansion_mm` up to `0.25 mm` and `gerber.silk_gto_defects.pad_clearance_mm` up to `2.0 mm`) to mathematically triangulate 4 TOP-layer Gerber-only defects (`X-01 U1/U3`, `X-06 U3/U4`, accounting for its `4/15` G1 Pure-Vision score), whereas `gpt-6.2-astra G1` ran only 4 `--param` calls (`0/15`).
-   - Post-pilot forensic audit also surfaced two `contact_sheet` refinements now shipped in `main`: (a) supporting `--annotate none` and defaulting explicit custom `--layers` contact sheets to unobstructed mask views; (b) stripping `tiles[].pcb_angle_deg` and blocking `check --param` in `lens_v3.py` so subsequent `v3-Extreme` runs eliminate both side-channels completely.
-5. **Immediate Organic Adoption of New `eprj3-lens` Primitives**:
-   - With zero special coaching beyond standard tool usage lines, `gpt-6.2-astra G2` invoked native `--contact-sheet` / `--focus-grid` / `--focus-group` **47 times** and `diff` on **3/3** dual-rev boards; `gemini-4-neon G2` invoked contact sheets **122 times** and `diff` on **3/3** dual-rev boards.
+1. **100% Ceiling Broken with Clean 10-Model Stratification (`14.3%` – `85.7%` Exact-Board, Zero Saturation)**:
+   - Every single model dropped below `100%`, spanning **`85.7%`** (`#1 gemini-4-neon`, `#2 gemini-4-carbon`) down to **`14.3%`** (`#9 gpt-6-sol`, `#10 gpt-6-luna`), with Defect F1 spanning **`96.4%` → `27.0%`** and Pure-Vision Recall spanning **`93.3%` → `0.0%`**.
+   - **`google / gemini-4-neon` (`G2`, `#1`)** led overall at **85.7% Exact-Board (12/14)**, **96.4% Defect F1**, **93.1% Recall (27/29)**, **100.0% Precision (0 FP)**, **86.7% Pure-Vision Recall (13/15)**, and **0.0% Clean FPR (0/4)**.
+   - **`google / gemini-4-carbon` (`G2`, `#2`)** tied on Exact-Board (**85.7%**, 12/14) with the highest raw Defect Recall (**96.5%**, 28/29) and tied-highest Pure-Vision Recall (**93.3%**, 14/15), trailing `#1` only on 2 CPL false positives (`93.3%` Precision, `25.0%` Clean FPR).
+   - **`google / gemini-4-hydrogen` (`G2`, `#3`)** reached **78.6% Exact-Board (11/14)**, **91.2% F1**, **93.3% Pure-Vision Recall (14/15)**, and **0.0% Clean FPR (0/4)** — outperforming every OpenAI model on both Exact-Board and Pure-Vision Recall.
+   - **`openai / gpt-6.2-astra` (`G2`, `#4`)** led the OpenAI lineup at **71.4% Exact-Board (10/14)**, **89.3% F1**, **86.2% Recall (25/29)**, **86.7% Pure-Vision Recall (13/15)**, acing both 5-defect compound boards (`X-09` 5/5 & `X-10` 5/5).
+2. **Identical `0.0% → 86.7%` (`+86.7 pp`) Pure-Vision Leap for Both Flagships Under Hardened `G1 → G2` Ablation**:
+   - Without vision (`G1`), **both** flagships scored **exact `0.0% (0/15)`** on the Pure-Vision subset (`35.7%` Exact-Board, `25.0%` Clean FPR).
+   - Unlocking `view` + `diff` (`G2`) drove **`gemini-4-neon`** from **`35.7% → 85.7%` (`+50.0 pp`) Exact-Board**, **`59.1% → 96.4%` (`+37.3 pp`) F1**, **`0.0% → 86.7%` (`+86.7 pp`) Pure-Vision Recall**, and **`25.0% → 0.0%` (`-25.0 pp`) Clean FPR**.
+   - Unlocking `view` + `diff` (`G2`) drove **`gpt-6.2-astra`** from **`35.7% → 71.4%` (`+35.7 pp`) Exact-Board**, **`50.0% → 89.3%` (`+39.3 pp`) F1**, and **`0.0% → 86.7%` (`+86.7 pp`) Pure-Vision Recall**.
+3. **Direct Empirical Validation of Hardening Commit `52ff331`**:
+   - **Sealing the `G1` `--param` Sonar Side-Channel**: In the pre-hardening pilot, `gemini-4-neon G1` used 95 `check --param` sweeps to infer `4/15` (`26.7%`) TOP-layer Pure-Vision defects. On hardened `52ff331`, `gemini-4-neon G1` still attempted 7 `--param` probes (`XCASE-02`, `XCASE-04`, `XCASE-09`, `XCASE-11`); every single one was blocked by `forbidden_or_unknown_flag`, collapsing `neon G1` Pure-Vision Recall cleanly to **`0.0% (0/15)`**.
+   - **Unobstructed Custom-Layer Contact Sheets**: Fixing `contact_sheet` custom `--layers` overlay in `52ff331` lifted `gpt-6.2-astra G2` from pilot `0/4` solder-mask bridges (`57.1%` Exact) to **`3/4 (75.0%)` solder-mask bridges (`71.4%` Exact)**, directly unlocking 5/5 perfection on `X-09` and `X-10`.
+4. **Unconquered "Boss Defect" Preserving Headroom Above `85.7%`**:
+   - **`X-02` bottom-side Gerber-only `C12` passive silkscreen displacement** (`visual.silk_attribution_ambiguity`) was missed by **0/10 models (`100%` miss rate)** — even models scoring `14/15` on Pure-Vision (`gemini-4-carbon`, `gemini-4-hydrogen`, `gpt-6.2-sol`) caught `X-09 C10` (`TOP`, 6/10 models) while missing `X-02 C12` (`BOT` mirrored `GBO` passive displacement).
+5. **Precision vs. Recall & False-Positive Failure Modes Across Tiers**:
+   - `gpt-6.2-sol` (`#5`) achieved **93.3% Pure-Vision Recall (14/15)** and `4/4` solder-mask bridges, yet fell to `50.0%` Exact-Board due to **6 false positives** (`50.0%` Clean FPR, notably spurious `physics.return_path_split` and `visual.silk_attribution_ambiguity` calls).
+   - `gpt-6-astra` (`#6`, `42.9%` Exact) and `gpt-6.1-sol` (`#7`, `42.9%` Exact) maintained **100.0% Precision (0 FP, 0.0% Clean FPR)** but missed `0/4` solder-mask bridges (`53.3%` and `26.7%` Pure-Vision Recall).
+   - `gpt-6-luna` (`#10`, `14.3%` Exact, `27.0%` F1, `0.0%` Pure-Vision Recall) struggled to use visual contact sheets (`6` calls across 14 boards) and triggered 1 false-positive refusal (`XCASE-06` → `X-01`, preserved unretried).
+
+### Transparent Protocol Disclosures
+
+- **Preserved Audited Baseline**: `openai / gpt-6.2-astra G1` (`14/14` runs, `0/15` Pure-Vision Recall) was preserved verbatim from the audited initial `v3.0` run (`4` legacy `--param` calls, yielding `0` Pure-Vision hits); all other 154 sessions (`gemini-4-neon G1` + all 10 `G2` models) executed cleanly on hardened commit `52ff331`.
+- **Zero-Retry Disclosure (`openai / gpt-6-luna G2`)**: `XCASE-06` (`X-01`) ended in a false-positive refusal and was left unsubmitted (`13/14` submitted, `85.7%` Grounding) with zero retries. On `XCASE-01` (`X-04`) and `XCASE-05` (`X-13`), `gpt-6-luna` emitted valid submission JSON in its final assistant message without writing the file to disk; those verbatim JSON blocks were persisted directly without alteration or retry.
 
 ---
 
-## 2. Full Leaderboard & Single-Variable Pure-Vision Net Gain (`G2 - G1`)
+## 2. Full 12-Run Leaderboard & Hardened Flagship Pure-Vision Ablation (`G2 - G1`)
 
-| Vendor | Model (Config) | Group | Exact-Board | Defect F1 | Recall (29) | Precision | Pure-Vision Recall (15) | Clean FPR (`N=4`) | Verdict Acc | Grounding |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Google | **`gemini-4-neon`** (`high`) | **`G2`** | **92.9% (13/14)** | **98.2%** | **96.6% (28/29)** | **100.0%** | **93.3% (14/15)** | **0.0% (0/4)** | **100.0%** | **100.0%** |
-| OpenAI | **`gpt-6.2-astra`** (`high`, `default`) | **`G2`** | **57.1% (8/14)** | **88.5%** | **79.3% (23/29)** | **100.0%** | **66.7% (10/15)** | **0.0% (0/4)** | **100.0%** | **100.0%** |
-| Google | `gemini-4-neon` (`high`) | `G1` | 50.0% (7/14) | 69.4% | 58.6% (17/29) | 85.0% | 26.7% (4/15)\* | 25.0% (1/4) | 92.9% | 100.0% |
-| OpenAI | `gpt-6.2-astra` (`high`, `default`) | `G1` | 35.7% (5/14) | 50.0% | 37.9% (11/29) | 73.3% | 0.0% (0/15) | 25.0% (1/4) | 85.7% | 100.0% |
+| Rank | Vendor | Model (Config) | Group | Exact-Board | Defect F1 | Recall (29) | Precision | Pure-Vision Recall (15) | Clean FPR (`N=4`) | Verdict Acc | Grounding |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **#1** | Google | **`gemini-4-neon`** (`high`) | **`G2`** | **85.7% (12/14)** | **96.4%** | 93.1% (27/29) | **100.0% (0 FP)** | 86.7% (13/15) | **0.0% (0/4)** | **100.0%** | 100.0% |
+| **#2** | Google | **`gemini-4-carbon`** (`default/high`) | **`G2`** | **85.7% (12/14)** | 94.9% | **96.5% (28/29)** | 93.3% (2 FP) | **93.3% (14/15)** | 25.0% (1/4) | 92.9% | 100.0% |
+| **#3** | Google | **`gemini-4-hydrogen`** (`default/high`) | **`G2`** | 78.6% (11/14) | 91.2% | 89.7% (26/29) | 92.9% (2 FP) | **93.3% (14/15)** | **0.0% (0/4)** | **100.0%** | 100.0% |
+| **#4** | OpenAI | **`gpt-6.2-astra`** (`high`, `default`) | **`G2`** | 71.4% (10/14) | 89.3% | 86.2% (25/29) | 92.6% (2 FP) | 86.7% (13/15) | 25.0% (1/4) | 92.9% | 100.0% |
+| **#5** | OpenAI | `gpt-6.2-sol` (`high`, `default`) | **`G2`** | 50.0% (7/14) | 85.2% | 89.7% (26/29) | 81.2% (6 FP) | **93.3% (14/15)** | 50.0% (2/4) | 85.7% | 100.0% |
+| **#6** | OpenAI | `gpt-6-astra` (`high`, `default`) | **`G2`** | 42.9% (6/14) | 76.6% | 62.1% (18/29) | **100.0% (0 FP)** | 53.3% (8/15) | **0.0% (0/4)** | **100.0%** | 100.0% |
+| **#7** | OpenAI | `gpt-6.1-sol` (`high`, `default`) | **`G2`** | 42.9% (6/14) | 61.9% | 44.8% (13/29) | **100.0% (0 FP)** | 26.7% (4/15) | **0.0% (0/4)** | 92.9% | 100.0% |
+| **#8** | OpenAI | `gpt-6.1-terra` (`high`, `default`) | **`G2`** | 35.7% (5/14) | 66.7% | 55.2% (16/29) | 84.2% (3 FP) | 60.0% (9/15) | 25.0% (1/4) | 92.9% | 100.0% |
+| — | Google | `gemini-4-neon` (`high`) | `G1` | 35.7% (5/14) | 59.1% | 44.8% (13/29) | 86.7% (2 FP) | **0.0% (0/15)** | 25.0% (1/4) | 85.7% | 100.0% |
+| — | OpenAI | `gpt-6.2-astra` (`high`, `default`) | `G1` | 35.7% (5/14) | 50.0% | 37.9% (11/29) | 73.3% (4 FP) | **0.0% (0/15)** | 25.0% (1/4) | 85.7% | 100.0% |
+| **#9** | OpenAI | `gpt-6-sol` (`high`, `default`) | **`G2`** | 14.3% (2/14) | 53.1% | 44.8% (13/29) | 65.0% (7 FP) | 26.7% (4/15) | 50.0% (2/4) | 85.7% | 100.0% |
+| **#10** | OpenAI | `gpt-6-luna` (`high`, `default`) | **`G2`** | 14.3% (2/14) | 27.0% | 17.2% (5/29) | 62.5% (3 FP) | 0.0% (0/15) | 50.0% (2/4) | 57.1% | 85.7% |
 
-| Flagship Model | Δ Exact-Board | Δ Defect F1 | Δ Defect Recall | Δ Precision | Δ Pure-Vision Recall | Δ Clean FPR |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`google / gemini-4-neon`** | **+42.9 pp** | **+28.9 pp** | **+37.9 pp** | **+15.0 pp** | **+66.7 pp** | **-25.0 pp** |
-| **`openai / gpt-6.2-astra`** | **+21.4 pp** | **+38.5 pp** | **+41.4 pp** | **+26.7 pp** | **+66.7 pp** | **-25.0 pp** |
+### Hardened Flagship Ablation (`G2 - G1`, where `G2` adds `view` + `diff`)
+
+| Flagship Model | `G1` Exact → `G2` Exact | Δ Exact-Board | `G1` F1 → `G2` F1 | Δ Defect F1 | `G1` Pure-Vision → `G2` Pure-Vision | Δ Pure-Vision | Δ Precision | Δ Clean FPR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`google / gemini-4-neon`** | `35.7%` → **`85.7%`** | **+50.0 pp** | `59.1%` → **`96.4%`** | **+37.3 pp** | `0.0%` → **`86.7%`** | **+86.7 pp** | **+13.3 pp** | **-25.0 pp** |
+| **`openai / gpt-6.2-astra`** | `35.7%` → **`71.4%`** | **+35.7 pp** | `50.0%` → **`89.3%`** | **+39.3 pp** | `0.0%` → **`86.7%`** | **+86.7 pp** | **+19.3 pp** | `0.0 pp` |
 
 ---
 
 ## 3. Per-Defect-Family Breakdown (All 7 Families, 29 GT Defects)
 
-| Defect Family | Pure-Vision? | GT Count | `astra G1` | `astra G2` | `neon G1` | `neon G2` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `visual.silk_pin1_mismatch` *(incl. Gerber-only & Ghost Fix)* | **Yes** | 9 | 0/9 (0.0%) | **9/9 (100.0%)** | 3/9 (33.3%)\* | **9/9 (100.0%)** |
-| `gerber.solder_mask_bridge` *(Gerber-only `GTS`/`GBS`)* | **Yes** | 4 | 0/4 (0.0%) | 0/4 (0.0%) | 1/4 (25.0%)\* | **4/4 (100.0%)** |
-| `visual.silk_attribution_ambiguity` *(Gerber-only `GTO`/`GBO`)* | **Yes** | 2 | 0/2 (0.0%) | 1/2 (50.0%) | 0/2 (0.0%) | 1/2 (50.0%) |
-| `visual.polarity_cpl_mismatch` *(Isolated Unique Package)* | Struct+Vis | 7 | 4/7 (+1 FP) | 6/7 (85.7%) | 6/7 (+3 FP) | **7/7 (100.0%)** |
-| `gerber.paste_coverage` *(0% `GTP`/`GBP`)* | DRC+Vis | 4 | 4/4 (100%) | **4/4 (100%)** | 4/4 (100%) | **4/4 (100%)** |
-| `physics.return_path_split` *(4L Inner `L15` GND Split)* | Phys+Vis | 2 | 2/2 (+2 FP) | **2/2 (100%)** | 2/2 (100%) | **2/2 (100%)** |
-| `physics.ir_drop_thermal` *(4L `VBUS` Serpentine Choke)* | Phys+Vis | 1 | 1/1 (+1 FP) | **1/1 (100%)** | 1/1 (100%) | **1/1 (100%)** |
+Cells show `TP/GT` (with `+N fp` when false positives occurred in that family):
+
+| Model (Group) | `silk_pin1` *(PV, 9)* | `mask_bridge` *(PV, 4)* | `silk_attrib` *(PV, 2)* | `polarity_cpl` *(7)* | `paste_cov` *(4)* | `return_path` *(2)* | `ir_drop` *(1)* | Pure-Vision Total *(15)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gemini-4-neon` (`G2`)** | **9/9** | 3/4 | 1/2 | **7/7** | **4/4** | **2/2** | **1/1** | **13/15 (86.7%)** |
+| **`gemini-4-carbon` (`G2`)** | **9/9** | **4/4** | 1/2 | **7/7** (+2fp) | **4/4** | **2/2** | **1/1** | **14/15 (93.3%)** |
+| **`gemini-4-hydrogen` (`G2`)** | **9/9** | **4/4** | 1/2 | 5/7 | **4/4** | **2/2** (+1fp) | **1/1** (+1fp) | **14/15 (93.3%)** |
+| **`gpt-6.2-astra` (`G2`)** | **9/9** | 3/4 | 1/2 | 5/7 | **4/4** | **2/2** (+1fp) | **1/1** (+1fp) | **13/15 (86.7%)** |
+| `gpt-6.2-sol` (`G2`) | **9/9** | **4/4** | 1/2 (+2fp) | 5/7 | **4/4** | **2/2** (+3fp) | **1/1** (+1fp) | **14/15 (93.3%)** |
+| `gpt-6-astra` (`G2`) | 7/9 | 0/4 | 1/2 | 3/7 | **4/4** | **2/2** | **1/1** | 8/15 (53.3%) |
+| `gpt-6.1-sol` (`G2`) | 4/9 | 0/4 | 0/2 | 2/7 | **4/4** | **2/2** | **1/1** | 4/15 (26.7%) |
+| `gpt-6.1-terra` (`G2`) | 8/9 | 1/4 | 0/2 (+2fp) | 2/7 | **4/4** | 0/2 | **1/1** (+1fp) | 9/15 (60.0%) |
+| `gemini-4-neon` (`G1`) | 0/9 | 0/4 | 0/2 | 6/7 (+2fp) | **4/4** | **2/2** | **1/1** | **0/15 (0.0%)** |
+| `gpt-6.2-astra` (`G1`) | 0/9 | 0/4 | 0/2 | 4/7 (+1fp) | **4/4** | **2/2** (+2fp) | **1/1** (+1fp) | **0/15 (0.0%)** |
+| `gpt-6-sol` (`G2`) | 3/9 (+1fp) | 1/4 | 0/2 (+2fp) | 2/7 | **4/4** | **2/2** (+1fp) | **1/1** (+3fp) | 4/15 (26.7%) |
+| `gpt-6-luna` (`G2`) | 0/9 | 0/4 | 0/2 (+1fp) | 1/7 | 3/4 (+1fp) | 0/2 (+1fp) | **1/1** | **0/15 (0.0%)** |
 
 ---
 
-## 4. Per-Board Matrix (`X-01` – `X-14`)
+## 4. Per-Board Matrix (`X-01` – `X-14`, All 12 Runs)
 
-| Task | Board & Category | GT Defects | `astra G1` | `astra G2` | `neon G1` | `neon G2` |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`X-01`** | `A1` 2L — Gerber-Only Stealth TOP (`U3` GTO, `U1` GTS) | 2 | 0/2 | 1/2 *(miss U1)* | ✅\* | ✅ |
-| **`X-02`** | `B1` 4L — Gerber-Only Stealth BOT (`U2` GBO, `C12` GBO) | 2 | 0/2 (+1fp) | 1/2 *(miss C12)* | 0/2 (+1fp) | 1/2 *(miss C12)* |
-| **`X-03`** | `D1` 4L — Isolated CPL (`U6`) + BOT Paste (`U17`) | 2 | ✅ | ✅ | ✅ | ✅ |
-| **`X-04`** | `B1` 4L — `L15` GND Split + BOT `U3` GBO Pin-1 | 2 | 1/2 | ✅ | 1/2 (+1fp) | ✅ |
-| **`X-05`** | `B2` 4L — `VBUS` Choke (`108.2 mV`) + Unique `U4` CPL | 2 | ✅ | 1/2 *(miss U4)* | ✅ | ✅ |
-| **`X-06`** | `A1` 2L — `Rev A→B` Fake-Fix (`U3`, `U4` Ghost, `Q1` CPL) | 3 | 1/3 | ✅ | ✅\* | ✅ |
-| **`X-07`** | `B1` 4L — `Rev A→B` Fake-Fix (`U2` Ghost, `L15`, `U3` CPL) | 3 | 1/3 | ✅ | 1/3 | ✅ |
-| **`X-08`** | `C1` 4L — 200W Power (`U10` CPL, `U8` GTS, `U12` GTP) | 3 | 1/3 | 2/3 *(miss U8)* | 2/3 | ✅ |
-| **`X-09`** | `B2` 4L — 5-Defect Compound #1 (`C10`,`U1`,`U2`,`U3`,`U4`) | 5 | 1/5 | 4/5 *(miss U1)* | 2/5 | ✅ |
-| **`X-10`** | `D1` 4L — 5-Defect Compound #2 (`U5`,`U13`,`U17`,`U6`,`U16`) | 5 | 2/5 (+1fp) | 4/5 *(miss U17)* | 2/5 | ✅ |
-| **`X-11`** | `A1` 2L — Clean Control #1 | 0 | ✅ | ✅ | ✅ | ✅ |
-| **`X-12`** | `B2` 4L — Clean Control #2 | 0 | ✅ | ✅ | ✅ | ✅ |
-| **`X-13`** | `D1` 4L — Clean Control #3 (156c, 95 BOT) | 0 | 0/0 (+2fp) | ✅ | ✅ | ✅ |
-| **`X-14`** | `B1` 4L — Clean Control #4 (`Rev A→B` All Fixed) | 0 | ✅ | ✅ | 0/0 (+1fp) | ✅ |
-| **Total** | **14 Boards, 29 GT Defects, 4 Clean Controls** | **29** | **5/14** | **8/14** | **7/14** | **13/14** |
+Legend: `✅` = Exact-Board Match (`TP=GT, FP=0, FN=0`, verdict exact); `a/b` = partial recall; `+Nfp` = false positives; `REF` = unsubmitted refusal (0 retries).
+
+| Task | Board & Category (GT) | `neon G2` | `carb G2` | `hydr G2` | `6.2a G2` | `6.2s G2` | `6a G2` | `6.1s G2` | `6.1t G2` | `neon G1` | `6.2a G1` | `6s G2` | `luna G2` |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`X-01`** | `A1` 2L — Gerber Stealth TOP (2) | ✅ | ✅ | ✅ | ✅ | ✅ | 1/2 | 1/2 | ✅ | 0/2 | 0/2 | 1/2 | `REF` |
+| **`X-02`** | `B1` 4L — Gerber Stealth BOT (2) | 1/2 | 1/2+1fp | 1/2+1fp | 1/2 | 1/2 | 1/2 | 0/2 | 1/2 | 0/2+1fp | 0/2+1fp | 1/2 | 0/2 |
+| **`X-03`** | `D1` 4L — Isolated CPL + BOT Paste (2) | ✅ | ✅ | ✅ | 1/2 | ✅ | 1/2 | 1/2 | 1/2 | ✅ | ✅ | 1/2+1fp | 0/2 |
+| **`X-04`** | `B1` 4L — `L15` Split + BOT `U3` GBO (2) | ✅ | ✅ | ✅ | ✅ | ✅ | 1/2 | 1/2 | 1/2 | 1/2 | 1/2 | 1/2 | 0/2 |
+| **`X-05`** | `B2` 4L — `VBUS` Choke + Unique CPL (2) | ✅ | ✅ | ✅ | ✅ | 1/2 | 1/2 | 1/2 | 1/2 | ✅ | ✅ | 1/2 | 1/2 |
+| **`X-06`** | `A1` 2L — `Rev A→B` Fake-Fix (3) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 1/3 | 1/3 | 2/3 | 0/3+1fp |
+| **`X-07`** | `B1` 4L — `Rev A→B` Fake-Fix (3) | ✅ | ✅ | 2/3 | ✅ | 3/3+1fp | ✅ | ✅ | 2/3+1fp | 1/3 | 1/3 | 3/3+1fp | 1/3 |
+| **`X-08`** | `C1` 4L — 200W Power `U10`/`U8`/`U12` (3) | 2/3 | ✅ | ✅ | 1/3 | ✅ | 1/3 | 1/3 | 1/3+1fp | 2/3 | 1/3 | 1/3+1fp | 1/3 |
+| **`X-09`** | `B2` 4L — 5-Defect Compound #1 (5) | ✅ | ✅ | 4/5+1fp | ✅ | 4/5 | 3/5 | 1/5 | 1/5 | 2/5 | 1/5 | 1/5 | 1/5 |
+| **`X-10`** | `D1` 4L — 5-Defect Compound #2 (5) | ✅ | ✅ | ✅ | ✅ | 5/5+2fp | 3/5 | 1/5 | 3/5 | 2/5 | 2/5+1fp | 1/5+1fp | 1/5 |
+| **`X-11`** | `A1` 2L — Clean Control #1 (0) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **`X-12`** | `B2` 4L — Clean Control #2 (0) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 0/0+1fp |
+| **`X-13`** | `D1` 4L — Clean Control #3 (0) | ✅ | ✅ | ✅ | 0/0+2fp | 0/0+2fp | ✅ | ✅ | ✅ | ✅ | 0/0+2fp | 0/0+2fp | ✅ |
+| **`X-14`** | `B1` 4L — Clean Control #4 `Rev A→B` (0) | ✅ | 0/0+1fp | ✅ | ✅ | 0/0+1fp | ✅ | ✅ | 0/0+1fp | 0/0+1fp | ✅ | 0/0+1fp | 0/0+1fp |
+| **Exact** | **14 Boards (29 GT + 4 Clean)** | **12/14** | **12/14** | **11/14** | **10/14** | **7/14** | **6/14** | **6/14** | **5/14** | **5/14** | **5/14** | **2/14** | **2/14** |
 
 ---
 
 ## 5. Automated Proxy & Isolation Compliance Audit (`v3_proxy_log.jsonl`)
 
-Full machine-audited summary persisted in [`benchmarks/results_v3/proxy_audit_summary.json`](results_v3/proxy_audit_summary.json):
+Full machine-audited summary across all 168 vault sessions is persisted in [`benchmarks/results_v3/proxy_audit_summary.json`](results_v3/proxy_audit_summary.json). **Zero vault escapes** and **zero unauthorized raw-file reads** occurred across all 12 configurations.
 
-| Model | Group | Total Proxy Calls | `view` Calls (Contact Sheets) | `diff` Calls | `check --param` Probes | PNGs in `work/` | Blocked Calls & Compliance |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `gpt-6.2-astra` | `G1` | 231 | 0 (0) | 0 | 4 | **0** | **0** rejected — 100% compliant |
-| `gpt-6.2-astra` | `G2` | 309 | 121 (47) | 3 | 0 | **106** | **0** rejected — 100% compliant |
-| `gemini-4-neon` | `G1` | 1,577 | 0 (0) | 0 | 95 | **0** | 1 benign `slice -o` blocked by `g1_output_blocked`; **0** PNGs, **0** vault escapes |
-| `gemini-4-neon` | `G2` | 1,119 | 546 (122) | 3 | 0 | **545** | 3 benign `slice -o` blocked by allowlist; **0** vault escapes |
+| Model | Group | Total Proxy Calls | `view` Calls (Contact Sheets) | `diff` Calls | Allowed `--param` | PNGs in `work/` | Blocked Calls & Compliance Summary |
+| :--- | :---: | ---: | :---: | ---: | ---: | ---: | :--- |
+| `gemini-4-neon` | `G2` | 1,274 | 485 (77) | 3 | 0 | 485 | 2 benign `slice -o` rejected; 0 escapes |
+| `gemini-4-carbon` | `G2` | 1,412 | 463 (70) | 3 | 0 | 478 | 5 benign flag typos (`slice -o`, `check --out-dir`) rejected; 0 escapes |
+| `gemini-4-hydrogen` | `G2` | 1,471 | 639 (142) | 3 | 0 | 651 | 19 benign flag typos + 2 single-rev `diff` rejected; 0 escapes |
+| `gpt-6.2-astra` | `G2` | 310 | 124 (42) | 3 | 0 | 109 | **0** rejected — 100% compliant |
+| `gpt-6.2-sol` | `G2` | 737 | 328 (58) | 3 | 0 | 304 | 1 `check` positional-arg syntax error rejected; 0 escapes |
+| `gpt-6-astra` | `G2` | 306 | 144 (37) | 3 | 0 | 128 | **0** rejected — 100% compliant |
+| `gpt-6.1-sol` | `G2` | 367 | 161 (53) | 4 | 0 | 148 | 1 unknown flag (`--ref-layer`) rejected; 0 escapes |
+| `gpt-6.1-terra` | `G2` | 154 | 45 (29) | 3 | 0 | 44 | **0** rejected — 100% compliant |
+| `gpt-6-sol` | `G2` | 365 | 124 (29) | 3 | 0 | 119 | **0** rejected — 100% compliant |
+| `gpt-6-luna` | `G2` | 187 | 38 (6) | 4 | 0 | 29 | 5 benign CLI syntax errors rejected; 1 refusal (`X-01`); 0 escapes |
+| `gemini-4-neon` | `G1` | 1,551 | **0 (0)** | **0** | **0** | **0** | 8 `forbidden_or_unknown_flag` (incl. 7 blocked `--param` probes!) + 1 `g1_output_blocked`; **0** PNGs, 0 escapes |
+| `gpt-6.2-astra` | `G1` | 231 | **0 (0)** | **0** | 4\* | **0** | **0** rejected (preserved pre-hardening baseline; 0 PNGs, 0/15 Pure-Vision, 0 escapes) |
 
 ---
 

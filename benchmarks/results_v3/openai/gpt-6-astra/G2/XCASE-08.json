@@ -1,0 +1,33 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --source gerber --annotate pin1,pin_num,cpl_arrow --tile-size 620 --cols 4",
+    "python lens_v3.py view -o work/ics2.png --focus-group active_ics --page 2 --source gerber --annotate pin1,pin_num,cpl_arrow --tile-size 500 --cols 4",
+    "python lens_v3.py view -o work/source.png --focus-group all_ics --source eprj3 --annotate pin1,pin_num,cpl_arrow --tile-size 500 --cols 4",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTO,GTS,GTP --scale 35",
+    "python lens_v3.py view -o work/bot.png --source gerber --layers GBO,GBS,GBP --flip --scale 35",
+    "python lens_v3.py view -o work/g1.png --source gerber --layers G1 --scale 25",
+    "python lens_v3.py view -o work/g2.png --source gerber --layers G2 --scale 25",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref-layer 15",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --ref-layer 15",
+    "python lens_v3.py slice --net VBUS_5V",
+    "python lens_v3.py view -o work/rail.png --net VBUS_5V --highlight-nets VBUS_5V --layers GTL,GBL,L16 --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --copper 1oz --scale 35",
+    "python lens_v3.py view -o work/rail.png --net VBUS_5V --highlight-nets VBUS_5V --layers GTL,GBL,G2 --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --copper 1oz --scale 35",
+    "python lens_v3.py view -o work/planes.png --layers G1,G2 --scale 30",
+    "python lens_v3.py view -o work/gerberplanes.png --source gerber --layers IN1,IN2 --scale 30",
+    "python lens_v3.py physics return-path --signal PA_04_LCD_QSPI_CLK --ref-layer 15"
+  ]
+}

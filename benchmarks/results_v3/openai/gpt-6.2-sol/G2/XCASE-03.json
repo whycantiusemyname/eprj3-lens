@@ -1,0 +1,52 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Both Rev B source and exported GTO show the Pin 1 dot beside lower-right pad 4. Electrical pad 1 is at the upper-left corner at (11.908, 7.046) mm."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Rev B source moves the Pin 1 dot beside lower-left copper pad 1 at (24.200, 5.293) mm. The unchanged exported GTO still prints the dot beside upper-right pad 5."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Rev B top-side CPL specifies 180 degrees for the DMG1012T-7. The unchanged PCB placement is 90 degrees, with copper pins 1 and 2 above the center and pin 3 below it. The 90-degree error misaligns the three leads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py diff",
+    "python lens_v3.py check --rev b --profile jlc-2l-std",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py cpl --rev a --focus Q1",
+    "python lens_v3.py slice --rev b --focus Q1 --margin 0.1",
+    "python lens_v3.py slice --rev b --focus U3 --margin 0.4",
+    "python lens_v3.py slice --rev b --focus U4 --margin 0.2",
+    "python lens_v3.py slice --rev b --focus D1 --margin 0.2",
+    "python lens_v3.py slice --rev b --bbox 0,0,51,21 --margin 0",
+    "python lens_v3.py view --rev b --source gerber --layers GTL:0.7,GTO:1 --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --margin 0.6 --tile-size 460 -o work/active-gerber.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers GTL:0.7,GTO:1 --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --margin 0.6 --tile-size 460 -o work/active-source.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTP:1,GBP:1,GTS:0.6,GBS:0.6,GTO:1,GBO:1,G1:0.6,G2:0.6 --scale 34 -o work/fab-layers.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTL:0.65,GTO:1 --focus U3 --margin 0.7 --annotate pin1,pin_num --scale 180 -o work/u3-gerber.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers GTL:0.65,GTO:1 --focus U3 --margin 0.7 --annotate pin1,pin_num --scale 180 -o work/u3-source.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTL:0.65,GTO:1 --focus U4 --margin 0.65 --annotate pin1,pin_num --scale 150 -o work/u4-gerber.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers GTL:0.65,GTO:1 --focus U4 --margin 0.65 --annotate pin1,pin_num --scale 150 -o work/u4-source.png",
+    "python lens_v3.py view --rev b --source gerber --focus-grid U1,U3,U4 --cols 3 --tile-size 620 --margin 0.3 --layers GTS:1 --no-labels -o work/top-ic-mask.png",
+    "python lens_v3.py view --rev b --source gerber --focus-grid U1,U3,U4 --cols 3 --tile-size 620 --margin 0.3 --layers GTP:1,GTL:0.4 --no-labels -o work/top-ic-paste.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers GTO:1,GBO:1,GTS:0.4,GBS:0.4 --scale 60 --no-labels -o work/source-silk.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTO:1,GBO:1,GTS:0.4,GBS:0.4 --scale 60 --no-labels -o work/gerber-silk.png",
+    "python lens_v3.py view --rev b --source gerber --layers GTL:0.55,GTO:1 --focus-grid D1,PWR_LED,SW1 --cols 3 --tile-size 520 --margin 0.65 --annotate pin1,pin_num,cpl_arrow --no-labels -o work/other-polarity.png",
+    "python lens_v3.py check --rev a --profile jlc-2l-std --select gerber.paste_coverage",
+    "python lens_v3.py view --rev a --source gerber --focus U1 --layers GTP:1 --scale 75 --margin 0.4 --no-labels -o work/u1-paste-a.png",
+    "python lens_v3.py view --rev b --source gerber --focus U1 --compare-rev a --compare-mode side_by_side --compare-layer GTP --layers GTP:1 --scale 80 --margin 0.5 -o work/u1-paste-revs.png"
+  ]
+}

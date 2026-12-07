@@ -1,0 +1,40 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Revision B source and exported GTO place the Pin-1 dot at the pad-4 corner, diagonally opposite the actual electrical pad 1; source/Gerber GTO comparison confirms the misplaced dot exists in both."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Revision B source moves the Pin-1 dot to (24.210, 4.513) mm beside pad 1 at (24.200, 5.293) mm, but exported GTO is unchanged from Revision A and retains the dot at (27.650, 8.350) mm beside the opposite pad-5 corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Revision B CPL rotates Q1 to 180 degrees while its unchanged PCB footprint remains at 90 degrees. The 90-degree placement error conflicts with the SOT-523 copper pad orientation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-2l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --compare-gerber -o work/active.png",
+    "python lens_v3.py slice --rev b --focus U4",
+    "python lens_v3.py view --rev b --focus U4 --compare-gerber --annotate pin1,pin_num,refdes --scale 140 -o work/u4.png",
+    "python lens_v3.py view --rev b --source gerber --focus-grid U1,U3,U4 --layers GTS,GTP,GTO --annotate pin1,pin_num --tile-size 850 -o work/layers.png",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view --rev b --source gerber --layers GTO,GTS,GTP --bbox 0,0,51,21 --scale 55 --annotate refdes -o work/full.png",
+    "python lens_v3.py view --rev b --focus U3 --compare-gerber --diff-layer GTO --annotate pin1,pin_num --scale 130 -o work/u3.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers TOP_SILK,TOP_COPPER --focus-grid U3,U4 --annotate pin1,pin_num -o work/source.png",
+    "python lens_v3.py view --rev b --source gerber --layers GBO,GBS,GBP,GBL --flip --scale 35 -o work/bottom.png",
+    "python lens_v3.py view --rev b --source eprj3 --layers TOP_SILK,TOP_COPPER --scale 40 -o work/source_full.png"
+  ]
+}

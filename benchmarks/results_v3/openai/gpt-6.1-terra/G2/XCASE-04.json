@@ -1,0 +1,39 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "The exported GBO retains the pin-1 dot at the corner opposite electrical pin 1; the source correction was not exported."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "The R2 designator was moved away from its resistor toward neighboring L1, creating an attribution ambiguity."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The CPL rotation is 0 degrees, while the footprint orientation is 270 degrees, a 90 degree mismatch."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py slice --rev b --focus U2",
+    "python lens_v3.py slice --rev b --focus R2",
+    "python lens_v3.py slice --rev b --bbox 63,0,68,27",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_RXA",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_RXB",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view --rev b --source gerber --focus U2 --layers GBO --annotate pin1,pin_num -o work/u2.png",
+    "python lens_v3.py view --rev b --source gerber --focus R2 --annotate refdes -o work/r2.png"
+  ]
+}

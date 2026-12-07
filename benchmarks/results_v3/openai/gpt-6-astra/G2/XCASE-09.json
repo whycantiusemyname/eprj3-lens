@@ -1,0 +1,41 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P2_SS_TXB",
+      "severity": "ERROR",
+      "message": "L15 GND contains a continuous approximately 3.5 mm-wide split near x=32.1–35.6 mm, severing the reference plane beneath top-layer SuperSpeed routing. P2_SS_TXB crosses a measured 3.177 mm reference gap at y=20.193 mm; return-path analysis reports connected=false and BLOCKER."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --source gerber --annotate pin1,pin_num,cpl_arrow --tile-size 700 --cols 3",
+    "python lens_v3.py slice --focus U1 --margin 0",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py view -o work/source.png --focus-group active_ics --annotate pin1,cpl_arrow --tile-size 500 --cols 3",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1:0.7,G2:0.7 --scale 20",
+    "python lens_v3.py view -o work/bottom.png --source gerber --preset bottom_check --flip --scale 35",
+    "python lens_v3.py view -o work/top.png --source gerber --preset top_check --scale 35",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB --ref-layer 16",
+    "python lens_v3.py view -o work/g1.png --source gerber --layers G1:1 --scale 20",
+    "python lens_v3.py view -o work/g2.png --source gerber --layers G2:1 --scale 20",
+    "python lens_v3.py view -o work/srcbottom.png --preset bottom_check --flip --scale 30",
+    "python lens_v3.py view -o work/srctop.png --preset top_check --scale 30",
+    "python lens_v3.py view -o work/inner.png --layers L15:0.8,L16:0.8 --scale 25 --compare-gerber --compare-mode side_by_side",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB --ref-layer 15 --signal-layer 1 -o work/return.png",
+    "python lens_v3.py view -o work/inner.png --layers G1:1,G2:0.5 --scale 25 --compare-gerber --compare-mode side_by_side",
+    "python lens_v3.py physics return-path --signal P4_SS_TXB --ref-layer 15",
+    "python lens_v3.py view -o work/split.png --layers G1:1 --bbox 28,0,38,28 --scale 40",
+    "python lens_v3.py slice --bbox 31,10,36,27 --margin 0",
+    "python lens_v3.py physics return-path --signal P2_SS_TXB --ref-layer 15"
+  ]
+}

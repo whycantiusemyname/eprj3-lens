@@ -1,0 +1,47 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "CH340N (SOP-8, BOT) has its silkscreen U-notch on the top edge and Pin-1 dot at top-left next to Pin 5 (CH_3V3) in both .epcb2 (BOT_SILK) and exported Gerber (GBO), rotated 180 deg / diagonally opposite from actual copper Pin 1 (CH_USB_DP) at bottom-right in mirrored bottom view."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U13",
+      "severity": "ERROR",
+      "message": "LSM6DS3TR-C (LGA-14, TOP) has its silkscreen Pin-1 dot at bottom-left next to Pin 8 (GS_3V3) in both .epcb2 (TOP_SILK) and exported Gerber (GTO), diagonally opposite from actual copper Pin 1 (GND, dx=+0.750 mm, dy=+1.262 mm) at top-right."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "NS4150B_C189961 (MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, BOT) has CPL.csv rotation_deg=90.0, conflicting by 90 deg with its actual PCB pad orientation (horizontal 4-pin rows top/bottom with Pin 1 at dx=-0.975 mm, dy=+2.146 mm, matching 0.0 deg under the board's -BL bottom-side convention)."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "LP5305AQVF (DFN-8, BOT) has a continuous merged solder-mask opening in exported Gerber GBS bridging across 3 adjacent SMD pads (pins 6, 7, and 8), removing the solder-mask dam between those pads while .epcb2 has separate openings."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "LTR-303ALS-01 (TDFN-6, BOT, 6 SMD pads) has 0% solder paste (completely missing paste openings on pads U16.1-U16.6) in exported Gerber GBP while .epcb2 expects 100.0% paste."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile universal",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

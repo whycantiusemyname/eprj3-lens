@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Exported GBP has 0% paste on all six SMD pads; source expects paste."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U13",
+      "severity": "ERROR",
+      "message": "GTO pin-1 dot is at the opposite corner from copper pad 1."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "GBO U-notch marks the end adjacent to pads 4 and 5, opposite the pad 1 end."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U5",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group all_ics --annotate pin1,pin_num,refdes,cpl_arrow --source gerber",
+    "python lens_v3.py view -o work/passives.png --contact-sheet --focus-group passives --source gerber --max-tiles 200",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "In exported manufacturing Gerber GBO, U2 (CH211D, QFN-20 on Bottom) has its silkscreen Pin-1 dot placed at the diagonally opposite corner (78.13, 11.00) mm near pins 10/11 instead of electrical copper Pin 1 (SPI_MISO/SDA at (74.73, 8.95) mm, where .epcb2 places the Pin-1 dot at (74.33, 8.50) mm)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "In CPL.csv, U3 (ETA2807, SOT-23-6_LTC6994IS6-1TRMPBF on Bottom at (68.482, 15.846) mm) specifies rotation_deg=270.0, which conflicts by 90 degrees with its actual 0.0 deg horizontal 3+3 PCB copper pad layout, L49 component marking (-1.463, +1.550) mm, and Pin-1 orientation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

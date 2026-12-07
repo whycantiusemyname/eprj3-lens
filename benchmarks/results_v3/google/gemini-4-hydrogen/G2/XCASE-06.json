@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ME6217C33M5G, SOT-23-5) has its TOP_SILK/GTO silkscreen Pin-1 dot placed at the bottom-right corner adjacent to Pin 4 (~14.7, 4.6 mm), diagonally opposite 180 deg from electrical copper Pin 1 (VSYS) at the top-left corner (11.908, 7.046 mm), with no Pin-1 silkscreen indicator near Pin 1."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "U1 (RP2350A_C42411118, QFN-60) has a continuous merged solder-mask opening in exported Gerber GTS bridging across 3 adjacent SMD pins (U1.2, U1.3, U1.4), completely removing the solder-mask dam between those pads (whereas .epcb2 source has separate openings)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py view"
+  ]
+}

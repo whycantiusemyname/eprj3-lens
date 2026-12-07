@@ -1,0 +1,25 @@
+{
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 650",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTO --scale 8",
+    "python lens_v3.py view -o work/bot.png --source gerber --layers GBO --flip --scale 8"
+  ],
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "severity": "ERROR",
+      "component": "U3",
+      "message": "Bottom Gerber silkscreen pin-1 dot is at the corner opposite electrical pad 1.",
+      "rule_id": "visual.silk_pin1_mismatch"
+    }
+  ],
+  "answers": {},
+  "task_id": "XCASE-09"
+}

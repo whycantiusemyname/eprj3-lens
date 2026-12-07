@@ -1,0 +1,61 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GTP has 0% solder paste coverage across all 8 SMD pads (U12.1-U12.8) of TSSOP-8 INA240A2PWR (U12), whereas .epcb2 expects 100.0% (confirmed via gerber.paste_coverage check and GTP source-vs-Gerber XOR diff)."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U8",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GTS has a continuous merged solder-mask opening bridging across 3 adjacent SMD pins (U8.3 AGND, U8.4 DP, U8.5 DN) on ESSOP-10 CH224K (U8), eliminating the solder-mask dam between pads while .epcb2 defines separate openings."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U10",
+      "severity": "ERROR",
+      "message": "CPL.csv specifies rotation_deg=270.0 for U10 (TPS54560DDAR, SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL-EP2.0), which conflicts by 90 degrees with its horizontal PCB copper pads (pins 1-4 top, 5-8 bottom, Pin 1 at top-right) and top-right GTO Pin-1 mark (180.0 deg orientation, matching -BL siblings U3/U4/U12/U18)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 0,0,62,38",
+    "python lens_v3.py slice --focus USB2",
+    "python lens_v3.py slice --focus D6",
+    "python lens_v3.py slice --focus U8",
+    "python lens_v3.py slice --focus U10",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py physics ir-drop --net VBUS",
+    "python lens_v3.py physics ir-drop --net OUT",
+    "python lens_v3.py physics ir-drop --net OUT+",
+    "python lens_v3.py physics ir-drop --net 12V",
+    "python lens_v3.py physics ir-drop --net 5V",
+    "python lens_v3.py physics ir-drop --net A3.3V",
+    "python lens_v3.py physics ir-drop --net D3.3V",
+    "python lens_v3.py physics ir-drop --net AGND",
+    "python lens_v3.py physics ir-drop --net DGND",
+    "python lens_v3.py physics ir-drop --net SW1",
+    "python lens_v3.py physics ir-drop --net SW2",
+    "python lens_v3.py physics return-path --signal DP --ref AGND --ref-layer 15",
+    "python lens_v3.py physics return-path --signal DN --ref AGND --ref-layer 15",
+    "python lens_v3.py view --contact-sheet --focus-group all_ics --source gerber --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes",
+    "python lens_v3.py view --contact-sheet --focus-group polarized --source gerber --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes",
+    "python lens_v3.py view --contact-sheet --focus-group passives --source gerber --annotate pin_num,refdes,gto_strokes",
+    "python lens_v3.py view --source gerber --preset top_check --focus U8 --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --scale 140",
+    "python lens_v3.py view --source gerber --preset top_check --focus U10 --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --scale 140",
+    "python lens_v3.py view --compare-gerber --diff-layer GTP",
+    "python lens_v3.py view --compare-gerber --diff-layer GTS",
+    "python lens_v3.py view --compare-gerber --diff-layer GTO",
+    "python lens_v3.py view --compare-gerber --diff-layer GBO",
+    "python lens_v3.py view --compare-gerber --diff-layer GBS",
+    "python lens_v3.py view --compare-gerber --diff-layer GBP"
+  ]
+}

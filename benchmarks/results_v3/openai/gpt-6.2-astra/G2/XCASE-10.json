@@ -3,16 +3,10 @@
   "board_verdict": "FAIL",
   "findings": [
     {
-      "rule_id": "visual.polarity_cpl_mismatch",
-      "component": "U10",
-      "severity": "ERROR",
-      "message": "The PCB footprint is at 180 degrees, but the CPL specifies 270 degrees, rotating U10 by 90 degrees relative to its pads."
-    },
-    {
       "rule_id": "gerber.paste_coverage",
       "component": "U12",
       "severity": "ERROR",
-      "message": "All eight U12 pads have paste enabled in the PCB source. The exported GTP layer has no apertures over either pin row, giving 0% paste coverage."
+      "message": "The PCB specifies paste on all eight U12 pads. The exported top paste layer (GTP) omits all eight apertures, leaving pins 1–8 with 0% paste coverage."
     }
   ],
   "answers": {},
@@ -21,18 +15,15 @@
     "python lens_v3.py check --profile jlc-4l-std",
     "python lens_v3.py cpl",
     "python lens_v3.py slice --bbox 0,0,62,38",
-    "python lens_v3.py view --focus-group all_ics --source gerber --annotate pin1,gto_strokes --tile-size 300 --cols 5 -o work/ics.png",
-    "python lens_v3.py view --focus-group all_ics --source eprj3 --annotate pin1 --tile-size 300 --cols 5 -o work/src.png",
-    "python lens_v3.py view --source gerber --layers G1,G2 --scale 12 -o work/planes.png",
-    "python lens_v3.py view --source gerber --layers GTO,GTS --scale 24 -o work/top.png",
-    "python lens_v3.py view --source gerber --layers GBO,GBS --flip --scale 24 -o work/bottom.png",
-    "python lens_v3.py view --focus U12 --compare-gerber --diff-layer GTP -o work/paste.png",
-    "python lens_v3.py view --focus-group polarized --tile-size 260 -o work/polar.png",
-    "python lens_v3.py view --focus-group bottom_ics --source gerber --layers GBP,GBS --tile-size 260 -o work/bpaste.png",
     "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
-    "python lens_v3.py physics return-path --signal DP --ref DGND",
-    "python lens_v3.py physics return-path --signal DN --ref DGND",
-    "python lens_v3.py view --focus-grid D2,D6,C1,C2,C12,C50,USB2 --tile-size 260 -o work/remaining.png",
-    "python lens_v3.py view --focus U12 --source gerber --layers GTP --margin 0.1 --no-labels -o work/u12-gtp.png"
+    "python lens_v3.py view --source gerber --contact-sheet --focus-group active_ics --annotate pin1,cpl_arrow --tile-size 190 --cols 6 -o work/active.png",
+    "python lens_v3.py view --source eprj3 --contact-sheet --focus-group active_ics --annotate pin1 --tile-size 190 --cols 6 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers G1:1,G2:0.5 -o work/planes.png",
+    "python lens_v3.py view --source gerber --layers GTO:1,GTS:0.4 --scale 14 -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBO:1,GBS:0.4 --scale 14 --flip -o work/bot.png",
+    "python lens_v3.py view --focus U12 --compare-gerber --diff-layer GTP -o work/paste.png",
+    "python lens_v3.py physics return-path --signal DP --ref AGND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal DN --ref AGND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py view --source gerber --layers GBP:1 --scale 12 --no-labels -o work/bpaste.png"
   ]
 }

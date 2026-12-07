@@ -1,0 +1,26 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 1.5 A and 5 V, the VBUS inner-layer serpentine bottleneck produces 108.225 mV maximum IR drop (BLOCKER); hotspot near (44.015, 12.339) mm on L15."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 600",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --signal USBHS_P",
+    "python lens_v3.py view -o work/pass.png --source gerber --contact-sheet --focus-group passives --tile-size 400 --max-tiles 100",
+    "python lens_v3.py view -o work/plane.png --source gerber --layers G1,G2 --bbox 30,2,48,16 --scale 30",
+    "python lens_v3.py view -o work/power.png --overlay ir_drop --overlay-net VBUS --bbox 35,5,52,16 --scale 30"
+  ]
+}

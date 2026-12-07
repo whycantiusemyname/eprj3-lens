@@ -6,25 +6,22 @@
       "rule_id": "gerber.paste_coverage",
       "component": "U17",
       "severity": "ERROR",
-      "message": "Populated 9-pad bottom-side SMD IC U17 (LP5305AQVF, DFN-8_L2.0-W2.0-P0.50-BL-EP) has 0% solder paste coverage on all 9 SMD pads (U17.1-U17.9) in exported Gerber GBP while .epcb2 expects 100.0% paste."
+      "message": "Populated 9-pad bottom-side IC U17 (LP5305AQVF, DFN-8_L2.0-W2.0-P0.50-BL-EP) has 0.0% solder paste coverage on all 9 SMD pads (U17.1-U17.9) in the exported bottom paste Gerber (GBP), whereas .epcb2 source expects 100.0% paste coverage."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U6",
       "severity": "ERROR",
-      "message": "Populated bottom-side IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, package_board_count=1) has CPL.csv rotation_deg=90.0, which conflicts by 90 deg with its actual PCB copper pad and Pin-1 orientation (0.0 deg: horizontal pin rows along top/bottom edges with Pin 1 at top-left (-0.975, +2.146) mm and Pin-1 mark at (-1.500, +2.450) mm, matching BOT -BL 0.0 deg orientation such as U16 rather than 90.0 deg vertical-row BOT -BL ICs U5 and U17)."
+      "message": "Populated unique bottom-side IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, package_board_count=1) has horizontal top/bottom pin rows with Pin 1 at top-left (27.219, 12.052 mm; dx=-0.975, dy=+2.146 mm relative to center 28.194, 9.906 mm) and Pin-1 marking at (26.694, 12.356 mm), corresponding to 0.0 deg BOT orientation (matching U16 -BL at 0.0 deg; 90.0 deg BOT -BL parts U5/U17 have vertical left/right rows with Pin 1 at bottom-left), but CPL.csv specifies rotation_deg=90.0 (90 deg rotation mismatch)."
     }
   ],
   "answers": {},
   "tools_used": [
-    "python lens_v3.py summary",
-    "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py check --profile universal --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,fab.bom_cpl_consistency",
-    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage,fab.bom_cpl_consistency --full-json",
-    "python lens_v3.py check --profile jlc-4l-std --select geometry.gnd_islands,geometry.silk_on_pad,gerber.silk_gto_defects --full-json",
-    "python lens_v3.py cpl",
-    "python lens_v3.py slice",
-    "python lens_v3.py physics ir-drop",
-    "python lens_v3.py physics return-path"
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py slice",
+    "lens_v3.py cpl",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path"
   ]
 }

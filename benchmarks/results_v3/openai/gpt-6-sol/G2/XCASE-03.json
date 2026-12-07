@@ -1,0 +1,31 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Rev B copper Pin 1 is at (24.2, 5.293) mm, the lower-left corner of U4. Source silkscreen moves its Pin-1 dot there, but exported GTO remains identical to Rev A and retains the dot at the opposite lower-right corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Rev B CPL places Q1 at 180 degrees while its PCB footprint and copper orientation remain 90 degrees; the CPL was rotated 90 degrees from Rev A without any footprint or pad rotation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary --rev b",
+    "lens_v3.py check --rev b --profile jlc-2l-std",
+    "lens_v3.py diff",
+    "lens_v3.py slice --rev b --focus U4",
+    "lens_v3.py cpl --rev b --focus Q1",
+    "lens_v3.py slice --rev b --focus Q1",
+    "lens_v3.py slice --rev b --focus U1",
+    "lens_v3.py view",
+    "lens_v3.py check --rev b --profile universal --select gerber.paste_coverage",
+    "lens_v3.py slice --rev b --bbox 0,0,51,21 --margin 0"
+  ]
+}

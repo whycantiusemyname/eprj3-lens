@@ -18,71 +18,178 @@
       "check_param_probe_calls": 4
     },
     "G2": {
-      "total_calls": 309,
+      "total_calls": 310,
       "allowed_calls_by_cmd": {
-        "physics": 121,
+        "view": 124,
+        "slice": 26,
+        "cpl": 15,
         "summary": 14,
-        "cpl": 14,
         "check": 14,
-        "view": 121,
-        "slice": 22,
-        "diff": 3
+        "diff": 3,
+        "physics": 114
       },
       "rejected_count": 0,
       "rejected_reasons": {},
       "rejected_samples": [],
-      "work_png_count": 106,
-      "contact_sheet_calls": 47,
+      "work_png_count": 109,
+      "contact_sheet_calls": 42,
       "diff_calls": 3,
       "check_param_probe_calls": 0
     }
   },
   "google/gemini-4-neon": {
     "G1": {
-      "total_calls": 1577,
+      "total_calls": 1551,
       "allowed_calls_by_cmd": {
         "summary": 17,
-        "check": 214,
-        "cpl": 83,
-        "physics": 870,
-        "slice": 392
+        "check": 117,
+        "slice": 326,
+        "physics": 995,
+        "cpl": 87
       },
-      "rejected_count": 1,
+      "rejected_count": 9,
       "rejected_reasons": {
+        "forbidden_or_unknown_flag": 8,
         "g1_output_blocked": 1
       },
       "rejected_samples": [
         {
-          "case_id": "XCASE-04",
+          "case_id": "XCASE-05",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "universal",
+            "--select",
+            "gerber.paste_coverage",
+            "--verbose"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
           "cmd": "slice",
           "reason": "g1_output_blocked",
           "args": [
             "--bbox",
-            "0,0,62,38",
+            "12,0,67,59",
             "-o",
-            "<redacted_temp_path>/xcase04_full_slice.json"
+            "slice_full.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "a",
+            "--select",
+            "gerber.silk_gto_defects",
+            "--param",
+            "gerber.silk_gto_defects.pad_clearance_mm=1.2",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--select",
+            "gerber.silk_gto_defects",
+            "--param",
+            "gerber.silk_gto_defects.pad_clearance_mm=0.8",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-04",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--full-json",
+            "--select",
+            "geometry.gnd_islands",
+            "--param",
+            "geometry.gnd_islands.net=AGND"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--select",
+            "gerber.solder_mask_top",
+            "--param",
+            "gerber.solder_mask_top.min_expansion_mm=0.06",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--select",
+            "gerber.silk_gto_defects",
+            "--param",
+            "gerber.silk_gto_defects.pad_clearance_mm=0.5",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-11",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "a",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=0.6",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-11",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=0.6",
+            "--full-json"
           ]
         }
       ],
       "work_png_count": 0,
       "contact_sheet_calls": 0,
       "diff_calls": 0,
-      "check_param_probe_calls": 95
+      "check_param_probe_calls": 0
     },
     "G2": {
-      "total_calls": 1119,
+      "total_calls": 1274,
       "allowed_calls_by_cmd": {
         "summary": 14,
-        "cpl": 23,
-        "check": 24,
-        "physics": 375,
-        "view": 546,
-        "slice": 131,
+        "cpl": 54,
+        "check": 31,
+        "physics": 444,
+        "slice": 241,
+        "view": 485,
         "diff": 3
       },
-      "rejected_count": 3,
+      "rejected_count": 2,
       "rejected_reasons": {
-        "forbidden_or_unknown_flag": 3
+        "forbidden_or_unknown_flag": 2
       },
       "rejected_samples": [
         {
@@ -91,7 +198,66 @@
           "reason": "forbidden_or_unknown_flag",
           "args": [
             "--bbox",
-            "12,0,67,59",
+            "10,0,70,60",
+            "-o",
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-13",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,36,42",
+            "-o",
+            "work/full_slice.json"
+          ]
+        }
+      ],
+      "work_png_count": 485,
+      "contact_sheet_calls": 77,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "google/gemini-4-carbon": {
+    "G2": {
+      "total_calls": 1412,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "check": 53,
+        "cpl": 54,
+        "physics": 645,
+        "slice": 175,
+        "view": 463,
+        "diff": 3
+      },
+      "rejected_count": 5,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 5
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-03",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "universal",
+            "--out-dir",
+            "work/check_b"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,96,28",
             "-o",
             "work/full_slice.json"
           ]
@@ -104,7 +270,18 @@
             "--bbox",
             "0,0,62,38",
             "-o",
-            "work/board_slice.json"
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-13",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "-2,-2,40,45",
+            "-o",
+            "work/full_slice.json"
           ]
         },
         {
@@ -113,15 +290,396 @@
           "reason": "forbidden_or_unknown_flag",
           "args": [
             "--bbox",
-            "0,0,35.11,41.47",
+            "0,0,36,42",
             "-o",
             "work/full_slice.json"
           ]
         }
       ],
-      "work_png_count": 545,
-      "contact_sheet_calls": 122,
+      "work_png_count": 478,
+      "contact_sheet_calls": 70,
       "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "google/gemini-4-hydrogen": {
+    "G2": {
+      "total_calls": 1471,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "check": 30,
+        "physics": 520,
+        "view": 639,
+        "cpl": 18,
+        "slice": 226,
+        "diff": 3
+      },
+      "rejected_count": 21,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 19,
+        "Revision 'b' does not exist for this case (diff requires dual-revision board).": 2
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-01",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "12,0,67,59",
+            "-o",
+            "work/board_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,96,28",
+            "-o",
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "diff",
+          "reason": "Revision 'b' does not exist for this case (diff requires dual-revision board).",
+          "args": [
+            "--help"
+          ]
+        },
+        {
+          "case_id": "XCASE-08",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,36,42",
+            "-o",
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "diff",
+          "reason": "Revision 'b' does not exist for this case (diff requires dual-revision board).",
+          "args": [
+            "--out-dir",
+            "work/diff_out"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,51,21",
+            "-o",
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "universal",
+            "-o",
+            "work/check_universal.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-12",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/diff_gtp.png",
+            "--diff-gerber",
+            ".",
+            "--diff-layer",
+            "GTP"
+          ]
+        },
+        {
+          "case_id": "XCASE-12",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/diff_gbp.png",
+            "--diff-gerber",
+            ".",
+            "--diff-layer",
+            "GBP"
+          ]
+        },
+        {
+          "case_id": "XCASE-12",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/diff_gts.png",
+            "--diff-gerber",
+            ".",
+            "--diff-layer",
+            "GTS"
+          ]
+        }
+      ],
+      "work_png_count": 651,
+      "contact_sheet_calls": 142,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6.2-sol": {
+    "G2": {
+      "total_calls": 737,
+      "allowed_calls_by_cmd": {
+        "cpl": 27,
+        "physics": 256,
+        "view": 328,
+        "summary": 14,
+        "check": 24,
+        "slice": 84,
+        "diff": 3
+      },
+      "rejected_count": 1,
+      "rejected_reasons": {
+        "unexpected_positional_arg": 1
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-03",
+          "cmd": "check",
+          "reason": "unexpected_positional_arg",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "jlc-2l-std",
+            "--select",
+            "gerber",
+            "visual",
+            "fab"
+          ]
+        }
+      ],
+      "work_png_count": 304,
+      "contact_sheet_calls": 58,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6-astra": {
+    "G2": {
+      "total_calls": 306,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "check": 14,
+        "view": 144,
+        "physics": 74,
+        "slice": 43,
+        "diff": 3,
+        "cpl": 14
+      },
+      "rejected_count": 0,
+      "rejected_reasons": {},
+      "rejected_samples": [],
+      "work_png_count": 128,
+      "contact_sheet_calls": 37,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6.1-sol": {
+    "G2": {
+      "total_calls": 367,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "check": 14,
+        "view": 161,
+        "physics": 119,
+        "slice": 40,
+        "diff": 4,
+        "cpl": 14
+      },
+      "rejected_count": 1,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 1
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-12",
+          "cmd": "physics",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "return-path",
+            "--net",
+            "PA_35_USB_DP",
+            "--ref-layer",
+            "L15"
+          ]
+        }
+      ],
+      "work_png_count": 148,
+      "contact_sheet_calls": 53,
+      "diff_calls": 4,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6.1-terra": {
+    "G2": {
+      "total_calls": 154,
+      "allowed_calls_by_cmd": {
+        "physics": 43,
+        "summary": 15,
+        "check": 18,
+        "slice": 16,
+        "view": 45,
+        "cpl": 14,
+        "diff": 3
+      },
+      "rejected_count": 0,
+      "rejected_reasons": {},
+      "rejected_samples": [],
+      "work_png_count": 44,
+      "contact_sheet_calls": 29,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6-sol": {
+    "G2": {
+      "total_calls": 365,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "physics": 111,
+        "check": 23,
+        "diff": 3,
+        "cpl": 36,
+        "slice": 54,
+        "view": 124
+      },
+      "rejected_count": 0,
+      "rejected_reasons": {},
+      "rejected_samples": [],
+      "work_png_count": 119,
+      "contact_sheet_calls": 29,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "openai/gpt-6-luna": {
+    "G2": {
+      "total_calls": 187,
+      "allowed_calls_by_cmd": {
+        "summary": 15,
+        "check": 30,
+        "physics": 52,
+        "slice": 15,
+        "cpl": 28,
+        "view": 38,
+        "diff": 4
+      },
+      "rejected_count": 5,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 4,
+        "unexpected_positional_arg": 1
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-01",
+          "cmd": "physics",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "ir-drop",
+            "--net",
+            "VBUS",
+            "--current",
+            "1.5",
+            "--voltage",
+            "5.0",
+            "--json-out",
+            "work/vbus.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-04",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "-o",
+            "work/u2diff.png",
+            "--source",
+            "gerber",
+            "--focus",
+            "U2",
+            "--margin",
+            "3",
+            "--annotate",
+            "pin1,pin_num,refdes",
+            "--layers",
+            "GBO,GBS,GBL",
+            "--diff-gerber",
+            "rev_a",
+            "--diff-layer",
+            "GBO"
+          ]
+        },
+        {
+          "case_id": "XCASE-08",
+          "cmd": "check",
+          "reason": "unexpected_positional_arg",
+          "args": [
+            "--profile",
+            "universal",
+            "--select",
+            "visual.silk_pin1_mismatch",
+            "visual.silk_attribution_ambiguity",
+            "visual.polarity_cpl_mismatch"
+          ]
+        },
+        {
+          "case_id": "XCASE-11",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.silk_gto_defects,fab.bom_cpl_consistency",
+            "--out-dir",
+            "work/signoff"
+          ]
+        },
+        {
+          "case_id": "XCASE-14",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.paste_coverage",
+            "--json-out",
+            "work/paste.json"
+          ]
+        }
+      ],
+      "work_png_count": 29,
+      "contact_sheet_calls": 6,
+      "diff_calls": 4,
       "check_param_probe_calls": 0
     }
   }

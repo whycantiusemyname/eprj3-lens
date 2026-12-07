@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "USBHS_P",
+      "severity": "ERROR",
+      "message": "USBHS_P crosses a GND reference-plane split on L16 with a 3.114 mm gap; the analyzer reports connected=false and BLOCKER. A second crossing is 1.616 mm, below the specified 2.0 mm threshold."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics return-path --signal USBHS_P --ref GND",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.paste_coverage",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --focus U2",
+    "python lens_v3.py view -o work/u1.png --focus U1 --annotate pin1,pin_num,refdes",
+    "python lens_v3.py view -o work/u2.png --focus U2 --annotate pin1,pin_num,refdes",
+    "python lens_v3.py view -o work/polarized.png --contact-sheet --focus-group polarized --annotate pin1,refdes,cpl_arrow",
+    "python lens_v3.py cpl --focus U1",
+    "python lens_v3.py cpl --focus U2"
+  ]
+}

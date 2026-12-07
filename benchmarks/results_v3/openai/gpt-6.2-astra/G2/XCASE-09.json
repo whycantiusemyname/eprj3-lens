@@ -6,13 +6,13 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "In the mirrored bottom view, the exported GBO pin-1 dot sits at the lower-left corner of U3. Electrical pad 1 is at the upper-right corner."
+      "message": "In the mirrored bottom view, electrical pin 1 and the source silkscreen dot are at the upper right. The exported GBO dot is at the lower left, diagonally opposite pin 1."
     },
     {
       "rule_id": "physics.return_path_split",
       "component": "P1_SS_RXA",
       "severity": "ERROR",
-      "message": "P1_SS_RXA crosses a 3.20 mm gap in the L15 GND plane centered at (33.741, 22.293) mm. The return-path solver reports connected=false and BLOCKER."
+      "message": "The top-layer lane crosses a 3.2 mm gap in the L15 GND plane centered at (33.741, 22.293) mm. The return-path solver reports connected=false and BLOCKER."
     }
   ],
   "answers": {},
@@ -21,17 +21,18 @@
     "python lens_v3.py check --profile jlc-4l-std",
     "python lens_v3.py slice",
     "python lens_v3.py cpl",
-    "python lens_v3.py physics return-path --help",
-    "python lens_v3.py physics ir-drop --help",
-    "python lens_v3.py view --help",
-    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
-    "python lens_v3.py physics return-path --signal P1_SS_RXA --ref-layer 15",
-    "python lens_v3.py view --source gerber --layers G1,G2 -o work/planes.png --scale 10",
-    "python lens_v3.py view --contact-sheet --focus-grid U1,U2,U3,U5,U6,Q1,Q2,D1,D2,LED1,X1 --annotate pin1,gto_strokes,cpl_arrow --source gerber --cols 3 --tile-size 320 -o work/ics.png",
-    "python lens_v3.py view --compare-gerber --diff-layer GBO --scale 18 -o work/gbo.png",
-    "python lens_v3.py view --compare-gerber --diff-layer GTO --scale 18 -o work/gto.png",
-    "python lens_v3.py view --source gerber --layers GBS --focus-grid U2,U3,U5,U6,Q1,Q2 --contact-sheet --tile-size 250 -o work/mask.png",
-    "python lens_v3.py view --source gerber --layers GTS --focus U1 -o work/masktop.png",
-    "python lens_v3.py view --focus U3 --source gerber --layers GBO,GBL --annotate pin1 --flip --scale 80 -o work/u3.png"
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py view --contact-sheet --focus-grid U1,U2,U3,U5,U6,Q1,Q2,D1,D2,LED1,X1 --source gerber --annotate pin1,cpl_arrow --cols 4 --tile-size 280 -o work/assembly.png",
+    "python lens_v3.py view --contact-sheet --focus-grid U1,U2,U3,U5,U6,Q1,Q2,D1,D2,LED1,X1 --annotate pin1 --cols 4 --tile-size 280 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers G1,G2 --scale 12 -o work/planes.png",
+    "python lens_v3.py view --source gerber --layers GBS --focus-grid U2,U3,U5,U6,Q1,Q2 --contact-sheet --cols 3 --margin 0.5 --tile-size 270 -o work/mask.png",
+    "python lens_v3.py view --source gerber --layers GTS --focus U1 --margin 0.4 --scale 50 -o work/topmask.png",
+    "python lens_v3.py view --source gerber --layers GTO --scale 16 -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBO --flip --scale 16 -o work/bot.png",
+    "python lens_v3.py view --source gerber --layers GBO,GBS --focus U3 --flip --margin 0.8 --scale 90 --annotate pin1 -o work/u3.png",
+    "python lens_v3.py view --layers BOT_SILK,BOT_COPPER --focus U3 --flip --margin 0.8 --scale 90 --annotate pin1 -o work/u3s.png"
   ]
 }

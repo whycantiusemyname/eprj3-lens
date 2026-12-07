@@ -1,0 +1,22 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Exported GBP has 0% solder paste coverage on all six U16 SMD pads (1-6), while the source expects paste on every pad. The source-versus-Gerber GBP comparison confirms all six openings are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

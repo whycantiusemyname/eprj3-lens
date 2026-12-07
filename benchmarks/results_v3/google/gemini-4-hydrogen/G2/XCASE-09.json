@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "In exported bottom silkscreen Gerber (GBO), U3 (ETA2807, SOT-23-6_LTC6994IS6-1TRMPBF) Pin-1 dot is missing from its source (.epcb2) location near Pin 1 (1:GND, ~66.9, 17.3 mm) and instead placed at the opposite diagonal corner near Pin 4 (4:$1N9390, ~70.2, 14.3 mm)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "Inner GND reference plane L15 (G1) is completely severed top-to-bottom by a ~3.20 mm continuous vertical split at x=32.1..35.4 mm; 8 USB 3.0 SuperSpeed nets on L1 (P1_SS_RXA/B, P1_SS_TXA/B, P2_SS_RXA/B, P2_SS_TXA/B) cross this split with BLOCKER return-path discontinuity (connected=false, gap_length_mm=3.177..3.200 mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics return-path",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py view"
+  ]
+}

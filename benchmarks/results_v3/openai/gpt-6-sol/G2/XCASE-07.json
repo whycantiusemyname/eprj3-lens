@@ -1,0 +1,44 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 1.5 A, 5.0 V and 1 oz copper, VBUS has 108.225 mV maximum DC IR drop (72.15 mΩ), exceeding the 75 mV blocker limit; hotspot at (44.015, 12.339) mm on layer L15 between USB1 and F1."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --focus USB1",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --focus U2",
+    "python lens_v3.py slice --bbox 12,0,66,58 --margin 0",
+    "python lens_v3.py physics return-path --signal USBSS_TXP",
+    "python lens_v3.py physics return-path --signal USBSS_RXP",
+    "python lens_v3.py physics return-path --signal TX1_P",
+    "python lens_v3.py physics return-path --signal USBSS_TXN",
+    "python lens_v3.py physics return-path --signal USBSS_RXN",
+    "python lens_v3.py physics return-path --signal TX1_N",
+    "python lens_v3.py physics return-path --signal TX2_P",
+    "python lens_v3.py physics return-path --signal TX2_N",
+    "python lens_v3.py physics return-path --signal RX1_P",
+    "python lens_v3.py physics return-path --signal RX1_N",
+    "python lens_v3.py physics return-path --signal RX2_P",
+    "python lens_v3.py physics return-path --signal RX2_N",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics",
+    "python lens_v3.py view --contact-sheet --focus-group passives",
+    "python lens_v3.py view --contact-sheet --focus-group polarized",
+    "python lens_v3.py view --source gerber --layers GTO,GTS,GTP,TOP_COPPER --focus U2",
+    "python lens_v3.py view --source gerber --layers GTS --focus U1",
+    "python lens_v3.py view --source gerber --layers GTS --focus U2",
+    "python lens_v3.py view --source gerber --layers GTP,GTS --focus U3",
+    "python lens_v3.py view --source gerber --layers GTO,GTS --focus U1",
+    "python lens_v3.py view --source gerber --layers GTO,GTS,GTP --focus U4",
+    "python lens_v3.py view --overlay ir_drop --overlay-net VBUS"
+  ]
+}

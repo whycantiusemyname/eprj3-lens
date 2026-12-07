@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "message": "Exported GTS contains one merged opening across at least three adjacent U1 pins, removing the intervening mask dams.",
+      "component": "U1",
+      "severity": "ERROR"
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "message": "The silkscreen dot is at the pin 4 corner, opposite the actual pin 1 pad.",
+      "component": "U3",
+      "severity": "ERROR"
+    }
+  ],
+  "board_verdict": "FAIL",
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --scale 4",
+    "python lens_v3.py view -o work/passives.png --source gerber --contact-sheet --focus-group passives --annotate refdes --max-tiles 80",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/u1mask.png --source gerber --focus U1 --layers GTS --annotate pin1,pin_num --scale 8",
+    "python lens_v3.py view -o work/u3compare.png --focus U3 --compare-gerber --annotate pin1,pin_num,gto_strokes --scale 8",
+    "python lens_v3.py slice --focus U3"
+  ],
+  "task_id": "XCASE-06",
+  "answers": {}
+}

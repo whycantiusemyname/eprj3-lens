@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Real manufacturing Gerber GBP has 0% solder paste across all 9 SMD pads (pins 1-8 and exposed thermal pad) of U17 (LP5305AQVF, DFN-8_L2.0-W2.0-P0.50-BL-EP, BOT), whereas the .epcb2 source defines 100% paste coverage on L8:BOT_PASTE_MASK."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "CPL.csv specifies rotation_deg=90.0 for U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, BOT, unique package on board), which is rotated 90 deg relative to its actual PCB footprint pads (horizontal rows: pins 1-4 along top, 5-8 along bottom) and GBO silkscreen Pin-1 dot at top-right (0.0 deg orientation for -BL on BOT, matching U16 at 0.0 deg; compare U5/U17/U19 -BL at 90.0 deg where Pin 1 is at bottom-right)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py view"
+  ]
+}

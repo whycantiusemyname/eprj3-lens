@@ -1,0 +1,15 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "cpl",
+    "view",
+    "physics ir-drop",
+    "physics return-path"
+  ]
+}

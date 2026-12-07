@@ -6,23 +6,19 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "In the mirrored bottom view, the exported GBO pin-1 dot is at U2's upper-left corner. Electrical pad 1 and the PCB source dot are at the lower-right corner, 180 degrees opposite the exported mark."
+      "message": "In the mirrored bottom view, U2 copper pad 1 and the EDA pin-1 dot are at the lower right. The exported GBO places the dot at the upper left, 180 degrees opposite pad 1."
     }
   ],
   "answers": {},
   "tools_used": [
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py cpl",
-    "python lens_v3.py slice --focus U1",
     "python lens_v3.py slice --bbox 0,0,95,28",
-    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
-    "python lens_v3.py physics return-path --signal P1_SS_TXA",
-    "python lens_v3.py physics return-path --signal UP_SS_RXA --signal-layer 2 --ref-layer 16",
-    "python lens_v3.py view --focus-group active_ics --source eprj3 --annotate pin1 --tile-size 330 --cols 4 -o work/source.png",
-    "python lens_v3.py view --focus-group active_ics --source gerber --annotate pin1,gto_strokes,cpl_arrow --tile-size 330 --cols 4 -o work/ics.png",
-    "python lens_v3.py view --source gerber --focus-grid C7,C13,C26,U2 --layers GBO,GBL --annotate pin1,gto_strokes --cols 2 --tile-size 510 -o work/detail.png",
-    "python lens_v3.py view --source gerber --focus-group all_ics --layers GTS,GBS --tile-size 330 -o work/mask.png",
-    "python lens_v3.py view --source gerber --layers G1,G2 -o work/planes.png"
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py view",
+    "python lens_v3.py view --layers GBS,GBO --source gerber --focus U2 --flip --annotate pin1 --margin 0.5 --scale 100 -o work/u2.png",
+    "python lens_v3.py view --layers GBS,GBO --source eprj3 --focus U2 --flip --annotate pin1 --margin 0.5 --scale 100 -o work/u2src.png"
   ]
 }

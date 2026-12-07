@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Rev B moves the pad-clear R2 designator into the gap beside L1 in both CAD and exported GTO. Lens measures 1.036 mm from the text anchor to L1 and 1.567 mm to R2."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py diff",
+    "python lens_v3.py check",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

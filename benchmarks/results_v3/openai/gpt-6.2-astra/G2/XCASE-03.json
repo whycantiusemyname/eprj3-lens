@@ -6,31 +6,31 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "In both the source and exported GTO, the dot marks the lower-right corner beside pad 4. Electrical pin 1 is at the upper left."
+      "message": "Both the Rev B footprint and exported GTO place the dot beside lower-right pad 4. Electrical pin 1 (VSYS) is the upper-left pad at (11.908, 7.046) mm."
     },
     {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U4",
       "severity": "ERROR",
-      "message": "Rev B moved the source marker to the lower-left pin 1 at (24.20, 5.29) mm, but the unchanged GTO retains the upper-right marker near (27.65, 8.35) mm."
+      "message": "Rev B corrects the source dot to the lower-left corner beside pin 1 (QSPI_SS), but the exported GTO retains the Rev A dot at the upper-right corner near (27.65, 8.35) mm."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "Q1",
       "severity": "ERROR",
-      "message": "Rev B specifies 180 degrees in the CPL for a footprint at 90 degrees. The placement rotated by 90 degrees while the copper pads stayed fixed."
+      "message": "The Rev B CPL rotates Q1 from 90 to 180 degrees while its PCB footprint remains at 90 degrees, introducing a 90-degree placement error."
     }
   ],
   "answers": {},
   "tools_used": [
     "python lens_v3.py summary --rev b",
-    "python lens_v3.py check --rev b --profile jlc-2l-std",
     "python lens_v3.py diff",
+    "python lens_v3.py check --rev b --profile jlc-2l-std",
     "python lens_v3.py cpl --rev b",
     "python lens_v3.py slice --rev b --bbox 0,0,51,21",
-    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-grid U1,U3,U4,Q1,D1 --annotate pin1,pin_num,gto_strokes --cols 3 --tile-size 320 -o work/active.png",
-    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-grid D2,D3,LED1,PWR_LED,X1 --cols 3 --tile-size 320 -o work/polarized.png",
-    "python lens_v3.py view --rev b --source gerber --layers GTS --focus-grid U1,U3,U4 --contact-sheet --tile-size 400 --cols 3 -o work/mask.png",
-    "python lens_v3.py view --rev b --source eprj3 --focus U3 --annotate pin1,pin_num --scale 100 -o work/u3_source.png"
+    "python lens_v3.py view --help",
+    "python lens_v3.py view --rev b --source gerber --focus-grid U1,U3,U4,Q1 --layers GTS:0.7,GTO:1 --annotate pin1 --tile-size 480 --cols 2 -o work/ics.png",
+    "python lens_v3.py view --rev b --source gerber --focus-grid D1,D2,D3,LED1,PWR_LED,X1 --layers GTS:0.7,GTO:1 --annotate pin1,cpl_arrow --tile-size 360 --cols 3 -o work/polar.png",
+    "python lens_v3.py view --rev b --focus-grid U3,U4,Q1 --layers GTS:0.7,GTO:1 --annotate pin1 --tile-size 390 --cols 3 -o work/source.png"
   ]
 }

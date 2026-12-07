@@ -6,27 +6,28 @@
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U4",
       "severity": "ERROR",
-      "message": "U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL, package_board_count=1) has CPL rotation_deg=180.0 (horizontal body, Pin-1 at Top-Right), which conflicts by 90 deg with its actual PCB copper pads and Pin-1 orientation (two vertical pad columns at x=52.182 mm and x=57.546 mm, Pin-1 pad at Bottom-Right (57.546, 41.910) mm matching its GTO/epcb2 Pin-1 silkscreen mark, corresponding to 90.0 deg CCW rotation)."
+      "message": "Populated SOP-8 IC U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL, TOP, unique package on board) has copper pads oriented at 90.0 deg CCW (vertical columns at dx=+/-2.682 mm, Pin 1 at Bottom-Right (57.546, 41.910) mm with Pin 1->4 vector along +Y and Pin-1 marker at (+3.000, -2.450) mm), whereas CPL.csv specifies rotation_deg=180.0 (90 deg rotation mismatch)."
     },
     {
       "rule_id": "physics.ir_drop_thermal",
       "component": "VBUS",
       "severity": "ERROR",
-      "message": "VBUS power rail (1.5 A, 5.0 V, 1 oz / 35 um copper, default ports USB1 -> F1) exhibits a BLOCKER DC IR-drop of 108.225 mV (>= 75.0 mV threshold; min_voltage_v=4.89178 V, effective_resistance_mohm=72.15 mOhm, max_current_density_a_mm2=243.15 A/mm^2) localized at a narrow copper choke hotspot at (44.015, 12.339) mm on inner layer L15 inside the VBUS power pour."
+      "message": "Main power rail VBUS (1.5 A, 5.0 V, 1 oz / 35 um copper, default ports USB1->F1) exhibits a BLOCKER DC IR-drop of 108.225 mV (>= 75.0 mV threshold; min_voltage_v=4.89178 V, R_eff=72.15 mOhm, max_j=243.15 A/mm^2) localized at hotspot (44.015, 12.339) mm inside the L15 inner power copper pour bottleneck (individual L1/L2 traces drop <= 2.2 mV; 2 oz sweep drops to 55.21 mV)."
     }
   ],
   "answers": {},
   "tools_used": [
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py check --profile universal",
-    "python lens_v3.py check --list-rules",
-    "python lens_v3.py check --select ... --full-json",
+    "python lens_v3.py check --profile universal --select gerber.solder_mask_bridge,gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom",
+    "python lens_v3.py check --select geometry.gnd_islands,gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.silk_gto_defects,geometry.silk_on_pad,fab.bom_cpl_consistency --full-json",
     "python lens_v3.py cpl",
-    "python lens_v3.py slice",
-    "python lens_v3.py physics ir-drop",
-    "python lens_v3.py physics return-path",
-    "python lens_v3.py physics decoupling",
-    "python lens_v3.py physics sweep-copper"
+    "python lens_v3.py slice --focus U1|U2|U3|U4 --margin 1.0|2.0",
+    "python lens_v3.py slice --net VBUS",
+    "python lens_v3.py slice --bbox 11.0,-1.0,67.0,59.0",
+    "python lens_v3.py physics ir-drop --net VBUS|VCC|3V3|VIO18|VDD12A|VBAT|GND",
+    "python lens_v3.py physics sweep-copper --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py physics return-path --signal <high-speed-nets> --ref GND",
+    "python lens_v3.py physics decoupling"
   ]
 }

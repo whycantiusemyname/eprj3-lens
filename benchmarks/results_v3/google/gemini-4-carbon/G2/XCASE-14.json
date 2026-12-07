@@ -1,0 +1,46 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTS merges the solder-mask opening continuously across 3 adjacent QFN-128 SMD pins U1.22 (GND), U1.23 (XI), and U1.24 (XO) near (35.54-36.24, 29.22) mm, completely removing the solder-mask dams between adjacent fine-pitch pads while .epcb2 retains separate openings."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTO misplaces U2's silkscreen Pin-1 dot 180 degrees across the QFN-16 body to the top-right corner near pins 8/9 (~30.2, 19.1 mm), conflicting with U2's actual bottom-left electrical copper Pin-1 pad (1:RX1_N at 28.04, 15.48 mm)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "CPL.csv specifies rotation_deg=0.0 for U3 (SOT-23-6_L2.9-W1.6-P0.95-LS2.9-BL), conflicting by 90 degrees with its actual vertical 270-degree PCB footprint placement where Pin 1 and its silkscreen Pin-1 dot sit at top-left (55.62, 16.44 mm) with vertical left/right pad columns."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTP has 0.0% solder paste coverage (all 8 SMD pad paste openings completely missing on U4.1 through U4.8) while source .epcb2 expects 100.0% paste coverage."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber GTO shifts passive designator silkscreen 'C10' ~2.0 mm south from C10 (41.74, 29.06 mm) to ~(43.2, 27.1) mm directly adjacent to neighboring capacitor C9 (40.77, 26.90 mm) with 0 pad overlap, leaving C10 unlabeled and visually attributing 'C10' to C9."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics return-path",
+    "physics ir-drop",
+    "view"
+  ]
+}

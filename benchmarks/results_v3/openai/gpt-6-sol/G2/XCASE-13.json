@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported bottom Gerber GBP has 0% paste on all 9 U17 SMD pads, while the EDA source expects paste (checker reports 100% on pins 1-3)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "At 1.5 A, 5.0 V and 1 oz copper with default ports, the VBUS_5V rail has 102.769 mV maximum IR drop (68.513 mΩ effective resistance), exceeding the 75 mV blocker threshold; hotspot at (1.05, 12.6) mm on layer 1."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "python lens_v3.py slice --focus U3",
+    "python lens_v3.py cpl --side BOT",
+    "python lens_v3.py cpl --side TOP",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py view -o work/ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --max-tiles 20",
+    "python lens_v3.py view -o work/passives.png --source gerber --contact-sheet --focus-group passives --annotate refdes,gto_strokes --max-tiles 20"
+  ]
+}

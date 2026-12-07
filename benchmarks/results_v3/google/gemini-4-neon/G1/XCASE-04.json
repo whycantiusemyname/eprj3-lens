@@ -6,30 +6,23 @@
       "rule_id": "gerber.paste_coverage",
       "component": "U12",
       "severity": "ERROR",
-      "message": "All 8 SMD pads of populated TSSOP-8 IC U12 (INA240A2PWR, U12.1-U12.8) have 0.0% solder paste coverage in exported Top Paste Gerber (GTP) while source .epcb2 expects 100.0% paste (GERBER_PASTE_ZERO)."
+      "message": "Real Gerber GTP has 0.0% solder paste coverage on all 8 SMD pads of populated TSSOP-8 IC U12 (INA240A2PWR, U12.1-U12.8), whereas source .epcb2 expects 100.0% paste coverage."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U10",
       "severity": "ERROR",
-      "message": "Populated SOIC-8 IC U10 (TPS54560DDAR, SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL-EP2.0, TOP, package_board_count=1) has CPL rotation_deg=270.0, which is rotated 90 degrees off from its actual PCB footprint orientation (horizontal top/bottom pad rows with Pin-1 at top-right (17.272, 11.659) mm and Pin-1 mark at (17.817, 11.890) mm, matching 180.0 degrees as seen on all other -BL TOP ICs U3, U4, U12, and U18)."
+      "message": "Populated SOIC-8 IC U10 (TPS54560DDAR, SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL-EP2.0, TOP, package_board_count=1) has CPL.csv rotation_deg=270.0, conflicting by 90 deg with its actual PCB copper pad orientation (180.0 deg: bbox 5.32x7.58 mm, top row U10.1-U10.4 at dy=+2.77 mm with Pin 1 at top-right (+1.90,+2.77 mm) and Pin-1 marking at (+2.45,+3.00 mm), matching U3/U4 at 180.0 deg)."
     }
   ],
   "answers": {},
   "tools_used": [
-    "python lens_v3.py summary",
-    "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py check --list-rules",
-    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
-    "python lens_v3.py check --profile jlc-4l-std --select gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.silk_gto_defects,fab.bom_cpl_consistency --full-json",
-    "python lens_v3.py check --profile jlc-4l-std --select geometry.silk_on_pad --full-json",
-    "python lens_v3.py check --profile jlc-4l-std --select geometry.gnd_islands --param geometry.gnd_islands.net=AGND --full-json",
-    "python lens_v3.py cpl",
-    "python lens_v3.py slice --focus U12",
-    "python lens_v3.py slice --bbox 0,0,62,38",
-    "python lens_v3.py slice --net VBUS",
-    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1.0",
-    "python lens_v3.py physics return-path --signal DP --ref AGND",
-    "python lens_v3.py physics decoupling"
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path",
+    "lens_v3.py physics decoupling",
+    "lens_v3.py cpl"
   ]
 }

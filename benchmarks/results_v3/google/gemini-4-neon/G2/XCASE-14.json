@@ -3,49 +3,44 @@
   "board_verdict": "FAIL",
   "findings": [
     {
-      "rule_id": "gerber.solder_mask_bridge",
-      "component": "U1",
-      "severity": "ERROR",
-      "message": "In exported manufacturing Gerber GTS, QFN-128 IC U1 (CH32H417QEU6_C49363240) has a continuous merged solder-mask opening bridging across 3 adjacent fine-pitch SMD pins (U1.22, U1.23, and U1.24 along the bottom row), completely eliminating the solder-mask dams between pads 22-23 and 23-24 while source .epcb2 defines separate pad openings."
-    },
-    {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "In exported manufacturing Gerber GTO, QFN16 IC U2 (CH9441P) has its silkscreen Pin-1 dot removed from the bottom-left copper Pin-1 pad (U2.1 at ~28.04, 15.49 mm, matching .epcb2) and relocated 180 degrees to the diagonally opposite top-right corner (~30.18, 19.15 mm, beside the 'U2' designator)."
-    },
-    {
-      "rule_id": "visual.polarity_cpl_mismatch",
-      "component": "U3",
-      "severity": "ERROR",
-      "message": "Unique SOT-23-6 IC U3 (CH2003K, SOT-23-6_L2.9-W1.6-P0.95-LS2.9-BL, package_board_count=1) is placed on the PCB at 270.0 deg with copper Pin-1 (U3.1) and silkscreen Pin-1 dot at the top-left corner, but CPL.csv specifies rotation_deg=0.0 deg (a 90-degree orientation conflict)."
-    },
-    {
-      "rule_id": "gerber.paste_coverage",
-      "component": "U4",
-      "severity": "ERROR",
-      "message": "In exported manufacturing Gerber GTP, all 8 SMD pads (U4.1-U4.8) of populated SOP-8 IC U4 (GS8626-SR) have 0% solder paste coverage (8.83 mm^2 missing in GTP vs source .epcb2 expecting 100% paste coverage)."
+      "message": "In exported Gerber GTO, U2 (QFN16_3X3, CH9441P) has its Pin-1 silkscreen dot missing from the bottom-left corner adjacent to electrical Pin 1 (RX1_N at 28.04, 15.48 mm) and flipped 180 degrees to the opposite top-right corner (near 30.2, 19.1 mm, adjacent to Pins 8/9), conflicting with both the copper Pin-1 pad and the .epcb2 source silkscreen."
     },
     {
       "rule_id": "visual.silk_attribution_ambiguity",
       "component": "C10",
       "severity": "ERROR",
-      "message": "In exported manufacturing Gerber GTO, the silkscreen designator 'C10' is absent from its .epcb2 position beside C10 (41.74, 29.06 mm) and is displaced ~1.9 mm downward to (~44.2, 27.2 mm), sitting clear of copper pads yet directly adjacent to and aligned with neighboring capacitor C9 (41.24, 27.15 mm), creating clear assembly/rework misattribution risk."
+      "message": "In exported Gerber GTO, the silkscreen designator 'C10' is displaced ~1.8 mm downward from C10's body (41.74, 29.06 mm) to (43.7, 27.2 mm), sitting clear of copper pads yet directly adjacent to and visually closer to neighboring capacitor C9 (41.24, 27.15 mm), creating clear assembly/rework misidentification risk."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (CH2003K, SOT-23-6_L2.9-W1.6-P0.95-LS2.9-BL, unique package on board) is oriented vertically on the PCB with horizontal pads (1.07x0.53 mm) on left/right edges and Pin 1 at top-left (-1.15, +0.95 mm relative to center), corresponding to 270.0 degrees CCW from its 0-degree -BL footprint (0.53x1.07 mm pads, Pin 1 at bottom-left), whereas CPL.csv specifies rotation_deg=0.0 (90-degree rotation mismatch)."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTS, U1 (CH32H417QEU6, QFN-128) has a continuous merged solder-mask opening bridging across 3 adjacent SMD pins on its bottom edge — pins 22 (GND), 23 (XI), and 24 (XO) — completely removing the solder-mask dams between pads 22-23 and 23-24 while .epcb2 defines separate pad mask openings."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTP, populated 8-pin SMD IC U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL) has 0% solder paste coverage across all 8 SMD pads (U4.1-U4.8; 8.81 mm^2 source-only paste missing in GTP) while .epcb2 expects 100% paste coverage."
     }
   ],
   "answers": {},
   "tools_used": [
-    "python lens_v3.py summary",
-    "python lens_v3.py check --profile jlc-4l-std",
-    "python lens_v3.py cpl",
-    "python lens_v3.py slice --bbox 0,0,100,100",
-    "python lens_v3.py view --contact-sheet --focus-group all_ics",
-    "python lens_v3.py view --contact-sheet --focus-group polarized",
-    "python lens_v3.py view --contact-sheet --focus-group bottom_all",
-    "python lens_v3.py view --source gerber --preset top_check",
-    "python lens_v3.py view --source gerber --preset bottom_check --flip",
-    "python lens_v3.py view --compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO|GTL|GBL|G1|G2",
-    "python lens_v3.py physics ir-drop",
-    "python lens_v3.py physics return-path"
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py view",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path"
   ]
 }

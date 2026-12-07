@@ -6,20 +6,29 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "U3 pad 1 is at the upper left (11.908, 7.046 mm), where the source silkscreen places its dot. The exported GTO places the dot at the lower right beside pad 4, marking the opposite corner."
+      "message": "The source dot marks pin 1 (VSYS) at the upper left. The exported GTO dot sits at the opposite corner beside pin 4."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "A single exported GTS opening spans pins 2 through 4 on the lower edge of the QFN, removing both intervening mask dams."
     }
   ],
   "answers": {},
   "tools_used": [
+    "python lens_v3.py --help",
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-2l-std",
     "python lens_v3.py cpl",
-    "python lens_v3.py view --help",
     "python lens_v3.py slice",
-    "python lens_v3.py view --source gerber --layers GTS,GTO --focus-grid U1,U3,U4,Q1,X1,D1 --annotate pin1 --margin 0.65 --cols 3 --tile-size 400 -o work/parts.png",
-    "python lens_v3.py view --source eprj3 --layers GTS,GTO --focus-grid U1,U3,U4,Q1,X1,D1 --annotate pin1 --margin 0.65 --cols 3 --tile-size 400 -o work/source.png",
-    "python lens_v3.py view --source gerber --layers GTO --scale 35 --no-grid --no-labels --no-legend -o work/top.png",
-    "python lens_v3.py view --source gerber --layers GBO,GBS,GBP,G1,G2 --scale 22 --no-grid --no-labels --no-legend -o work/bottom.png",
-    "python lens_v3.py view --source gerber --layers GTP,GTO --focus-grid U1,U3,U4,Q1,X1,D1,D2,D3,LED1,PWR_LED,BOOT1,SW1 --cols 4 --tile-size 280 --annotate pin1,cpl_arrow -o work/placement.png"
+    "python lens_v3.py view --help",
+    "python lens_v3.py view -o work/g.png --source gerber --focus-grid U1,U3,U4,Q1,X1,D1,LED1,PWR_LED --layers GTL:0.5,GTO:1 --annotate pin1 --cols 4 --tile-size 360",
+    "python lens_v3.py view -o work/s.png --source eprj3 --focus-grid U1,U3,U4,Q1,X1,D1,LED1,PWR_LED --layers GTL:0.5,GTO:1 --annotate pin1 --cols 4 --tile-size 360",
+    "python lens_v3.py view -o work/m.png --source gerber --focus-grid U1,U3,U4 --layers GTS:1 --tile-size 360",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTL:0.25,GTO:1 --scale 38 --no-labels --no-grid",
+    "python lens_v3.py view -o work/u1mask.png --source gerber --focus U1 --margin 0.3 --layers GTS:1 --scale 100 --no-grid --no-labels",
+    "python lens_v3.py view -o work/bottom.png --source gerber --layers GBO:1,GBS:0.3,GBP:0.5,G1:1,G2:1 --scale 16 --no-grid --no-labels",
+    "python lens_v3.py view -o work/paste.png --source gerber --focus-grid U1,U3,U4,X1 --layers GTP:1 --tile-size 360"
   ]
 }

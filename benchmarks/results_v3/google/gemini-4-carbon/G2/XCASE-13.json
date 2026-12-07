@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Populated bottom-side DFN-8 IC U17 (LP5305AQVF, 9 SMD pads including EPAD) has 0.0% solder paste coverage across all 9 pads (U17.1-U17.9, 2.93 mm^2 missing paste) in exported Gerber GBP while .epcb2 expects 100.0% paste."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side MSOP-8 audio amplifier U6 (NS4150B_C189961, footprint MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL) has CPL.csv rotation_deg=90.0 deg, which is rotated 90 deg relative to its actual PCB footprint copper pads and Pin-1 mark (placed at 0.0 deg on BOT with horizontal top/bottom 4-pin rows and Pin-1 at mirrored top-right (+0.975, +2.146) mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

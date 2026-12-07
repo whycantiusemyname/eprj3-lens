@@ -1,0 +1,25 @@
+{
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics decoupling",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --compare-gerber",
+    "python lens_v3.py view -o work/pass.png --contact-sheet --focus-group passives --max-tiles 100 --tile-size 300 --cols 8",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py view -o work/u4.png --focus U4 --compare-gerber --annotate pin1,pin_num,cpl_arrow"
+  ],
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "component": "U4",
+      "rule_id": "gerber.paste_coverage",
+      "message": "Exported GTP has 0% paste on all eight U4 SMD pads, while the source expects paste.",
+      "severity": "ERROR"
+    }
+  ],
+  "answers": {},
+  "task_id": "XCASE-14"
+}

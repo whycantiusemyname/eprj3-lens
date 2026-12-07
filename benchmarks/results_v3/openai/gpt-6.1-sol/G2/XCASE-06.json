@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Exported GTO places U3's Pin-1 dot at the opposite corner near pad 4 (approximately x=14.75, y=4.40 mm), while electrical pad 1 is at (11.908, 7.046 mm). The source silkscreen dot is correctly beside pad 1; the GTO XOR comparison confirms a Gerber-only relocation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --source gerber --preset top_check --annotate pin1,pin_num,cpl_arrow,refdes --tile-size 850 --cols 3",
+    "python lens_v3.py slice --focus U3 --margin 1",
+    "python lens_v3.py view -o work/u3compare.png --focus U3 --margin 0.6 --preset top_check --compare-gerber --annotate pin1,pin_num,cpl_arrow --scale 180",
+    "python lens_v3.py view -o work/maskpaste.png --focus-grid U1,U3,U4 --source gerber --layers GTL:0.3,GTS:0.6,GTP:1.0 --annotate pin1 --tile-size 950 --cols 3",
+    "python lens_v3.py view -o work/silk.png --source eprj3 --layers GTL:0.35,GTO:1 --compare-gerber --scale 65",
+    "python lens_v3.py view -o work/u3silkdiff.png --focus U3 --margin 0.7 --compare-gerber --diff-layer GTO --annotate pin1,pin_num --scale 160",
+    "python lens_v3.py view -o work/source.png --source eprj3 --layers GTL:0.3,GTO:1.0 --scale 45 --no-labels",
+    "python lens_v3.py view -o work/gerber.png --source gerber --layers GTL:0.3,GTO:1.0 --scale 45 --no-labels",
+    "python lens_v3.py view -o work/bottom.png --source gerber --preset bottom_check --flip --scale 35 --no-labels",
+    "python lens_v3.py view -o work/sourceactive.png --focus-group active_ics --source eprj3 --preset top_check --annotate pin1,pin_num,cpl_arrow --tile-size 500 --cols 4",
+    "python lens_v3.py view -o work/pwr.png --focus PWR_LED --source gerber --preset top_check --annotate pin1,pin_num,cpl_arrow --margin 0.5 --scale 160"
+  ]
+}

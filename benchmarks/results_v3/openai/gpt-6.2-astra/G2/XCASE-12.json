@@ -3,28 +3,34 @@
   "board_verdict": "FAIL",
   "findings": [
     {
-      "rule_id": "gerber.paste_coverage",
-      "component": "U16",
-      "severity": "ERROR",
-      "message": "All six SMD pads have 0% paste coverage in the exported bottom stencil (GBP). The source expects paste on all six."
-    },
-    {
-      "rule_id": "visual.polarity_cpl_mismatch",
-      "component": "U6",
-      "severity": "ERROR",
-      "message": "The CPL specifies 90 degrees for U6. Its bottom-side MSOP-8 footprint is at 0 degrees, placing the component a quarter-turn from its pad rows."
-    },
-    {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U5",
       "severity": "ERROR",
-      "message": "In the mirrored bottom assembly view, the GBO dot is beside pad 5 and the notch is at the pad 4/5 end. Electrical pad 1 is at the diagonally opposite corner."
+      "message": "In the mirrored GBO view, the notch and dot mark the upper-left end. Electrical pin 1 is at the lower right, at (14.915, 22.392) mm."
     },
     {
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U13",
       "severity": "ERROR",
-      "message": "The exported GTO dot marks the corner beside pad 8. Electrical pad 1 and the source orientation mark are at the diagonally opposite corner."
+      "message": "The GTO dot marks the lower-left corner. Copper pin 1 is at the upper right, at (7.301, 34.081) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "The CPL specifies 90 degrees. The bottom-side MSOP footprint has horizontal pin rows and electrical pin 1 at (27.219, 12.052) mm, matching its mirrored BL footprint at 0 degrees."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "The exported GBS has one continuous opening across pins 6, 7 and 8 at x = 6.135 mm, eliminating both mask dams at 0.50 mm pitch."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "The source expects paste on all six SMD pads. The exported GBP gives all six pads 0% coverage."
     }
   ],
   "answers": {},
@@ -32,23 +38,10 @@
     "python lens_v3.py summary",
     "python lens_v3.py check --profile jlc-4l-std",
     "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U5",
     "python lens_v3.py slice --bbox 0,0,35.11,41.47",
-    "python lens_v3.py view -o work/ic.png --source gerber --focus-group active_ics --annotate pin1,cpl_arrow,gto_strokes --cols 4 --tile-size 280",
-    "python lens_v3.py view -o work/ic2.png --source gerber --focus-group active_ics --annotate pin1,cpl_arrow,gto_strokes --cols 4 --tile-size 280 --page 2",
-    "python lens_v3.py view -o work/masktop.png --source gerber --layers GTS:1 --focus-group top_ics --tile-size 240",
-    "python lens_v3.py view -o work/maskbot.png --source gerber --layers GBS:1 --focus-group bottom_ics --tile-size 240",
-    "python lens_v3.py view -o work/inner.png --source gerber --layers G1:1,G2:0.35",
-    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5",
-    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5",
-    "python lens_v3.py physics return-path --signal PA_35_USB_DP",
-    "python lens_v3.py view -o work/u13.png --source gerber --focus U13 --margin 0.7 --layers GTO:1,GTL:0.5 --annotate pin_num,pin1 --scale 150",
-    "python lens_v3.py view -o work/u5.png --source gerber --focus U5 --flip --margin 0.7 --layers GBO:1,GBL:0.5 --annotate pin_num,pin1 --scale 95",
-    "python lens_v3.py view -o work/rail.png --net VBUS_5V --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --no-labels",
-    "python lens_v3.py view -o work/pins.png --source gerber --focus-group all_ics --annotate pin_num,pin1,gto_strokes --margin 0.35 --cols 4 --tile-size 330",
-    "python lens_v3.py view -o work/src.png --source eprj3 --focus-grid U5,U13,U16 --annotate pin_num,pin1 --margin 0.4 --tile-size 330",
-    "python lens_v3.py view -o work/GTS.png --compare-gerber --diff-layer GTS --no-labels --scale 18",
-    "python lens_v3.py view -o work/GBS.png --compare-gerber --diff-layer GBS --no-labels --scale 18",
-    "python lens_v3.py view -o work/GTO.png --compare-gerber --diff-layer GTO --no-labels --scale 22",
-    "python lens_v3.py view -o work/GBO.png --compare-gerber --diff-layer GBO --no-labels --scale 22"
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref GND"
   ]
 }

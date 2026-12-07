@@ -1,0 +1,39 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Exported bottom paste Gerber GBP has 0% paste overlap on all six U16 SMD pads; source expects 100%."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "At 1.5 A, 5.0 V and 1 oz copper, DC analysis gives 102.769 mV maximum drop and 103.99 °C peak rise; hotspot near (1.05, 12.6) mm on top copper, with 0.203 mm choke traces."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl --side TOP",
+    "python lens_v3.py cpl --side BOT",
+    "python lens_v3.py slice --focus U16",
+    "python lens_v3.py slice --focus USB1",
+    "python lens_v3.py slice --bbox 0,0,18,21",
+    "python lens_v3.py slice --bbox 18,0,35.11,21",
+    "python lens_v3.py slice --bbox 0,21,18,41.47",
+    "python lens_v3.py slice --bbox 18,21,35.11,41.47",
+    "python lens_v3.py view -o work/active.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 500",
+    "python lens_v3.py view -o work/passives.png --contact-sheet --focus-group passives --preset silk_check --annotate refdes --tile-size 400 --max-tiles 24",
+    "python lens_v3.py view -o work/gerber_ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes --tile-size 500",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics ir-drop --net VSYS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py view -o work/vbus.png --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz --source eprj3",
+    "python lens_v3.py view -o work/u16_paste.png --focus U16 --preset smt_stencil --source gerber --annotate pin_num,refdes --scale 180"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Rev B source corrects U2's Pin-1 marker, but exported GBO is unchanged from Rev A: the dot remains at the opposite corner, near (78.136, 11.021) mm, while electrical pad 1 is at (74.731, 8.950) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B CPL specifies 0 degrees for populated U3, while its unchanged PCB footprint orientation is 270 degrees; the 90-degree mismatch conflicts with the six-pad copper and Pin-1 orientation."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "Rev B return-path analysis reports BLOCKER, connected=false, on L15 GND. UP_SS_TXA crosses a 3.158 mm continuous plane split from (67.340, 24.638) to (64.183, 24.638) mm; report represents this single severed plane split."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics return-path --rev b --help",
+    "python lens_v3.py physics ir-drop --rev b --help",
+    "python lens_v3.py view --rev b -o work/active.png --source gerber --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --tile-size 750",
+    "python lens_v3.py slice --rev b --focus U2 --margin 0.5",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py slice --rev b --focus U1 --margin 0",
+    "python lens_v3.py view --rev b -o work/r.png --source gerber --focus R2 --margin 2 --annotate refdes,pin1 --scale 180",
+    "python lens_v3.py view --rev b -o work/planes.png --source gerber --layers G1:0.8,G2:0.5 --scale 15",
+    "python lens_v3.py cpl --rev b --focus U3",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA --ref-layer L15",
+    "python lens_v3.py view --rev b -o work/u2compare.png --focus U2 --preset bottom_check --flip --compare-gerber --annotate pin1 --scale 120",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA --ref-layer 15",
+    "python lens_v3.py view --rev b -o work/g1.png --source gerber --layers G1 --scale 20",
+    "python lens_v3.py view --rev b -o work/sourceactive.png --source eprj3 --focus-group active_ics --annotate pin1,cpl_arrow --tile-size 450",
+    "python lens_v3.py view --rev b -o work/passives.png --source gerber --focus-group passives --max-tiles 80 --cols 8 --tile-size 400",
+    "python lens_v3.py view --rev b -o work/return.png --overlay return_path --overlay-net UP_SS_TXA --ref-layer 15 --scale 20",
+    "python lens_v3.py view --rev b -o work/u2gbo.png --source gerber --preset bottom_check --focus U2 --flip --annotate pin1 --margin 0.5 --scale 180"
+  ]
+}

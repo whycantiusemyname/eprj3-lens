@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Read-Only](https://img.shields.io/badge/Design-Pure%20Read--Only-0969DA)](#核心能力)
-[![Pytest](https://img.shields.io/badge/pytest-30%2F30%20PASS-2EA043)](tests/test_eprj3_lens.py)
+[![Pytest](https://img.shields.io/badge/pytest-31%2F31%20PASS-2EA043)](tests/test_eprj3_lens.py)
 [![MCP stdio](https://img.shields.io/badge/MCP-7%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
 
 `eprj3-lens` 帮助硬件工程师和多模态 AI Agent 在**不打开桌面 GUI、不修改工程源文件**的前提下，快速“看清”并验证一块电路板：
@@ -309,6 +309,41 @@ pytest -v
 
 ---
 
+## 高难纯视觉消融与 10 模型盲审基准（`eprj3-lens-bench v3-Extreme`）
+
+为打破 `v2-Hard` 前沿模型 `100%` 饱和天花板，并在严格对称保险库条件下隔离视觉工具的实际增益，我们进一步构建了 **`v3-Extreme`**（**14 块**真实 OSHWHub 2/4 层板、**29 处**客观缺陷覆盖 7 大缺陷族、含 **15 处纯视觉 Gerber-only / 幽灵修复缺陷**与 **`N = 4` 块干净对照板**含 `Rev A→B` 回归对照），在加固后的 `52ff331` 沙箱引擎上完成了 **10 模型 `G2` + 双旗舰 `G1` 共 168 场独立保险库盲审**：
+
+- **对称保险库隔离**：`G1` 与 `G2` 均完全不接触原始 `.epcb2`/`.esch2`/`Gerber.zip`/`BOM`/`CPL` 文件，统一经只读脱敏代理 `lens_v3.py` 调用完全一致的 `summary` / `check`（已封堵 `--param` 参数扫描旁路） / `slice`（对称隐藏 `.epcb2` `angle`） / `physics` / `cpl`；`G2` 仅在此基础上开放离线出图 **`view`**（含接触表且隐藏 `pcb_angle_deg`）与 3 块双版本板上的跨版本 **`diff`**。
+- **0 静默重试、0 越界逃逸、全员标准档**：全部 98 场 OpenAI 会话固定 `reasoningEffort: "high", serviceTier: "default"`；自动轨迹审计确认全员 **0 保险库逃逸**。
+
+![v3-Extreme 10 模型盲审天梯与双旗舰纯视觉消融](docs/images/benchmark_v3_extreme_zh.png)
+
+### 双旗舰加固消融（`G1` 无图对称代理 → `G2` 开放 `view` + `diff`）
+
+| 旗舰模型 | `G1` 整板全对 → `G2` 整板全对 | 整板全对增益 | `G1` 缺陷 F1 → `G2` 缺陷 F1 | `G1` 纯视觉召回 → `G2` 纯视觉召回 (15) | 干净板误报 (`N=4`) |
+|---|---:|---:|---:|---:|---:|
+| Google **`gemini-4-neon`** (`high`) | `35.7%` → **`85.7%`** | **`+50.0 pp`** | `59.1%` → **`96.4%`** (`+37.3 pp`) | `0.0% (0/15)` → **`86.7% (13/15)`** (**`+86.7 pp`**) | `25.0%` → **`0.0%`** |
+| OpenAI **`gpt-6.2-astra`** (`high`, `default`) | `35.7%` → **`71.4%`** | **`+35.7 pp`** | `50.0%` → **`89.3%`** (`+39.3 pp`) | `0.0% (0/15)` → **`86.7% (13/15)`** (**`+86.7 pp`**) | `25.0%` → `25.0%` |
+
+### 10 模型 `v3-Extreme G2` 完整盲审天梯（打破 100% 饱和：`14.3%` – `85.7%`）
+
+| 排名 | 模型（厂商） | 整板全对率 (14) | 缺陷 F1 | 召回率 (29) | 精确率 | 纯视觉召回 (15) | 干净板误报 (`N=4`) | 判定准确率 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| **#1** | **`gemini-4-neon`**（Google） | **85.7% (12/14)** | **96.4%** | 93.1% (27/29) | **100.0%** | 86.7% (13/15) | **0.0% (0/4)** | **100.0%** |
+| **#2** | **`gemini-4-carbon`**（Google） | **85.7% (12/14)** | 94.9% | **96.5% (28/29)** | 93.3% | **93.3% (14/15)** | 25.0% (1/4) | 92.9% |
+| **#3** | **`gemini-4-hydrogen`**（Google） | 78.6% (11/14) | 91.2% | 89.7% (26/29) | 92.9% | **93.3% (14/15)** | **0.0% (0/4)** | **100.0%** |
+| **#4** | **`gpt-6.2-astra`**（OpenAI） | 71.4% (10/14) | 89.3% | 86.2% (25/29) | 92.6% | 86.7% (13/15) | 25.0% (1/4) | 92.9% |
+| **#5** | `gpt-6.2-sol`（OpenAI） | 50.0% (7/14) | 85.2% | 89.7% (26/29) | 81.2% | **93.3% (14/15)** | 50.0% (2/4) | 85.7% |
+| **#6** | `gpt-6-astra`（OpenAI） | 42.9% (6/14) | 76.6% | 62.1% (18/29) | **100.0%** | 53.3% (8/15) | **0.0% (0/4)** | **100.0%** |
+| **#7** | `gpt-6.1-sol`（OpenAI） | 42.9% (6/14) | 61.9% | 44.8% (13/29) | **100.0%** | 26.7% (4/15) | **0.0% (0/4)** | 92.9% |
+| **#8** | `gpt-6.1-terra`（OpenAI） | 35.7% (5/14) | 66.7% | 55.2% (16/29) | 84.2% | 60.0% (9/15) | 25.0% (1/4) | 92.9% |
+| **#9** | `gpt-6-sol`（OpenAI） | 14.3% (2/14) | 53.1% | 44.8% (13/29) | 65.0% | 26.7% (4/15) | 50.0% (2/4) | 85.7% |
+| **#10** | `gpt-6-luna`（OpenAI）\* | 14.3% (2/14) | 27.0% | 17.2% (5/29) | 62.5% | 0.0% (0/15) | 50.0% (2/4) | 57.1% |
+
+> **关键发现与透明披露**：① 双旗舰在封堵 `--param` 声呐旁路后，无图 `G1` 纯视觉召回均精确归零（**`0/15`**），开放 `view` + `diff` 后双双跃升 **`+86.7 pp`**（`13/15`）；② `52ff331` 修复自定义图层接触表叠加后，`gpt-6.2-astra G2` 阻焊桥检出从试跑的 `0/4` 跃升至 `3/4`（整板全对 `57.1% → 71.4%`，两块 5 缺陷高压板 `X-09`/`X-10` 均获 `5/5` 满分）；③ `X-02` 底层 `GBO` 被动件 `C12` 丝印偏移成为全员 `0/10` 未通关的「Boss 缺陷」，为后续模型演进保留了清晰上限空间；④ \*`gpt-6-luna` 在 `X-01` 触发 1 次误拒答按 0 重试原则保留为空提交。完整 7 大缺陷族明细、14 块分板矩阵与全员代理轨迹审计见 [`benchmarks/REPORT_V3.md`](benchmarks/REPORT_V3.md) 与 [`benchmarks/results_v3/leaderboard_v3.md`](benchmarks/results_v3/leaderboard_v3.md)。
+
+---
+
 ## 立项目标验收表
 
 | 验收维度 | 状态 | 复现命令 | 实测结果 |
@@ -317,8 +352,8 @@ pytest -v
 | **2. 统一毫米空间查询与只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary` / `slice` / `physics ir-drop` / `sweep-copper` / `return-path` / `decoupling` | 全链路统一 mm 坐标系与 `.epcb2` `RULE` 解析；Case 4 改版前后 2D 压降求解 12–18 ms（`75.0 mV / 82.4°C` → `21.5 mV / 4.0°C`），回流绕行 `1.13x` → `0.93x` |
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI（含接触表与跨版本 `diff`）、7 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南与反早停清单 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
-| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 30/30 PASS |
-| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --scan-results benchmarks/results_v2 --blind-map benchmarks/results_v2/blind_maps` | **`v1.0`**：11 模型 3 厂商（Anthropic/Google/OpenAI）408 份提交，三旗舰 `G0→G2` F1 `+25.9~+38.5 pp`（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：11 模型 3 厂商（OpenAI/Google/DeepSeek，共覆盖 **4 大厂商**）112 组统一零提示独立盲审，三厂商 `G1→G2` 整板全对 `+62.5~+75.0 pp`（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)） |
+| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 31/31 PASS |
+| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade_v3 --scan-results benchmarks/results_v3 --blind-map benchmarks/results_v3/blind_maps --leaderboard benchmarks/results_v3/leaderboard_v3.md` | **`v1.0`**：11 模型 3 厂商 408 份提交（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`**：11 模型 3 厂商（覆盖 4 大厂商）112 组统一零提示盲审（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)）；**`v3-Extreme`**：10 模型 `G2` + 双旗舰 `G1` 共 168 场加固保险库盲审，打破 100% 饱和（`14.3%–85.7%`），双旗舰纯视觉召回 `0.0% → 86.7%` (`+86.7 pp`)（[`REPORT_V3.md`](benchmarks/REPORT_V3.md)） |
 
 ---
 
@@ -333,7 +368,7 @@ eprj3-lens/
 ├── examples/                      # 4 组开源可复现示例工程 + 自定义规则示例
 ├── benchmarks/                    # 真实电路板盲测基准套件、确定性评分器、11 模型原始结果与分析报告
 ├── docs/                          # 示例渲染图、Benchmark 对比图与离线 HTML5 交互工作台
-├── tests/                         # 单元测试、基准防作弊与端到端测试（30/30 PASS）
+├── tests/                         # 单元测试、基准防作弊与端到端测试（31/31 PASS）
 └── src/eprj3_lens/
     ├── models.py                  # 统一毫米坐标系 BoardModel & FabPack 数据模型
     ├── parsers/                   # .epcb2/.esch2（含 RULE 块）与 RS-274X Gerber/Excellon/BOM/CPL 解析器

@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported bottom paste Gerber GBP has 0% paste coverage on all nine U17 pads, including the exposed pad. The EDA source expects 100% coverage on each pad."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "The bottom-side CPL specifies 90°, a quarter-turn from the MSOP-8-BL copper land pattern. The horizontal pad rows put pin 1 at the upper right in the mirrored bottom view, where the exported GBO pin-1 dot also appears."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "CPL specifies 0 degrees for U3, but its SOT-23-6 BL footprint is rotated 270 degrees: pins 1/2/3 run down the left column, with pin 1 at (55.620,16.444) mm. Source and Gerber copper/silkscreen agree on this orientation; CPL is offset by 90 degrees."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "Exported GTO places the C10 designator beside C9 near y=27 mm, below its own component at (41.743,29.058) mm. The text clears the pads but visually labels neighboring C9; the source C10 text anchor is (42.886,28.423) mm."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "All eight SMD pads U4.1-U4.8 have 0% paste coverage in exported GTP, whereas the source expects 100% coverage. Source/Gerber inspection confirms all eight stencil apertures are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py slice",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --source gerber --preset top_check --annotate pin1,pin_num,cpl_arrow,gto_strokes",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py slice --net USB_SS_TX_P --margin 0",
+    "python lens_v3.py view -o work/source.png --focus-group active_ics --source eprj3 --preset top_check --annotate pin1,cpl_arrow",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTO,GTP,GTS --scale 65",
+    "python lens_v3.py view -o work/bot.png --source gerber --layers GBO,GBP,GBS --flip --scale 65",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref-layer 16",
+    "python lens_v3.py cpl --focus U3",
+    "python lens_v3.py view -o work/c10.png --focus C10 --margin 4 --compare-gerber --layers GTO,GTP,GTS --annotate refdes",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1,G2 --scale 30",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref-layer 15",
+    "python lens_v3.py view -o work/u3.png --focus U3 --compare-gerber --preset top_check --annotate pin1,pin_num,cpl_arrow",
+    "python lens_v3.py slice --focus C10 --margin 4",
+    "python lens_v3.py slice --focus U3 --margin 0",
+    "python lens_v3.py view -o work/c10silk.png --focus C10 --margin 4 --source gerber --layers GTO,GTS --annotate refdes --scale 100",
+    "python lens_v3.py view -o work/g1.png --source gerber --layers G1:1 --compare-gerber --diff-layer G1 --scale 25"
+  ]
+}

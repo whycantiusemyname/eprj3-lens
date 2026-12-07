@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (GS8626-SR, footprint SOP-8_L4.9-W3.9-P1.27-LS6.0-BL) has CPL rotation_deg=180.0 in CPL.csv, which conflicts by 90 degrees with its PCB footprint orientation: its body length L4.9 is vertical with pins 1-4 along the right column (Pin 1 at bottom-right, cx=57.546 mm, cy=41.910 mm, matching the bottom-right silkscreen Pin-1 markers) and pins 5-8 along the left column, corresponding to 90.0 degrees for a -BL package (compare U3 SOT-23-6...-BL at 270.0 deg with Pin 1 top-left and X1 ...-BL at 0.0 deg with Pin 1 bottom-left)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS power distribution rail (1.5 A, 5.0 V, 1 oz copper, default ports USB1 -> F1) exhibits a BLOCKER DC IR-drop of 108.225 mV (>= 75.0 mV threshold; min voltage 4.89178 V, R_eff 72.15 mOhm, max current density 243.15 A/mm2) caused by a severe serpentine narrow-neck copper choke bottleneck in the VBUS copper pour on inner layer L15 around (44.015, 12.339) mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path",
+    "lens_v3.py view"
+  ]
+}

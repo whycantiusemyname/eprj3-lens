@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Populated LDO U3 (ME6217C33M5G, SOT-23-5) has electrical copper Pin 1 (VSYS) at top-left (11.908, 7.046) mm, but its Top silkscreen (GTO) Pin-1 dot in both Revision B .epcb2 and exported Gerber GTO remains unfixed at bottom-right (14.78, 4.45) mm adjacent to Pin 4 (14.508, 5.146) mm (180-degree opposite corner)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Populated QSPI flash U4 (W25Q32JVUUIQ, USON-8) has electrical copper Pin 1 (QSPI_SS) at bottom-left (24.200, 5.293) mm. Although Revision B .epcb2 moved the silkscreen Pin-1 dot to (24.210, 4.513) mm near Pin 1, exported manufacturing Gerber GTO was not re-exported and still carries the stale Revision A Pin-1 dot at top-right (27.650, 8.350) mm adjacent to Pin 5 (180-degree opposite corner)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Populated MOSFET Q1 (DMG1012T-7, SOT-523-3_L1.6-W0.8-P1.00-LS1.6-BR) has a Revision B CPL.csv rotation regression to 180.0 deg (was 90.0 deg in Revision A), conflicting by 90 deg with its actual 90.0 deg PCB footprint orientation (Pin 1 at top-right (14.889, 15.890) mm, Pin 2 at top-left (13.889, 15.890) mm, Pin 3 at bottom-center (14.390, 14.590) mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "diff",
+    "cpl",
+    "view",
+    "slice",
+    "physics"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL on TOP at 54.864, 43.815 mm) is oriented at 90.0 deg on the PCB (vertical pin columns at x=52.182 and 57.546 mm with horizontal 1.865x0.63 mm pads, Pin 1 at bottom-right 57.546, 41.910 mm matching the bottom silkscreen U-notch and bottom-right Pin-1 dot), but CPL.csv specifies rotation_deg=180.0 (a 90 deg rotation mismatch perpendicular to the copper pads)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Main 5.0 V rail VBUS (1.5 A, 1 oz / 35 um copper, default ports USB1 -> F1) has a serpentine narrow-neck copper choke bottleneck carved into its L15 (G1) inner copper pour (x=42..50 mm, y=8.5..12.5 mm), causing a BLOCKER DC IR-drop of max_ir_drop_mv=108.225 mV (>= 75.0 mV threshold; R_eff=72.15 mOhm, hotspot at 44.015, 12.339 mm on L15 with J=243.15 A/mm^2)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Exported GBO places the U2 Pin-1 dot at the upper-left corner beside pins 10/11 in the mirrored bottom view, opposite electrical pad 1 at the lower-right. The source PCB correctly places the dot beside pad 1; the manufacturing silkscreen is inconsistent with the source and copper."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py view -o work/active.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --compare-gerber",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U3 --margin 0.2",
+    "python lens_v3.py view -o work/active-gerber.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,cpl_arrow",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1:0.7,G2:0.7 --scale 20",
+    "python lens_v3.py view -o work/top.png --source gerber --preset top_check --scale 35",
+    "python lens_v3.py view -o work/bot.png --source gerber --preset bottom_check --flip --scale 35",
+    "python lens_v3.py slice --focus U1 --margin 0",
+    "python lens_v3.py view -o work/u2-compare.png --focus U2 --compare-gerber --annotate pin1 --scale 100",
+    "python lens_v3.py view -o work/u2-gbo.png --source gerber --focus U2 --layers GBL:0.4,GBO:1 --flip --annotate pin1,pin_num --scale 120",
+    "python lens_v3.py view -o work/inner-source.png --layers L15:0.8,L16:0.8 --scale 20",
+    "python lens_v3.py physics return-path --signal P1_SS_TXA --ref-layer 15",
+    "python lens_v3.py view -o work/inner-src.png --layers G1:0.8,G2:0.8 --scale 20",
+    "python lens_v3.py view -o work/u2-source.png --focus U2 --layers GBL:0.4,GBO:1 --flip --annotate pin1,pin_num --scale 120",
+    "python lens_v3.py view -o work/source-top.png --preset top_check --scale 30",
+    "python lens_v3.py view -o work/source-bot.png --preset bottom_check --flip --scale 30",
+    "python lens_v3.py physics return-path --signal UP_SS_TXA --ref-layer 15"
+  ]
+}

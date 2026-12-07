@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated INA240A2PWR U12 has 0% solder paste coverage on all eight SMD pads in exported GTP, while the .epcb2 source expects 100% coverage; Gerber microscope confirms all eight paste openings are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view (eprj3 and gerber; top/bottom contact sheets; GTO/GBO/GTS/GBS/GTP/GBP/G1/G2)",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py physics return-path --signal DP --ref AGND --ref-layer 15",
+    "python lens_v3.py physics return-path --signal DN --ref AGND --ref-layer 15"
+  ]
+}

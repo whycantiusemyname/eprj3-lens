@@ -4,22 +4,13 @@
   "findings": [],
   "answers": {},
   "tools_used": [
-    "python lens_v3.py summary --rev b",
-    "python lens_v3.py check --rev b --profile jlc-4l-std",
-    "python lens_v3.py check --rev a --profile jlc-4l-std",
-    "python lens_v3.py diff --out-dir work/diff_out --render --render-mode both --max-hotspots 12",
-    "python lens_v3.py cpl --rev b",
-    "python lens_v3.py cpl --rev a",
-    "python lens_v3.py slice --rev b",
-    "python lens_v3.py view --rev b --contact-sheet --focus-group all_ics",
-    "python lens_v3.py view --rev b --contact-sheet --focus-group polarized",
-    "python lens_v3.py view --rev b --contact-sheet --focus-group top_all",
-    "python lens_v3.py view --rev b --contact-sheet --focus-group bottom_all",
-    "python lens_v3.py view --rev b --source gerber",
-    "python lens_v3.py view --rev b --compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO|GTL|GBL|G1|G2",
-    "python lens_v3.py view --rev b --overlay ir_drop",
-    "python lens_v3.py view --rev b --overlay return_path",
-    "python lens_v3.py physics ir-drop --rev b",
-    "python lens_v3.py physics return-path --rev b"
+    "lens_v3.py summary",
+    "lens_v3.py diff",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py view",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path"
   ]
 }

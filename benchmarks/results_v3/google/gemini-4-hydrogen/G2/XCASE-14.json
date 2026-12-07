@@ -1,0 +1,48 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTO, U2 (CH9441P, QFN16_3X3) has its silkscreen Pin-1 dot placed at the top-right corner (~30.4, 19.2 mm) near pins 8/9—180 degrees opposite its actual electrical copper Pin-1 pad (pin 1, RX1_N at 28.038, 15.484 mm at the bottom-left corner), whereas .epcb2 placed the dot at the bottom-left."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTO, passive designator silkscreen 'C10' is displaced downward from C10 (41.743, 29.058 mm) to ~ (43.6, 27.2 mm), sitting clear of copper pads but directly adjacent to C9 (41.235, 27.153 mm) and C7, creating assembly/rework misidentification risk."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTS, U1 (CH32H417QEU6, QFN-128, 0.35 mm pitch) has a continuous merged solder-mask opening bridging across 3 adjacent SMD pins (U1.22 GND, U1.23 XI, U1.24 XO), completely removing the solder-mask dam/web between pins 22-23 and 23-24."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTP, U4 (GS8626-SR, SOP-8) has 0.0% solder paste coverage across all 8 SMD pads (U4.1 through U4.8), whereas .epcb2 expects 100.0% paste coverage."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VCC",
+      "severity": "ERROR",
+      "message": "2D DC IR-drop analysis on VCC (1.5 A, 5.0 V, 35 um / 1 oz copper, source F1 to sink U2) shows max_ir_drop_mv = 77.917 mV (>= 75.0 mV threshold), effective_resistance = 51.945 mOhm, max_current_density = 468.18 A/mm2, and max_delta_t_c = 118.76 C (BLOCKER) at a narrow 0.152 mm trace bottleneck near (32.915, 19.089 mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics decoupling",
+    "python lens_v3.py view"
+  ]
+}

@@ -3,16 +3,10 @@
   "board_verdict": "FAIL",
   "findings": [
     {
-      "rule_id": "visual.polarity_cpl_mismatch",
-      "component": "U6",
-      "severity": "ERROR",
-      "message": "The bottom-side MSOP-8 footprint is at 0 degrees. The CPL specifies 90 degrees, rotating U6 by a quarter turn relative to its pads."
-    },
-    {
       "rule_id": "gerber.paste_coverage",
       "component": "U17",
       "severity": "ERROR",
-      "message": "The exported bottom stencil (GBP) has no paste openings on any of U17's nine pads, although the PCB source specifies paste."
+      "message": "The exported bottom paste layer (GBP) has 0% coverage on all nine U17 pads, including pins 1 through 8 and the exposed pad. The source footprint expects solder paste."
     }
   ],
   "answers": {},
@@ -21,18 +15,18 @@
     "python lens_v3.py check --profile jlc-4l-std",
     "python lens_v3.py cpl",
     "python lens_v3.py slice --bbox 0,0,35.11,41.47",
-    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber --annotate pin1,gto_strokes --tile-size 320 --cols 4 -o work/ics.png",
-    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber --annotate pin1,gto_strokes --tile-size 320 --cols 4 --page 2 -o work/others.png",
-    "python lens_v3.py view --focus-grid U6,U9,U13,U14,U5,U3 --source eprj3 --annotate pin1 --margin 0.7 --cols 3 --tile-size 320 -o work/source.png",
-    "python lens_v3.py view --source gerber --layers GTL,GTS,GTP,GTO --scale 25 -o work/top.png",
-    "python lens_v3.py view --source gerber --layers GBL,GBS,GBP,GBO --flip --scale 25 -o work/bottom.png",
-    "python lens_v3.py view --source gerber --focus U17 --layers GBL,GBP --compare-gerber --diff-layer GBP -o work/paste.png",
-    "python lens_v3.py view --source gerber --layers G1,G2 --scale 20 -o work/inner.png",
-    "python lens_v3.py physics return-path --signal PA_35_USB_DP",
-    "python lens_v3.py physics return-path --signal CH_USB_DP",
+    "python lens_v3.py slice --net VBUS_5V",
+    "python lens_v3.py view --source gerber --focus-group active_ics --cols 5 --tile-size 240 --max-tiles 45 --annotate pin1,gto_strokes,cpl_arrow -o work/ics.png",
+    "python lens_v3.py view --source gerber --layers G1,G2 --scale 16 -o work/planes.png",
+    "python lens_v3.py view --source gerber --layers GTO,GBO --scale 20 -o work/silk.png",
     "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5",
     "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5",
-    "python lens_v3.py view --net VBUS_5V --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --no-labels --scale 24 -o work/drop.png",
-    "python lens_v3.py view --layers G2 --overlay return_path --overlay-net CH_USB_DP --signal-layer 2 --ref-layer 16 --no-labels --scale 24 -o work/return.png"
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref-layer 15",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py view --source eprj3 --net VBUS_5V --layers GTL,GBL --highlight-nets VBUS_5V --dim-others 0.1 --scale 20 -o work/rail.png",
+    "python lens_v3.py view --source gerber --focus-grid U5,U13,U17,U6,U9,U16,U1,U3,U18,U15,U4,LED3,U14,U2,U19 --cols 5 --tile-size 240 --margin 0.5 --annotate pin1 --no-grid -o work/pin.png",
+    "python lens_v3.py view --source eprj3 --focus-grid U5,U13,U17,U6,U9,U16,U1,U3,U18,U15,U4,LED3,U14,U2,U19 --cols 5 --tile-size 240 --margin 0.5 --annotate pin1 --no-grid -o work/src.png",
+    "python lens_v3.py view --source gerber --focus-group top_ics --layers GTS --cols 4 --tile-size 240 --margin 0.4 -o work/topmask.png",
+    "python lens_v3.py view --source gerber --focus-group bottom_ics --layers GBS --cols 4 --tile-size 240 --margin 0.4 -o work/botmask.png"
   ]
 }

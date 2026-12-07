@@ -6,17 +6,17 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "In the real exported bottom silkscreen Gerber (GBO), U2 (CH211D, QFN-20 on BOT) has its Pin-1 indicator dot missing from electrical copper Pin 1 (74.73, 8.95 mm) and instead placed 180 degrees at the opposite corner near Pins 10/11 and the U2 designator (~78.1, 11.1 mm), whereas the .epcb2 source places the Pin-1 silkscreen dot correctly adjacent to Pin 1 (~74.4, 8.5 mm)."
+      "message": "In exported Gerber GBO (bottom silkscreen), U2 (CH211D, QFN-20 on BOT) is missing the Pin-1 silkscreen dot next to copper Pin 1 (at ~74.3, 8.5 mm, which is present in .epcb2) and instead has a Gerber-only Pin-1 dot placed at the diagonally opposite corner between Pins 10 and 11 (at ~78.1, 11.0 mm, flipped 180 deg relative to electrical Pin 1)."
     }
   ],
   "answers": {},
   "tools_used": [
-    "lens_v3.py summary",
-    "lens_v3.py check --profile jlc-4l-std",
-    "lens_v3.py cpl",
-    "lens_v3.py slice",
-    "lens_v3.py physics ir-drop",
-    "lens_v3.py physics return-path",
-    "lens_v3.py view"
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "view",
+    "physics ir-drop",
+    "physics return-path"
   ]
 }

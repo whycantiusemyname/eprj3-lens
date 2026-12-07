@@ -1,0 +1,29 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Rev B CPL rotation is 0° while the PCB footprint/pad orientation is 270° (90° mismatch); diff confirms the CPL rotation changed from Rev A 270° without a corresponding PCB rotation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary --rev b",
+    "lens_v3.py check --rev b --profile jlc-4l-std",
+    "lens_v3.py physics decoupling --rev b",
+    "lens_v3.py diff --out-dir work/diff_out --render --max-hotspots 8",
+    "lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0 --copper 1 --max-drop-mv 75",
+    "lens_v3.py physics return-path --rev b --signal USB3_TX_N --ref GND --signal-layer 2 --ref-layer 16",
+    "lens_v3.py cpl --rev b --focus U1",
+    "lens_v3.py cpl --rev b --focus U2",
+    "lens_v3.py cpl --rev b --focus U3",
+    "lens_v3.py slice --rev b --focus U3",
+    "lens_v3.py view --rev b --source gerber --focus U3 --margin 3 --annotate pin1,pin_num,refdes,cpl_arrow --layers GBO,GBS,GBL",
+    "lens_v3.py view --rev b --source gerber --focus U2 --margin 3 --annotate pin1,pin_num,refdes,cpl_arrow --layers GBO,GBS,GBL",
+    "lens_v3.py view --rev b --source gerber --focus R1 --margin 4 --annotate refdes --layers GTO,GTS,GTL",
+    "lens_v3.py view --rev b --source eprj3 --focus U3 --margin 3 --annotate pin1,pin_num,refdes,cpl_arrow --layers GBO,GBS,GBL"
+  ]
+}

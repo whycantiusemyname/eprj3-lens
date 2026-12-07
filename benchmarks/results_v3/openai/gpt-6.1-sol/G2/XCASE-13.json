@@ -1,0 +1,22 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported GBP has 0% solder paste coverage on all nine U17 SMD pads, including pins 1-8 and the exposed pad; the EDA source expects paste openings. Source-versus-Gerber microscope comparison confirms the complete omission."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref-layer 15"
+  ]
+}

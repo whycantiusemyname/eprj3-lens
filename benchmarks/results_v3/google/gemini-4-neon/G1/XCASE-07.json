@@ -6,23 +6,23 @@
       "rule_id": "gerber.paste_coverage",
       "component": "U16",
       "severity": "ERROR",
-      "message": "Populated 6-pad bottom-side IC U16 (LTR-303ALS-01, TDFN-6_L2.0-W2.0-P0.65-BL) has 0.0% solder paste coverage on all 6 SMD pads (U16.1-U16.6) in exported Gerber GBP while .epcb2 expects 100.0% paste (GERBER_PASTE_ZERO)."
+      "message": "Populated 6-pin SMD IC U16 (LTR-303ALS-01, TDFN-6_L2.0-W2.0-P0.65-BL, BOT) has 0.0% solder paste coverage on all 6 SMD pads (U16.1-U16.6) in exported Gerber GBP while .epcb2 expects 100.0% paste (paste_disabled=false)."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U6",
       "severity": "ERROR",
-      "message": "Populated bottom-side IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, unique package on board) has CPL.csv rotation_deg=90.0, conflicting by 90 degrees with its PCB copper pads and Pin-1 marking dot: pins 1-4 run along the top edge (y=+2.146 mm) with Pin 1 at top-left (-0.975, +2.146) mm and marking at (-1.500, +2.450) mm, corresponding to 0.0 deg on BOT (matching U16 TDFN-6-BL at 0.0 deg, whereas U5/U17 at 90.0 deg have pins 1-4 along the left edge)."
+      "message": "Populated 8-pin SMD IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, BOT, package_board_count=1) has CPL.csv rotation_deg=90.0, conflicting by 90 deg with its actual PCB copper pad layout and Pin-1 mark orientation (0.0 deg: Pin 1 at rel (-0.975, +2.146) mm and marking at (-1.500, +2.450) mm with pins 1-4 along +Y, matching BOT -BL at 0.0 deg like U16 rather than 90.0 deg like U5/U17/U19 which place Pin 1 at (-X, -Y) with pins along -X)."
     }
   ],
   "answers": {},
   "tools_used": [
-    "summary",
-    "check",
-    "cpl",
-    "slice",
-    "physics ir-drop",
-    "physics return-path",
-    "physics decoupling"
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py check --profile universal",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path"
   ]
 }

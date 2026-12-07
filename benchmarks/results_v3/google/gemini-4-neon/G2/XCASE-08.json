@@ -6,14 +6,18 @@
   "tools_used": [
     "lens_v3.py summary",
     "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py check --profile universal",
     "lens_v3.py cpl",
     "lens_v3.py slice",
-    "lens_v3.py view --compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO|GTL|GBL",
-    "lens_v3.py view --contact-sheet --focus-group active_ics|polarized|connectors|passives",
-    "lens_v3.py view --source gerber",
-    "lens_v3.py view --overlay ir_drop",
-    "lens_v3.py view --overlay return_path",
     "lens_v3.py physics ir-drop",
-    "lens_v3.py physics return-path"
+    "lens_v3.py physics return-path",
+    "lens_v3.py view --contact-sheet --focus-group active_ics",
+    "lens_v3.py view --contact-sheet --focus-group polarized",
+    "lens_v3.py view --contact-sheet --focus-group connectors",
+    "lens_v3.py view --source gerber",
+    "lens_v3.py view --compare-gerber --diff-layer",
+    "lens_v3.py view --compare-gerber --compare-mode side_by_side",
+    "lens_v3.py view --overlay ir_drop",
+    "lens_v3.py view --overlay return_path"
   ]
 }

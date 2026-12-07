@@ -1,0 +1,32 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py diff",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view --rev b -o work/active.png --contact-sheet --focus-group active_ics --source gerber --annotate pin1,pin_num,cpl_arrow --tile-size 700",
+    "python lens_v3.py view --rev b -o work/source.png --contact-sheet --focus-group active_ics --source eprj3 --annotate pin1,pin_num,cpl_arrow --tile-size 550",
+    "python lens_v3.py slice --rev b --focus R2 --margin 3",
+    "python lens_v3.py slice --rev b --focus U1 --margin 0",
+    "python lens_v3.py slice --rev b --net GND --margin 0",
+    "python lens_v3.py view --rev b -o work/r.png --source gerber --preset top_check --bbox 59,13,71,20 --annotate refdes",
+    "python lens_v3.py view --rev b -o work/top.png --source gerber --preset top_check --scale 30",
+    "python lens_v3.py view --rev b -o work/bot.png --source gerber --preset bottom_check --flip --scale 30",
+    "python lens_v3.py view --rev b -o work/planes.png --source gerber --layers G1:0.8,G2:0.5 --scale 20",
+    "python lens_v3.py view --rev b -o work/g1.png --source gerber --layers IN1:1 --scale 20",
+    "python lens_v3.py view --rev b -o work/g2.png --source gerber --layers IN2:1 --scale 20",
+    "python lens_v3.py view --rev b -o work/ref.png --source eprj3 --layers IN1:0.5,IN2:1 --scale 20",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py physics return-path --rev b --signal P1_SS_TXA --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal P2_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal P3_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal P1_SS_RXA --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXA --signal-layer 2 --ref-layer 16"
+  ]
+}

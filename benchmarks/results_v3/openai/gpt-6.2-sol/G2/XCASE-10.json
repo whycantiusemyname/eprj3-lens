@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U8",
+      "severity": "ERROR",
+      "message": "Exported GTS merges pins 3, 4, and 5 into a single solder-mask opening. The PCB source has separate openings."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Exported GTP has 0% paste coverage on all eight SMD pads. The PCB source specifies 100% coverage on each pad."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U10",
+      "severity": "ERROR",
+      "message": "The CPL specifies 270 degrees. Copper pad 1 and the silkscreen dot are at the upper-right corner, matching the 180-degree orientation of the other DDA PowerPAD placements on the board."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

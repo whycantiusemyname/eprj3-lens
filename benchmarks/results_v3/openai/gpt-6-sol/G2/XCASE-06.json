@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "Exported top solder-mask Gerber GTS has one continuous opening across adjacent U1 bottom-edge SMD pins 2–4, removing both intervening mask dams; the copper pads remain separate."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view --source gerber --layers GTS --focus U1 --scale 100",
+    "python lens_v3.py view --source gerber --layers GTP --focus U1 --scale 100",
+    "python lens_v3.py view --source gerber --layers GTO --scale 50",
+    "python lens_v3.py view --source gerber --layers GTS --focus U3 --scale 170",
+    "python lens_v3.py view --source gerber --layers GTS --focus U4 --scale 170",
+    "python lens_v3.py view --source gerber --layers GTP --focus U3 --scale 170",
+    "python lens_v3.py view --source gerber --layers GTP --focus U4 --scale 170",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U1 --margin 1",
+    "python lens_v3.py slice --focus U3 --margin 1",
+    "python lens_v3.py slice --focus U4 --margin 1",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics",
+    "python lens_v3.py view --contact-sheet --focus-group polarized",
+    "python lens_v3.py view --contact-sheet --focus-group passives",
+    "python lens_v3.py view --source gerber --focus U1 --compare-gerber",
+    "python lens_v3.py view --source gerber --focus U3 --compare-gerber",
+    "python lens_v3.py view --source gerber --focus U4 --compare-gerber"
+  ]
+}

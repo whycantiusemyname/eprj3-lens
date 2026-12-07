@@ -1,0 +1,21 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --compare-gerber --tile-size 850",
+    "python lens_v3.py slice --focus U3 --margin 1",
+    "python lens_v3.py view -o work/gerber.png --source gerber --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --tile-size 650",
+    "python lens_v3.py view -o work/full.png --source gerber --layers GTL:0.2,GTO:1 --annotate refdes --scale 65",
+    "python lens_v3.py view -o work/mask.png --source gerber --focus-grid U1,U3,U4 --layers GTL:0.25,GTS:0.8 --tile-size 700 --margin 0.5",
+    "python lens_v3.py view -o work/paste.png --source gerber --focus-grid U1,U3,U4,X1 --layers GTL:0.25,GTP:0.8 --tile-size 600 --margin 0.5",
+    "python lens_v3.py view -o work/bottom.png --source gerber --layers GBL:0.3,GBO:1,GBS:0.3,GBP:0.7 --flip --scale 40",
+    "python lens_v3.py view -o work/source.png --layers GTL:0.2,GTO:1 --scale 40",
+    "python lens_v3.py view -o work/pwr.png --focus PWR_LED --compare-gerber --annotate pin1,pin_num,cpl_arrow --margin 0.5 --scale 180"
+  ]
+}

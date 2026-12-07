@@ -1,0 +1,31 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py cpl --package SOT",
+    "python lens_v3.py cpl --package QFN",
+    "python lens_v3.py cpl --package USON",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --compare-gerber --tile-size 650",
+    "python lens_v3.py view -o work/polarized.png --contact-sheet --focus-group polarized --annotate pin1,pin_num,net,refdes,cpl_arrow,gto_strokes --compare-gerber --tile-size 650",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --focus U3",
+    "python lens_v3.py slice --focus U4",
+    "python lens_v3.py slice --focus Q1",
+    "python lens_v3.py view -o work/u1_gtp.png --source gerber --layers GTP --focus U1 --annotate pin1,pin_num,refdes --scale 120",
+    "python lens_v3.py view -o work/u3_gtp.png --source gerber --layers GTP --focus U3 --annotate pin1,pin_num,refdes --scale 180",
+    "python lens_v3.py view -o work/u4_gtp.png --source gerber --layers GTP --focus U4 --annotate pin1,pin_num,refdes --scale 180",
+    "python lens_v3.py view -o work/u1_gts.png --source gerber --layers GTS --focus U1 --annotate pin1,pin_num,refdes --scale 120",
+    "python lens_v3.py view -o work/u4_gts.png --source gerber --layers GTS --focus U4 --annotate pin1,pin_num,refdes --scale 180",
+    "python lens_v3.py view -o work/u1_gto.png --source gerber --layers GTO --focus U1 --annotate pin1,pin_num,refdes --scale 140",
+    "python lens_v3.py view -o work/u3_gto.png --source gerber --layers GTO --focus U3 --annotate pin1,pin_num,refdes --scale 200",
+    "python lens_v3.py view -o work/u4_gto.png --source gerber --layers GTO --focus U4 --annotate pin1,pin_num,refdes --scale 200",
+    "python lens_v3.py view -o work/top_gto.png --source gerber --layers GTO --bbox 0,0,51,21 --annotate pin1,refdes --scale 70",
+    "python lens_v3.py view -o work/bottom_silk.png --source gerber --layers GBO --bbox 0,0,51,21 --scale 50",
+    "python lens_v3.py view -o work/bottom_mask.png --source gerber --layers GBS --bbox 0,0,51,21 --scale 50",
+    "python lens_v3.py view -o work/bottom_paste.png --source gerber --layers GBP --bbox 0,0,51,21 --scale 50"
+  ]
+}

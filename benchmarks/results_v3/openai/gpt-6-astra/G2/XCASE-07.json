@@ -1,0 +1,42 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS contains a serpentine narrow-neck copper bottleneck on L15 between USB1 and F1. At 1.5 A, 5.0 V and 1 oz copper with default ports, the solver reports BLOCKER: max_ir_drop_mv=108.225 (exceeding 75.0 mV), effective resistance=72.15 mOhm, hotspot=(44.015,12.339) mm on L15. The source G1 view confirms the serpentine choke."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --source gerber --preset top_check --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 900",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py slice --focus U4",
+    "python lens_v3.py slice --net USB_SS_TX_P",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py view -o work/source.png --focus-group active_ics --source eprj3 --preset top_check --annotate pin1,cpl_arrow --tile-size 450",
+    "python lens_v3.py slice --focus USB1 --margin 0",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1,G2 --scale 25",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTL:0.3,GTO --annotate refdes --scale 40",
+    "python lens_v3.py view -o work/bot.png --source gerber --layers GBL:0.3,GBO --flip --annotate refdes --scale 40",
+    "python lens_v3.py physics return-path --signal TX1_P --ref-layer 15",
+    "python lens_v3.py physics return-path --signal RX1_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py view -o work/power.png --source eprj3 --layers L15 --bbox 35,6,52,16 --scale 65",
+    "python lens_v3.py view -o work/power-gerber.png --source gerber --layers G1 --bbox 35,6,52,16 --compare-gerber --diff-layer G1 --scale 65",
+    "python lens_v3.py view -o work/power.png --source eprj3 --layers G1 --bbox 35,6,52,16 --scale 65",
+    "python lens_v3.py view -o work/stencil.png --source gerber --focus-group all_ics --layers GTL:0.25,GTP:0.8,GTS:0.3 --tile-size 450",
+    "python lens_v3.py physics return-path --signal RX2_P --ref-layer 15",
+    "python lens_v3.py physics return-path --signal TX2_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/inner2.png --source eprj3 --layers G2 --scale 25",
+    "python lens_v3.py view -o work/source-top.png --source eprj3 --layers GTL:0.3,GTO --scale 25",
+    "python lens_v3.py view -o work/source-bot.png --source eprj3 --layers GBL:0.3,GBO --flip --scale 25",
+    "python lens_v3.py view -o work/bottom-mfg.png --source gerber --layers GBL:0.2,GBS:0.3,GBP:0.8 --flip --scale 25"
+  ]
+}

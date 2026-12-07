@@ -6,30 +6,34 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U2",
       "severity": "ERROR",
-      "message": "Rev B corrected the source dot, but the exported GBO retains the Rev A dot at (78.136, 11.021) mm, diagonally opposite copper pad 1 at (74.731, 8.950) mm."
+      "message": "Rev B corrected the source pin-1 mark to (74.326, 8.481) mm beside pad 1 at (74.731, 8.950) mm. The exported GBO still places the mark at the opposite corner, (78.136, 11.021) mm."
     },
     {
       "rule_id": "visual.polarity_cpl_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "The Rev B CPL rotates U3 to 0 degrees while its bottom-side footprint remains at 270 degrees, a 90-degree placement error."
+      "message": "The bottom-side CPL rotation changed from 270 to 0 degrees while the PCB footprint remains at 270 degrees, producing a 90-degree placement error."
     },
     {
       "rule_id": "physics.return_path_split",
       "component": "UP_SS_TXA",
       "severity": "ERROR",
-      "message": "The exported G1 plane has a 3.158 mm gap under UP_SS_TXA at (65.761, 24.638) mm. The L15 GND return-path solver reports connected=false and BLOCKER."
+      "message": "The exported G1 ground plane has a 3.158 mm gap beneath UP_SS_TXA at (65.761, 24.638) mm. The return-path solver reports disconnected endpoints and BLOCKER severity."
     }
   ],
   "answers": {},
   "tools_used": [
-    "python lens_v3.py summary",
+    "python lens_v3.py summary --rev b",
     "python lens_v3.py diff",
-    "python lens_v3.py check",
-    "python lens_v3.py slice",
-    "python lens_v3.py cpl",
-    "python lens_v3.py view",
-    "python lens_v3.py physics ir-drop",
-    "python lens_v3.py physics return-path"
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py slice --rev b --focus U2",
+    "python lens_v3.py slice --rev b --bbox 64,0,68,27",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXB",
+    "python lens_v3.py view --rev b --source gerber --layers G1,G2 --bbox 59,0,73,27 --scale 15 -o work/planes.png",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes --cols 4 --tile-size 210 -o work/active.png",
+    "python lens_v3.py view --rev b --source gerber --bbox 60,12,68,19 --preset top_check --annotate refdes --scale 75 -o work/r2.png"
   ]
 }

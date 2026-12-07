@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated TSSOP-8 IC U12 (INA240A2PWR) has 0.0% solder paste coverage (all 8 SMD pad paste apertures U12.1-U12.8 completely missing, 4.00 mm2 source-only mismatch) in exported Gerber GTP while .epcb2 expects 100.0% paste."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U8",
+      "severity": "ERROR",
+      "message": "Populated ESSOP-10 IC U8 (CH224K) has a continuous merged solder-mask opening in exported Gerber GTS bridging across 3 adjacent SMD pins U8.3 (AGND), U8.4 (DP), and U8.5 (DN), completely removing the inter-pad solder-mask dams."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U10",
+      "severity": "ERROR",
+      "message": "Populated SOIC-8-EP IC U10 (TPS54560DDAR, footprint SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL-EP2.0) has CPL.csv rotation_deg=270.0 deg, rotated 90 deg off from its actual 180.0 deg horizontal PCB footprint/copper pad orientation (Pin 1 at top-right (+1.90, +2.77) mm matching GTO Pin-1 indicator)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

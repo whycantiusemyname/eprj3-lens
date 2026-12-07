@@ -1,0 +1,33 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "U12 (INA240A2PWR, TSSOP-8) has 0% exported GTP solder paste on all eight SMD pads, while the PCB source expects 100% coverage. Source-versus-Gerber GTP XOR inspection confirms all eight openings are missing."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py slice",
+    "python lens_v3.py view -o work/active.png --source gerber --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --cols 4 --tile-size 520",
+    "python lens_v3.py view -o work/source.png --focus-group active_ics --annotate pin1,pin_num,cpl_arrow --cols 4 --tile-size 520 --max-tiles 30",
+    "python lens_v3.py view -o work/rest.png --source gerber --focus-grid D6,D2,C1,C2,C12,C50 --annotate pin1,pin_num,cpl_arrow --cols 3 --tile-size 500",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1oz",
+    "python lens_v3.py view -o work/inner1.png --source gerber --layers G1 --compare-gerber --compare-layer G1",
+    "python lens_v3.py view -o work/inner2.png --source gerber --layers G2",
+    "python lens_v3.py view -o work/paste.png --focus U12 --compare-gerber --diff-layer GTP --annotate pin1,pin_num",
+    "python lens_v3.py view -o work/silk.png --source gerber --layers GTO,GBO --scale 25",
+    "python lens_v3.py physics return-path --signal DP --ref AGND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal DN --ref AGND --signal-layer 1 --ref-layer 15"
+  ]
+}

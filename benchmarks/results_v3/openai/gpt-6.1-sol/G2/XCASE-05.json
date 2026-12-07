@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view -o work/active.png --focus-group active_ics --source gerber --preset top_check --annotate pin1,pin_num,refdes,cpl_arrow --tile-size 900 --cols 3",
+    "python lens_v3.py view -o work/passives.png --focus-group passives --source gerber --preset silk_check --annotate refdes --tile-size 600 --max-tiles 48 --cols 6",
+    "python lens_v3.py slice --bbox 0,0,51,21",
+    "python lens_v3.py view -o work/source.png --focus-group active_ics --source eprj3 --preset top_check --annotate pin1,pin_num,cpl_arrow --tile-size 650 --cols 3",
+    "python lens_v3.py view -o work/maskpaste.png --focus-grid U1,U3,U4 --source gerber --layers GTL:0.4,GTS:0.7,GTP:1 --annotate pin1,pin_num --tile-size 1000 --cols 3",
+    "python lens_v3.py view -o work/whole.png --source gerber --preset silk_check --scale 100 --no-labels",
+    "python lens_v3.py view -o work/remaining.png --focus-grid PWR_LED,SW1 --source gerber --preset top_check --annotate pin1,pin_num,cpl_arrow --tile-size 800",
+    "python lens_v3.py slice --focus D1 --margin 0.6",
+    "python lens_v3.py view -o work/silkdiff.png --compare-gerber --diff-layer GTO --scale 70",
+    "python lens_v3.py view -o work/bottom.png --source gerber --preset bottom_check --flip --scale 60",
+    "python lens_v3.py view -o work/stencil_other.png --source gerber --focus-grid Q1,X1,BOOT1,SW1 --layers GTL:0.4,GTP:1 --tile-size 600 --cols 2 --annotate pin_num"
+  ]
+}

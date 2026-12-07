@@ -1,0 +1,16 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py check --rev a --profile jlc-4l-std",
+    "python lens_v3.py physics return-path --rev a",
+    "python lens_v3.py physics ir-drop --rev a",
+    "python lens_v3.py slice --focus U13",
+    "python lens_v3.py check --rev a --profile jlc-4l-std --select visual.silk_pin1_mismatch,visual.silk_attribution_ambiguity,visual.polarity_cpl_mismatch,gerber.solder_mask_bridge,gerber.paste_coverage",
+    "python lens_v3.py view -o work\\\\silk.png --source gerber --preset silk_check",
+    "python lens_v3.py view -o work\\\\paste.png --source gerber --preset smt_stencil"
+  ]
+}

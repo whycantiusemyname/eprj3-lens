@@ -1,0 +1,21 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 1.5 A and 5.0 V, the VBUS analysis reports a BLOCKER max IR drop of 108.225 mV (threshold 75 mV), with the bottleneck hotspot at (44.015, 12.339) mm on layer 15."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py cpl --focus U1",
+    "python lens_v3.py cpl --focus U2",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow"
+  ]
+}

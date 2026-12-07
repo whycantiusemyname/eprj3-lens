@@ -1,0 +1,25 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Exported Gerber GTP has 0% solder paste openings on all eight SMD pads U12.1–U12.8; source board expects 100% paste per pad."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "python lens_v3.py physics return-path --signal USB2_SS_TX_P --ref GND",
+    "python lens_v3.py physics decoupling",
+    "python lens_v3.py cpl --focus L1",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage",
+    "python lens_v3.py physics return-path --signal USB2_SS_TX_P --signal-layer 16 --ref GND --ref-layer 15",
+    "python lens_v3.py view -o work/u12.png --source gerber --preset top_check --focus U12 --annotate pin1,pin_num,net,refdes"
+  ]
+}

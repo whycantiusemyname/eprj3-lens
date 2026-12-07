@@ -1,0 +1,46 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Populated bottom-side IC U5 (CH340N, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL) has actual electrical copper Pin 1 (CH_USB_DP) at (14.915, 22.392) mm (bottom-right in mirrored bottom view), whereas its BOT_SILK / exported Gerber GBO silkscreen U-notch and Pin-1 dot are rotated 180 degrees to the opposite Pin 4/5 end (dot adjacent to Pin 5 CH_3V3 at ~(18.8, 25.9) mm)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U13",
+      "severity": "ERROR",
+      "message": "Populated top-side IC U13 (LSM6DS3TR-C, LGA-14_L3.0-W2.5-P0.50-TL) has actual electrical copper Pin 1 (GND) at the top-right corner (7.301, 34.081) mm, whereas in the exported Gerber GTO layer the top-right Pin-1 indicators are absent and the silkscreen Pin-1 dot is placed at the opposite bottom-left corner (~(5.05, 31.30) mm adjacent to Pins 7/8)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL) has CPL.csv rotation_deg=90.0 degrees, which is rotated 90 degrees relative to its actual 0.0-degree horizontal PCB footprint and copper pad orientation (Pin 1 PA_42 at offset (-0.975, +2.146) mm with pins 1-4 horizontal along y=+2.146 mm)."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Populated bottom-side IC U17 (LP5305AQVF, DFN-8_L2.0-W2.0-P0.50-BL-EP) has a continuous merged solder-mask opening in exported Gerber GBS bridging across 3 adjacent 0.50 mm-pitch SMD pins (Pins 6, 7, and 8), completely removing the solder-mask dam between adjacent pads."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Populated bottom-side 6-pin IC U16 (LTR-303ALS-01, TDFN-6_L2.0-W2.0-P0.65-BL) has 0% solder paste coverage in exported Gerber GBP (all 6 SMD pad paste openings U16.1-U16.6 are completely missing) while .epcb2 specifies 100% paste coverage."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py view"
+  ]
+}

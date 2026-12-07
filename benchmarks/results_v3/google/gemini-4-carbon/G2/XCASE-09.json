@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Gerber-only Pin-1 silkscreen mismatch on U3 (ETA2807, SOT-23-6, Bottom layer): electrical copper Pin 1 (GND) is at (67.532, 17.145) mm where .epcb2 places the Pin-1 dot at ~(66.85, 17.25) mm, whereas exported Bottom Silkscreen Gerber (GBO) omits that dot and places the Pin-1 dot 180 deg opposite at ~(70.12, 14.44) mm adjacent to Pin 4 ($1N9390 at 69.432, 14.547 mm)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "A continuous 3.20 mm wide full-board vertical split/slot (x = 32.14 to 35.34 mm, center x ~ 33.74 mm) completely severs the inner GND reference plane L15 (G1) into two disconnected halves directly beneath Top-layer USB 3.0 SuperSpeed differential signals P1_SS_RXA/RXB/TXA/TXB and P2_SS_RXA/RXB/TXA/TXB, causing a BLOCKER return-path discontinuity (connected=false)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics return-path",
+    "physics ir-drop",
+    "view"
+  ]
+}

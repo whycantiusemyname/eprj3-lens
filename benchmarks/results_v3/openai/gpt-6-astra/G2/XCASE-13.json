@@ -1,0 +1,36 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported GBP has 0% paste on all nine U17 SMD pads, including pins 1-8 and the center pad, while source paste is enabled. Source-to-Gerber XOR confirms 2.6499 mm² of missing paste at U17."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view -o work/ics.png --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow,gto_strokes --compare-gerber",
+    "python lens_v3.py physics --help",
+    "python lens_v3.py slice --focus U17 --margin 1",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py view -o work/gerber_ics.png --source gerber --contact-sheet --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow --max-tiles 40 --cols 5 --tile-size 400",
+    "python lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "python lens_v3.py view -o work/u17paste.png --focus U17 --source gerber --diff-layer GBP --flip --annotate pin1,pin_num",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py view -o work/planes.png --source gerber --layers G1,G2",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py view -o work/power.png --net VBUS_5V --highlight-nets VBUS_5V --layers GTL,GBL,G1,G2 --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --ref-layer 15",
+    "python lens_v3.py view -o work/paste_diff.png --focus U17 --compare-gerber --diff-layer GBP --layers GBL,GBP --flip",
+    "python lens_v3.py view -o work/inner.png --source eprj3 --layers G1,G2 --compare-gerber --diff-layer G1",
+    "python lens_v3.py view -o work/silk.png --source gerber --layers GTO,GBO --no-labels",
+    "python lens_v3.py view -o work/inner2.png --compare-gerber --diff-layer G2 --layers G2"
+  ]
+}

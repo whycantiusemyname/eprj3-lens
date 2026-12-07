@@ -1,0 +1,25 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Exported Gerber GBP has 0% solder paste opening on U16's SMD pads; the source expects 100% coverage."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py check --rev a --profile jlc-4l-std",
+    "python lens_v3.py physics return-path --rev a",
+    "python lens_v3.py physics ir-drop --rev a",
+    "python lens_v3.py cpl --rev a",
+    "python lens_v3.py slice --rev a --focus U16",
+    "python lens_v3.py view -o work/u16.png --rev a --source gerber --preset assembly --focus U16 --annotate pin1,pin_num,net,refdes,cpl_arrow",
+    "python lens_v3.py view -o work/all_ics.png --rev a --source gerber --preset assembly --contact-sheet --focus-group active_ics --annotate pin1,pin_num,cpl_arrow",
+    "python lens_v3.py physics ir-drop --rev a --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics return-path --rev a --signal USB3_SS_TX_P"
+  ]
+}

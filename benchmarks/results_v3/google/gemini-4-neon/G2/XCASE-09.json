@@ -6,23 +6,23 @@
       "rule_id": "visual.silk_pin1_mismatch",
       "component": "U3",
       "severity": "ERROR",
-      "message": "Gerber-only bottom silkscreen (GBO) defect on U3 (ETA2807, SOT-23-6, BOT): electrical copper Pin-1 (1:GND) is at the top-right corner in mirrored bottom view (where .epcb2 correctly places the Pin-1 dot), but real exported Gerber GBO removes that dot and places the Pin-1 silkscreen dot at the opposite corner (180 deg flipped) adjacent to Pin-4 (4:$1N9390)."
+      "message": "Exported bottom silkscreen Gerber (GBO) for U3 (ETA2807, SOT-23-6 on BOT at (68.48, 15.85) mm) is missing the Pin-1 dot adjacent to actual copper Pin 1 (1:GND, top-right in mirrored bottom view, dx=-0.95 mm, dy=+1.30 mm) and instead places the circular Pin-1 dot 180 degrees diagonally opposite at Pin 4 (4:$1N9390, bottom-left in mirrored bottom view, dx=+0.95 mm, dy=-1.30 mm), conflicting with both copper Pin 1 and .epcb2."
     },
     {
       "rule_id": "physics.return_path_split",
       "component": "P1_SS_RXA",
       "severity": "ERROR",
-      "message": "Inner GND reference plane L15 (G1, verified in both .epcb2 and real exported Gerber G1) has a continuous ~3.20 mm wide vertical split (X ~ 32.14-35.45 mm) completely severing the plane across the full board height. USB 3.0 SuperSpeed top-layer nets crossing this split (P1_SS_RXA, P1_SS_RXB, P1_SS_TXA, P1_SS_TXB, P2_SS_RXA, P2_SS_TXA) fail physics return-path with BLOCKER severity (connected=false, gap_length_mm=3.20 mm at (33.74, 22.29) mm on P1_SS_RXA)."
+      "message": "A continuous ~3.20 mm wide vertical slot at x=32.1-35.4 mm completely severs the adjacent inner GND reference plane (L15/G1) across the full board height, causing a BLOCKER return-path discontinuity (connected=false) for USB 3.0 SuperSpeed differential lanes P1_SS_RXA/B, P1_SS_TXA/B, P2_SS_RXA/B, and P2_SS_TXA/B (gap 3.18-3.20 mm on L15)."
     }
   ],
   "answers": {},
   "tools_used": [
-    "lens_v3.py summary",
-    "lens_v3.py check --profile jlc-4l-std",
-    "lens_v3.py cpl",
-    "lens_v3.py slice",
-    "lens_v3.py physics return-path",
-    "lens_v3.py physics ir-drop",
-    "lens_v3.py view"
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
   ]
 }

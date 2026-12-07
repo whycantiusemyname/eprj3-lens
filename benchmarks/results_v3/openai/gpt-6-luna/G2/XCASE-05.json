@@ -1,0 +1,12 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py check --rev a --profile jlc-2l-std",
+    "python lens_v3.py view --rev a -o work/ics.png --source gerber --preset top_check --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow",
+    "python lens_v3.py view --rev a -o work/stencil.png --source gerber --preset smt_stencil --focus-group active_ics --annotate pin1,pin_num,refdes,cpl_arrow"
+  ]
+}

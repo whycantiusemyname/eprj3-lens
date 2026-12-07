@@ -1,0 +1,45 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The exported GTO pin-1 dot is at the lower-right corner by pad 4. Copper pin 1 is at the upper-left corner (11.908, 7.046 mm), where the PCB source places the dot."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "The exported GTS merges pins 2, 3, and 4 into one continuous opening on the lower edge of the QFN, removing both solder-mask dams present in the PCB source."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view --compare-gerber --diff-layer GTO -o work/gto_diff.png --scale 45",
+    "python lens_v3.py view --compare-gerber --diff-layer GBO -o work/gbo_diff.png --scale 45",
+    "python lens_v3.py view --source eprj3 --focus-grid U1,U3,U4,Q1,D1,D2,D3,PWR_LED,X1 --layers GTL:0.65,GTO:1 --annotate pin1,cpl_arrow --cols 3 --tile-size 530 -o work/active_cad.png",
+    "python lens_v3.py view --source gerber --focus-grid U1,U3,U4,Q1,D1,D2,D3,PWR_LED,X1 --layers GTL:0.65,GTO:1 --annotate pin1,cpl_arrow --cols 3 --tile-size 530 -o work/active_fab.png",
+    "python lens_v3.py view --source gerber --focus-grid U1,U3,U4,X1,SW1,BOOT1 --layers GTL:0.35,GTS:0.55,GTP:0.85 --cols 3 --tile-size 520 -o work/smt_fab.png",
+    "python lens_v3.py slice --focus U3 --margin 0.05",
+    "python lens_v3.py slice --bbox 0,0,51,21",
+    "python lens_v3.py view --source gerber --layers G1:1,G2:1 -o work/inner_fab.png --scale 25",
+    "python lens_v3.py view --compare-gerber --diff-layer GTS -o work/gts_diff.png --scale 32",
+    "python lens_v3.py view --compare-gerber --diff-layer GBS -o work/gbs_diff.png --scale 32",
+    "python lens_v3.py view --compare-gerber --diff-layer GTP -o work/gtp_diff.png --scale 32",
+    "python lens_v3.py view --compare-gerber --diff-layer GBP -o work/gbp_diff.png --scale 32",
+    "python lens_v3.py view --source gerber --focus-grid U1,U3,U4 --layers GTS:1 --cols 3 --tile-size 550 -o work/gts_ics.png",
+    "python lens_v3.py view --source gerber --focus U3 --layers GTO:1,GTS:0.45 --annotate pin_num --margin 0.6 --scale 160 -o work/u3_gerber.png",
+    "python lens_v3.py view --source eprj3 --focus U3 --layers GTO:1,GTS:0.45 --annotate pin_num --margin 0.6 --scale 160 -o work/u3_source.png",
+    "python lens_v3.py view --source gerber --focus LED1 --layers GTL:0.45,GTO:1 --annotate pin1,cpl_arrow --margin 0.6 --scale 160 -o work/led1_gerber.png",
+    "python lens_v3.py view --source gerber --focus U1 --layers GTS:1,GTO:0.65 --annotate pin_num --margin 0.3 --scale 155 -o work/u1_mask.png",
+    "python lens_v3.py view --compare-gerber --diff-layer GTS --focus U1 --margin 0.3 --scale 155 -o work/u1_mask_diff.png",
+    "python lens_v3.py view --source gerber --layers GTO:1 --no-labels -o work/gto_clean.png --scale 45",
+    "python lens_v3.py view --source eprj3 --layers GTO:1 --no-labels -o work/gto_source_clean.png --scale 45"
+  ]
+}

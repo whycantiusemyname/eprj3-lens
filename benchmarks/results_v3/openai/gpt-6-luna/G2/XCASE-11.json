@@ -1,0 +1,21 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Revision B moves the R2 silkscreen designator to (63.434, 15.738) mm, where it is 1.036 mm from neighboring L1 and 1.567 mm from R2, placing it closer to the neighboring component and creating attribution ambiguity."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.silk_gto_defects,fab.bom_cpl_consistency",
+    "python lens_v3.py diff",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5",
+    "python lens_v3.py cpl --rev b --focus U1",
+    "python lens_v3.py cpl --rev b --focus U2"
+  ]
+}

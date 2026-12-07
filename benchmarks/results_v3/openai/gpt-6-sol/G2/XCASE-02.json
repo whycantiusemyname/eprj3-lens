@@ -1,0 +1,44 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Exported bottom GBO silkscreen Pin-1 dot is at the upper-left of U2 in mirrored bottom view, while electrical copper pad 1 is at the lower-right; the EDA source shows the dot at the correct lower-right location."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py cpl --focus U1",
+    "python lens_v3.py cpl --focus U2",
+    "python lens_v3.py cpl --focus U3",
+    "python lens_v3.py cpl --focus U5",
+    "python lens_v3.py cpl --focus U6",
+    "python lens_v3.py cpl --focus Q1",
+    "python lens_v3.py cpl --focus Q2",
+    "python lens_v3.py slice --bbox 0,0,95,28",
+    "python lens_v3.py view -o work/u2b.png --focus U2 --source gerber --preset bottom_check --flip --annotate pin1,pin_num,refdes,cpl_arrow,gto_strokes --scale 180",
+    "python lens_v3.py view -o work/u2source.png --focus U2 --source eprj3 --preset bottom_check --flip --annotate pin1,pin_num,refdes,cpl_arrow --scale 180",
+    "python lens_v3.py physics return-path --signal P1_SS_TXA",
+    "python lens_v3.py physics return-path --signal P1_SS_TXB",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA",
+    "python lens_v3.py physics return-path --signal P1_SS_RXB",
+    "python lens_v3.py physics return-path --signal P2_SS_TXA",
+    "python lens_v3.py physics return-path --signal P2_SS_TXB",
+    "python lens_v3.py physics return-path --signal P2_SS_RXA",
+    "python lens_v3.py physics return-path --signal P2_SS_RXB",
+    "python lens_v3.py physics return-path --signal P3_SS_TXA",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB",
+    "python lens_v3.py physics return-path --signal P3_SS_RXA",
+    "python lens_v3.py physics return-path --signal P3_SS_RXB",
+    "python lens_v3.py physics return-path --signal P4_SS_TXA",
+    "python lens_v3.py physics return-path --signal P4_SS_TXB",
+    "python lens_v3.py physics return-path --signal P4_SS_RXA",
+    "python lens_v3.py physics return-path --signal P4_SS_RXB"
+  ]
+}
