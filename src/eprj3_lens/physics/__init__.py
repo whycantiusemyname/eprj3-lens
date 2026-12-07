@@ -4,6 +4,7 @@ from .decoupling import (
     auto_discover_decoupling_specs,
     evaluate_all_decoupling_loops,
     evaluate_decoupling_loop,
+    is_signal_net_for_decoupling,
 )
 from .formulas import (
     classify_thermal_severity,
@@ -79,4 +80,5 @@ __all__ = [
     "auto_discover_decoupling_specs",
     "evaluate_decoupling_loop",
     "evaluate_all_decoupling_loops",
+    "is_signal_net_for_decoupling",
 ]

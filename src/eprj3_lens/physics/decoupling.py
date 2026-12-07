@@ -5,13 +5,15 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy import sparse
 from scipy.sparse.csgraph import dijkstra
+from shapely.geometry import Point
 
 from ..models import BoardModel, Pad, Point2D
+from ..spatial import pad_to_polygon
 from .models import (
     DecouplingLoopResult,
     DecouplingSpec,
@@ -23,6 +25,77 @@ from .rasterizer import RasterGrid, rasterize_net_from_board
 _GND_NET_NAMES = frozenset({"GND", "PGND", "AGND", "DGND"})
 _IC_REF_RE = re.compile(r"^U(?:\d|_|$)", re.IGNORECASE)
 _CAP_REF_RE = re.compile(r"^C(?:P)?(?:\d|_|$)", re.IGNORECASE)
+
+_POWER_NET_RE = re.compile(
+    r"^(?:"
+    r"[+\-]?\d+(?:[._]\d+)?V\d*"
+    r"|[+\-]?\d+V\d+"
+    r"|VCC|VDD|VBUS|VBAT|VOUT|VIN|VSYS|VREG|VREF|VPP|VEE|VCORE|VCCA|VCCB|VDDA|VDDD|VDDIO|IOVDD"
+    r"|AVDD|DVDD|PVDD|AVCC|DVCC|PWR|POWER|QI_RECT|LDO|BUCK|BOOST|BAT"
+    r")(?:$|[_\-./0-9+])",
+    re.IGNORECASE,
+)
+
+_SIGNAL_CONTROL_SUFFIX_RE = re.compile(
+    r"(?:^|[_\-./])(?:EN|RST|RESET|NRST|NRESET|SRST|BOOT\d*|CLK|XTAL\d*|OSC\d*|SDA|SCL|TXD?|RXD?|MISO|MOSI|SWDIO|SWCLK)$",
+    re.IGNORECASE,
+)
+
+_SIGNAL_NET_EXACT = frozenset({
+    "EN", "CHIP_EN", "CHIP_PU", "D+", "D-", "DP", "DM", "TX", "RX", "TXD", "RXD",
+    "SDA", "SCL", "MISO", "MOSI", "SCK", "SCLK", "CS", "NSS", "RST", "RESET", "NRST",
+    "NRESET", "SRST", "BOOT", "SWDIO", "SWCLK", "TCK", "TMS", "TDI", "TDO", "TRST",
+    "XIN", "XOUT", "XTAL", "OSC", "CLK", "RF", "LNA", "ANT", "INT", "IRQ",
+})
+
+_SIGNAL_NET_PREFIX_RE = re.compile(
+    r"^(?:"
+    r"XTAL|OSC|XIN|XOUT|CLK|MCLK|SCLK|BCLK|LRCLK|HCLK|PCLK"
+    r"|RF|LNA|ANT"
+    r"|CHIP_EN|CHIP_PU|EN(?=[_\-./0-9])"
+    r"|RST|RESET|NRST|NRESET|SRST|BOOT"
+    r"|USB_D[PMN+\-]?|USB_P|USB_N"
+    r"|SWD(?:IO|CLK)?|JTAG"
+    r"|I2C|SPI|UART|USART|CAN|ETH|MIPI|QSPI|SDIO"
+    r"|TXD?|RXD?|SDA|SCL"
+    r"|GPIO|IO"
+    r")(?:$|[_\-./0-9+])",
+    re.IGNORECASE,
+)
+
+
+def is_signal_net_for_decoupling(net_name: str) -> bool:
+    """Return True if ``net_name`` is clearly a non-power signal/clock/RF/reset net.
+
+    Used by ``auto_discover_decoupling_specs`` (when ``include_signal_nets=False``)
+    to skip crystal load caps, RF matching caps, reset RC caps, and bus ESD/filter caps
+    while keeping all power rails (including custom power net names).
+    """
+    raw = (net_name or "").strip()
+    if not raw:
+        return False
+    norm = raw.lstrip("/~!").strip().upper()
+    if not norm:
+        return False
+    if norm in _SIGNAL_NET_EXACT:
+        return True
+    # Explicit power-rail prefixes are kept unless they carry an explicit control-signal suffix
+    if _POWER_NET_RE.match(norm):
+        if _SIGNAL_CONTROL_SUFFIX_RE.search(norm):
+            return True
+        return False
+    if _SIGNAL_NET_PREFIX_RE.match(norm):
+        return True
+    if _SIGNAL_CONTROL_SUFFIX_RE.search(norm):
+        return True
+    return False
+
+
+def _is_large_pad(pad: Optional[Pad]) -> bool:
+    """Return True for EPADs or large pads (>= 1.5 mm) needing multi-point copper anchoring."""
+    if pad is None:
+        return False
+    return bool(pad.is_epad or max(pad.width, pad.height) >= 1.5)
 
 
 def _is_gnd_net(net_name: str) -> bool:
@@ -45,7 +118,8 @@ class _NetCopperGraph:
     node_x_mm: np.ndarray  # float64 (n_total,)
     node_y_mm: np.ndarray  # float64 (n_total,)
     board_thickness_mm: float
-    _dist_cache: Dict[int, np.ndarray] = field(default_factory=dict)
+    _dist_cache: Dict[Any, np.ndarray] = field(default_factory=dict)
+    _pad_nodes_cache: Dict[str, List[int]] = field(default_factory=dict)
 
     @property
     def n_nodes(self) -> int:
@@ -68,36 +142,124 @@ class _NetCopperGraph:
         d2 = (self.node_x_mm - pt_mm[0]) ** 2 + (self.node_y_mm - pt_mm[1]) ** 2
         return int(np.argmin(d2))
 
+    def pad_copper_nodes(self, pad: Pad, preferred_layer: Optional[int] = None) -> List[int]:
+        """Return all active copper graph nodes covered by a large pad / EPAD polygon."""
+        if self.n_nodes == 0:
+            return []
+        cache_key = f"{pad.pad_id}:{preferred_layer}"
+        cached = self._pad_nodes_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        pg = pad_to_polygon(pad)
+        eff_pitch = self.grid.pitch_mm
+        pg_tol = pg.buffer(eff_pitch * 0.25)
+        bx0, by0, bx1, by1 = pg_tol.bounds
+        iy0, ix0 = self.grid.xy_to_ij(bx0, by0)
+        iy1, ix1 = self.grid.xy_to_ij(bx1, by1)
+        y_lo, y_hi = min(iy0, iy1), max(iy0, iy1)
+        x_lo, x_hi = min(ix0, ix1), max(ix0, ix1)
+
+        xs, ys = self.grid.coords_1d()
+        if preferred_layer is not None and preferred_layer in self.node_maps:
+            target_layers = [preferred_layer]
+        elif pad.layer_id in self.node_maps:
+            target_layers = [pad.layer_id]
+        else:
+            target_layers = list(self.grid.layers)
+
+        found: List[int] = []
+        seen: set[int] = set()
+        for iy in range(y_lo, y_hi + 1):
+            py = float(ys[iy])
+            for ix in range(x_lo, x_hi + 1):
+                px = float(xs[ix])
+                if not pg_tol.covers(Point(px, py)):
+                    continue
+                for lid in target_layers:
+                    nid = int(self.node_maps[lid][iy, ix])
+                    if nid >= 0 and nid not in seen:
+                        seen.add(nid)
+                        found.append(nid)
+
+        if not found:
+            sn = self.snap_node((pad.cx, pad.cy), preferred_layer=preferred_layer)
+            if sn is not None:
+                found = [sn]
+        found.sort()
+        self._pad_nodes_cache[cache_key] = found
+        return found
+
     def shortest_distance(
         self,
         p1_mm: Point2D,
         p2_mm: Point2D,
         p1_layer: Optional[int] = None,
         p2_layer: Optional[int] = None,
+        *,
+        p1_pad: Optional[Pad] = None,
+        p2_pad: Optional[Pad] = None,
     ) -> float:
-        """Compute shortest 3D physical copper path (mm) between ``p1_mm`` and ``p2_mm``."""
+        """Compute shortest 3D physical copper path (mm) between ``p1_mm`` and ``p2_mm``.
+
+        For large pads / EPADs (``is_epad`` or ``max(w, h) >= 1.5 mm``), performs
+        multi-target Dijkstra to all active copper nodes within the pad's footprint
+        polygon rather than forcing measurement to its geometric center.
+        """
         if self.n_nodes == 0:
             return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1])
 
-        n1 = self.snap_node(p1_mm, preferred_layer=p1_layer)
-        n2 = self.snap_node(p2_mm, preferred_layer=p2_layer)
-        if n1 is None or n2 is None:
+        if _is_large_pad(p1_pad):
+            assert p1_pad is not None
+            s1 = self.pad_copper_nodes(p1_pad, preferred_layer=p1_layer)
+        else:
+            n1 = self.snap_node(p1_mm, preferred_layer=p1_layer)
+            s1 = [n1] if n1 is not None else []
+
+        if _is_large_pad(p2_pad):
+            assert p2_pad is not None
+            s2 = self.pad_copper_nodes(p2_pad, preferred_layer=p2_layer)
+        else:
+            n2 = self.snap_node(p2_mm, preferred_layer=p2_layer)
+            s2 = [n2] if n2 is not None else []
+
+        if not s1 or not s2:
             return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm
-        if n1 == n2:
+        if set(s1) & set(s2):
             return 0.0
 
-        # Graph is undirected: reuse cached Dijkstra distances from either endpoint
-        if n1 in self._dist_cache:
-            d = float(self._dist_cache[n1][n2])
-        elif n2 in self._dist_cache:
-            d = float(self._dist_cache[n2][n1])
+        # Single-source fast path (existing behavior + full symmetry reuse)
+        if len(s1) == 1 and len(s2) == 1:
+            n1_i, n2_i = s1[0], s2[0]
+            if n1_i in self._dist_cache:
+                d = float(self._dist_cache[n1_i][n2_i])
+            elif n2_i in self._dist_cache:
+                d = float(self._dist_cache[n2_i][n1_i])
+            else:
+                dist_arr = dijkstra(self.graph, directed=False, indices=n1_i)
+                self._dist_cache[n1_i] = dist_arr
+                d = float(dist_arr[n2_i])
         else:
-            dist_arr = dijkstra(self.graph, directed=False, indices=n1)
-            self._dist_cache[n1] = dist_arr
-            d = float(dist_arr[n2])
+            # Multi-source / multi-target Dijkstra cached by the source node set
+            k1 = s1[0] if len(s1) == 1 else tuple(s1)
+            k2 = s2[0] if len(s2) == 1 else tuple(s2)
+            if k1 in self._dist_cache:
+                dist_arr = self._dist_cache[k1]
+                d = float(np.min(dist_arr[s2]))
+            elif k2 in self._dist_cache:
+                dist_arr = self._dist_cache[k2]
+                d = float(np.min(dist_arr[s1]))
+            else:
+                dist_arr = dijkstra(self.graph, directed=False, indices=s1, min_only=True)
+                self._dist_cache[k1] = dist_arr
+                d = float(np.min(dist_arr[s2]))
 
         if math.isfinite(d):
             return d
+        if _is_large_pad(p1_pad) or _is_large_pad(p2_pad):
+            g1 = pad_to_polygon(p1_pad) if p1_pad is not None else Point(p1_mm)
+            g2 = pad_to_polygon(p2_pad) if p2_pad is not None else Point(p2_mm)
+            return float(g1.distance(g2)) + self.board_thickness_mm
         return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm
 
 
@@ -229,13 +391,32 @@ def _build_net_copper_graph(
 
 
 def _closest_pad_pair(pads_a: List[Pad], pads_b: List[Pad]) -> Tuple[Pad, Pad, float]:
-    """Return the pair ``(pad_a, pad_b, distance_mm)`` with minimum Euclidean separation."""
+    """Return the pair ``(pad_a, pad_b, distance_mm)`` with minimum separation.
+
+    Uses polygon edge distance when either pad is a large pad / EPAD so a cap
+    adjacent to a large QFN thermal pad measures to the EPAD perimeter rather than
+    being penalized by center offset.
+    """
     best_a = pads_a[0]
     best_b = pads_b[0]
     best_d = float("inf")
+    poly_cache: Dict[int, Any] = {}
+
+    def _poly(p: Pad) -> Any:
+        pid = id(p)
+        g = poly_cache.get(pid)
+        if g is None:
+            g = pad_to_polygon(p)
+            poly_cache[pid] = g
+        return g
+
     for pa in pads_a:
+        large_a = _is_large_pad(pa)
         for pb in pads_b:
-            d = math.hypot(pa.cx - pb.cx, pa.cy - pb.cy)
+            if large_a or _is_large_pad(pb):
+                d = float(_poly(pa).distance(_poly(pb)))
+            else:
+                d = math.hypot(pa.cx - pb.cx, pa.cy - pb.cy)
             if d < best_d:
                 best_d = d
                 best_a = pa
@@ -247,18 +428,23 @@ def auto_discover_decoupling_specs(
     board: BoardModel,
     *,
     all_pairs: bool = False,
+    nets: Optional[Sequence[str]] = None,
+    include_signal_nets: bool = False,
 ) -> List[DecouplingSpec]:
     """Auto-discover IC (U*) and decoupling capacitor (C*) pairs sharing a power net and GND net.
 
     Deduplicates multiple pads of the same ``(ic_ref, cap_ref, power_net)`` by
     selecting the closest power pad pair and closest shared GND pad pair.
 
-    By default (``all_pairs=False``), each ``(cap_ref, power_net)`` is deterministically
-    assigned to its single nearest IC by closest power-pad Euclidean distance (with
-    same-layer preference, GND-pad distance, and natural IC designator tie-breaking)
-    to eliminate multi-IC Cartesian product noise. Pass ``all_pairs=True`` to retain
-    every IC-cap combination while still populating ``assigned_ic`` on each spec.
+    By default:
+      - ``all_pairs=False`` assigns each ``(cap_ref, power_net)`` to its single nearest IC.
+      - ``include_signal_nets=False`` skips clearly non-power signal nets (XTAL*, OSC*, CLK*,
+        RF*, LNA*, ANT*, EN, CHIP_EN, RST*, BOOT*, USB_D*, SWD*, I2C*, SPI*, UART*, GPIO*, etc.).
+      - ``nets`` (if provided) restricts discovery strictly to the specified net names (case-insensitive)
+        and honors explicitly requested nets even if they match signal patterns.
     """
+    net_filter_upper = {n.strip().upper() for n in nets if n and n.strip()} if nets else None
+
     by_ref: Dict[str, List[Pad]] = {}
     for pad in board.pads:
         if pad.designator:
@@ -304,6 +490,10 @@ def auto_discover_decoupling_specs(
                 continue
 
             shared_pwr_nets = sorted(net for net in ic_pwr_by_net if net in cap_pwr_by_net)
+            if net_filter_upper is not None:
+                shared_pwr_nets = [n for n in shared_pwr_nets if n.strip().upper() in net_filter_upper]
+            elif not include_signal_nets:
+                shared_pwr_nets = [n for n in shared_pwr_nets if not is_signal_net_for_decoupling(n)]
             if not shared_pwr_nets:
                 continue
 
@@ -372,8 +562,8 @@ def _resolve_pad_pair(
     net_name: str,
     ic_xy: Optional[Point2D],
     cap_xy: Optional[Point2D],
-) -> Tuple[Optional[Point2D], Optional[int], Optional[Point2D], Optional[int]]:
-    """Resolve missing pad coordinates and copper layers from ``board.pads``."""
+) -> Tuple[Optional[Point2D], Optional[int], Optional[Pad], Optional[Point2D], Optional[int], Optional[Pad]]:
+    """Resolve missing pad coordinates, copper layers, and matched Pad objects from ``board.pads``."""
     ic_ref_u = ic_ref.upper()
     cap_ref_u = cap_ref.upper()
 
@@ -383,37 +573,45 @@ def _resolve_pad_pair(
     def _pad_layer(pad: Pad) -> Optional[int]:
         return pad.layer_id if pad.layer_id != 12 else None
 
-    def _match_layer(pads: List[Pad], xy: Point2D) -> Optional[int]:
-        best_l: Optional[int] = None
+    def _match_pad(pads: List[Pad], xy: Point2D) -> Tuple[Optional[int], Optional[Pad]]:
+        best_p: Optional[Pad] = None
         best_d = 0.5
         for p in pads:
             d = math.hypot(p.cx - xy[0], p.cy - xy[1])
             if d < best_d:
                 best_d = d
-                best_l = _pad_layer(p)
-        return best_l
+                best_p = p
+        if best_p is not None:
+            return _pad_layer(best_p), best_p
+        return None, None
 
     if ic_xy is not None and cap_xy is not None:
-        return ic_xy, _match_layer(ic_pads, ic_xy), cap_xy, _match_layer(cap_pads, cap_xy)
+        ic_l, ic_p = _match_pad(ic_pads, ic_xy)
+        cap_l, cap_p = _match_pad(cap_pads, cap_xy)
+        return ic_xy, ic_l, ic_p, cap_xy, cap_l, cap_p
 
     if ic_xy is None and cap_xy is None:
         if not ic_pads or not cap_pads:
-            return None, None, None, None
+            return None, None, None, None, None, None
         pa, pb, _ = _closest_pad_pair(ic_pads, cap_pads)
-        return (pa.cx, pa.cy), _pad_layer(pa), (pb.cx, pb.cy), _pad_layer(pb)
+        return (pa.cx, pa.cy), _pad_layer(pa), pa, (pb.cx, pb.cy), _pad_layer(pb), pb
 
     if ic_xy is None:
         if not ic_pads:
-            return None, None, cap_xy, _match_layer(cap_pads, cap_xy) if cap_xy else None
+            cap_l, cap_p = _match_pad(cap_pads, cap_xy) if cap_xy else (None, None)
+            return None, None, None, cap_xy, cap_l, cap_p
         assert cap_xy is not None
         best_ic = min(ic_pads, key=lambda p: math.hypot(p.cx - cap_xy[0], p.cy - cap_xy[1]))
-        return (best_ic.cx, best_ic.cy), _pad_layer(best_ic), cap_xy, _match_layer(cap_pads, cap_xy)
+        cap_l, cap_p = _match_pad(cap_pads, cap_xy)
+        return (best_ic.cx, best_ic.cy), _pad_layer(best_ic), best_ic, cap_xy, cap_l, cap_p
 
     # cap_xy is None
     if not cap_pads:
-        return ic_xy, _match_layer(ic_pads, ic_xy), None, None
+        ic_l, ic_p = _match_pad(ic_pads, ic_xy)
+        return ic_xy, ic_l, ic_p, None, None, None
     best_cap = min(cap_pads, key=lambda p: math.hypot(p.cx - ic_xy[0], p.cy - ic_xy[1]))
-    return ic_xy, _match_layer(ic_pads, ic_xy), (best_cap.cx, best_cap.cy), _pad_layer(best_cap)
+    ic_l, ic_p = _match_pad(ic_pads, ic_xy)
+    return ic_xy, ic_l, ic_p, (best_cap.cx, best_cap.cy), _pad_layer(best_cap), best_cap
 
 
 def evaluate_decoupling_loop(
@@ -425,10 +623,10 @@ def evaluate_decoupling_loop(
     _graph_cache: Optional[Dict[Tuple[str, float, float], _NetCopperGraph]] = None,
 ) -> DecouplingLoopResult:
     """Measure 3D copper decoupling loop length and first-order loop inductance."""
-    ic_pwr, ic_pwr_layer, cap_pwr, cap_pwr_layer = _resolve_pad_pair(
+    ic_pwr, ic_pwr_layer, ic_pwr_pad, cap_pwr, cap_pwr_layer, cap_pwr_pad = _resolve_pad_pair(
         board, spec.ic_ref, spec.cap_ref, spec.power_net, spec.ic_pwr_xy_mm, spec.cap_pwr_xy_mm
     )
-    ic_gnd, ic_gnd_layer, cap_gnd, cap_gnd_layer = _resolve_pad_pair(
+    ic_gnd, ic_gnd_layer, ic_gnd_pad, cap_gnd, cap_gnd_layer, cap_gnd_pad = _resolve_pad_pair(
         board, spec.ic_ref, spec.cap_ref, spec.gnd_net, spec.ic_gnd_xy_mm, spec.cap_gnd_xy_mm
     )
 
@@ -455,12 +653,12 @@ def evaluate_decoupling_loop(
     pwr_graph = _get_graph(spec.power_net)
     gnd_graph = _get_graph(spec.gnd_net)
 
-    # Pass IC pad first so multiple caps sharing an IC pin reuse the same cached Dijkstra tree
+    # Pass IC pad first so multiple caps sharing an IC pin/EPAD reuse the same cached Dijkstra tree
     pwr_len = pwr_graph.shortest_distance(
-        ic_pwr, cap_pwr, p1_layer=ic_pwr_layer, p2_layer=cap_pwr_layer
+        ic_pwr, cap_pwr, p1_layer=ic_pwr_layer, p2_layer=cap_pwr_layer, p1_pad=ic_pwr_pad, p2_pad=cap_pwr_pad
     )
     gnd_len = gnd_graph.shortest_distance(
-        ic_gnd, cap_gnd, p1_layer=ic_gnd_layer, p2_layer=cap_gnd_layer
+        ic_gnd, cap_gnd, p1_layer=ic_gnd_layer, p2_layer=cap_gnd_layer, p1_pad=ic_gnd_pad, p2_pad=cap_gnd_pad
     )
 
     total_loop = pwr_len + gnd_len
@@ -509,9 +707,20 @@ def evaluate_all_decoupling_loops(
     pitch_mm: float = 0.25,
     *,
     all_pairs: bool = False,
+    nets: Optional[Sequence[str]] = None,
+    include_signal_nets: bool = False,
 ) -> List[DecouplingLoopResult]:
     """Evaluate explicit or auto-discovered decoupling specs with per-net graph caching."""
-    use_specs = specs if specs is not None else auto_discover_decoupling_specs(board, all_pairs=all_pairs)
+    use_specs = (
+        specs
+        if specs is not None
+        else auto_discover_decoupling_specs(
+            board,
+            all_pairs=all_pairs,
+            nets=nets,
+            include_signal_nets=include_signal_nets,
+        )
+    )
     graph_cache: Dict[Tuple[str, float, float], _NetCopperGraph] = {}
     results = [
         evaluate_decoupling_loop(

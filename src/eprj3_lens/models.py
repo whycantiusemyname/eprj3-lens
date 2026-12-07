@@ -34,6 +34,8 @@ LAYER_ID_TO_NAME: Dict[int, str] = {
     50: "PIN_SOLDERING",
     51: "PIN_FLOATING",
     52: "COMPONENT_MODEL",
+    58: "TOP_STIFFENER",
+    59: "BOT_STIFFENER",
 }
 
 LAYER_NAME_TO_GERBER_EXT: Dict[str, str] = {
@@ -136,6 +138,7 @@ class PolyStroke:
     points: List[Point2D]
     closed: bool = False
     source_component: str = ""  # designator if expanded from footprint
+    source_footprint_uuid: str = ""
 
 
 @dataclass

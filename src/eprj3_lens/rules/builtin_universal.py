@@ -19,7 +19,7 @@ from shapely.ops import polygonize, unary_union
 from ..analysis import analyze_net_islands
 from ..models import BBox, BoardModel, Component, FootprintDef, GerberLayer, Pad, TextItem
 from ..parsers.excellon import detect_duplicate_drill_files
-from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox
+from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox, text_bbox_and_center
 from .core import CheckContext, Finding, rule
 
 
@@ -246,6 +246,7 @@ def _is_checkable_solder_mask_pad(pad: Pad, side: int) -> bool:
     tags=["universal", "file"],
     default_severity="ERROR",
     description="Run `lceda-pro format validate` syntax/schema check on .epcb2 and .esch2 files.",
+    measurement_basis="Runs external lceda-pro CLI JSON-stream schema validation against .epcb2 and sibling .esch2 files.",
 )
 def rule_format_validate(ctx: CheckContext) -> List[Finding]:
     if not ctx.run_format_validate:
@@ -293,6 +294,7 @@ def rule_format_validate(ctx: CheckContext) -> List[Finding]:
     tags=["universal", "file"],
     default_severity="ERROR",
     description="Compare .esch2 vs .epcb2 embedded FOOTPRINTs sharing UUID (paste, silkscreen, pad expansions).",
+    measurement_basis="Exact structural diff of embedded FOOTPRINT records sharing a UUID between .epcb2 and .esch2 (L3/L4 silk, L7/L8 paste, pad expansions).",
 )
 def rule_ghost_writeback(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -381,6 +383,7 @@ def rule_ghost_writeback(ctx: CheckContext) -> List[Finding]:
     tags=["universal", "file", "paste"],
     default_severity="ERROR",
     description="Detect FILL polygons on layerId=9/10 (GTA/GBA) overlapping paste-disabled SMD pads with 0% L7/L8 paste.",
+    measurement_basis="Shapely intersection area (> 0.01 mm^2) between L9/L10 assembly FILLs and paste-disabled SMD pads with <= 0.01 mm^2 L7/L8 paste overlap.",
 )
 def rule_wrong_layer_paste(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -465,6 +468,7 @@ def rule_wrong_layer_paste(ctx: CheckContext) -> List[Finding]:
     default_params={"min_expansion_mm": 0.0},
     default_severity="ERROR",
     description="Detect pads inheriting 0 mm (or <= min_expansion_mm) solder mask expansion from .epcb2 RULE.SOLDER.",
+    measurement_basis="Checks .epcb2 RULE.SOLDER padTopExpan/padBotExpan <= min_expansion_mm for pads without per-pad solder expansion overrides.",
 )
 def rule_solder_mask_inheritance(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -536,6 +540,7 @@ def rule_solder_mask_inheritance(ctx: CheckContext) -> List[Finding]:
     default_params={"min_ring_to_pad_mm": 0.05},
     default_severity="ERROR",
     description="Check exact edge-to-edge clearance from both via drill hole and outer copper ring to every non-EPAD SMD pad.",
+    measurement_basis="Exact 2D edge-to-edge Euclidean distance from via drill circle and outer copper ring to every non-EPAD SMD pad polygon.",
 )
 def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -664,6 +669,7 @@ def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
     default_params={"net": "GND", "neck_threshold_mm": 0.30, "min_island_area_mm2": 0.30},
     default_severity="ERROR",
     description="Detect disconnected copper islands and hair-thin pseudo-connection necks on the reference net.",
+    measurement_basis="Morphological union (0.005 mm tolerance) of net pours/fills/tracks/pads/vias per layer; iterative inward erosion (-r) with terminal attribution separating current-carrying necks from dead-end slivers.",
 )
 def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -727,17 +733,56 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
                         message=(
                             f"{net_name} island #{i.island_id} on {lname} has hair-thin pseudo-connection neck "
                             f"({i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm) at "
-                            f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm"
+                            f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm "
+                            f"[minor branch: {i.minor_subisland_vias} vias, {i.minor_subisland_pads} pads]"
                         ),
                         location_mm=i.bottleneck_xy,
                         bbox_mm=tuple(i.bbox),
                         metrics={
                             "code": "GND_PSEUDO_CONNECTION",
+                            "neck_kind": "pseudo_connection",
                             "net": net_name,
                             "layer_id": lid,
                             "island_id": i.island_id,
                             "min_bridge_width_mm": round(i.min_bridge_width_mm, 3),
                             "neck_threshold_mm": round(neck_thresh, 3),
+                            "minor_subisland_area_mm2": round(i.minor_subisland_area_mm2, 3)
+                            if i.minor_subisland_area_mm2 is not None
+                            else None,
+                            "minor_subisland_vias": i.minor_subisland_vias,
+                            "minor_subisland_pads": i.minor_subisland_pads,
+                        },
+                        suggested_view={
+                            "color_by_island": net_name,
+                            "island_layer": lid,
+                        },
+                    )
+                )
+            elif i.neck_kind == "sliver_ear" and i.bottleneck_xy is not None:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.gnd_islands",
+                        severity="INFO",
+                        message=(
+                            f"{net_name} island #{i.island_id} on {lname} has benign dead-end copper sliver/ear "
+                            f"(width ~{i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm; 0 vias, 0 pads) at "
+                            f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm"
+                        ),
+                        location_mm=i.bottleneck_xy,
+                        bbox_mm=tuple(i.bbox),
+                        metrics={
+                            "code": "GND_SLIVER_EAR",
+                            "neck_kind": "sliver_ear",
+                            "net": net_name,
+                            "layer_id": lid,
+                            "island_id": i.island_id,
+                            "min_bridge_width_mm": round(i.min_bridge_width_mm, 3),
+                            "neck_threshold_mm": round(neck_thresh, 3),
+                            "minor_subisland_area_mm2": round(i.minor_subisland_area_mm2, 3)
+                            if i.minor_subisland_area_mm2 is not None
+                            else None,
+                            "minor_subisland_vias": i.minor_subisland_vias,
+                            "minor_subisland_pads": i.minor_subisland_pads,
                         },
                         suggested_view={
                             "color_by_island": net_name,
@@ -755,6 +800,7 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
     default_params={"min_clearance_mm": 0.05},
     default_severity="WARNING",
     description="Check silkscreen strokes (POLY), visible texts (STRING/ATTR), and silkscreen FILL/CIRCLE polygons on L3/L4 against pad solder mask openings.",
+    measurement_basis="Shapely intersection area between L3/L4 silkscreen strokes (buffered by width/2), CCW text boxes, or fills and effective pad solder-mask openings expanded by min_clearance_mm.",
 )
 def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -785,7 +831,36 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
             inter = ls.intersection(mg)
             if not inter.is_empty and inter.area > 0.002:
                 c = inter.centroid
-                src_comp = poly.source_component or p.designator
+                origin = (
+                    "footprint_stroke"
+                    if (poly.source_component or poly.source_footprint_uuid)
+                    else "board_stroke"
+                )
+                fp_uuid = poly.source_footprint_uuid
+                if not fp_uuid and poly.source_component and poly.source_component in board.components:
+                    fp_uuid = board.components[poly.source_component].footprint_uuid
+                target_comp = p.designator
+                src_comp = poly.source_component
+                metrics: Dict[str, Any] = {
+                    "code": "SILK_ON_PAD",
+                    "kind": "stroke",
+                    "origin": origin,
+                    "primitive_id": poly.poly_id,
+                    "layer_id": poly.layer_id,
+                    "stroke_width_mm": round(poly.width, 4),
+                    "component": target_comp or src_comp,
+                    "pad": f"{p.designator}.{p.pin_num}",
+                    "overlap_area_mm2": round(inter.area, 4),
+                    "min_clearance_mm": min_clearance_mm,
+                }
+                if target_comp:
+                    metrics["target_component"] = target_comp
+                if src_comp and src_comp != target_comp:
+                    metrics["source_component"] = src_comp
+                elif src_comp:
+                    metrics["source_component"] = src_comp
+                if fp_uuid:
+                    metrics["footprint_uuid"] = fp_uuid
                 findings.append(
                     Finding(
                         rule_id="geometry.silk_on_pad",
@@ -796,15 +871,7 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
                         ),
                         location_mm=(c.x, c.y),
                         bbox_mm=tuple(inter.union(mg).bounds),
-                        metrics={
-                            "code": "SILK_ON_PAD",
-                            "kind": "stroke",
-                            "layer_id": poly.layer_id,
-                            "component": src_comp,
-                            "pad": f"{p.designator}.{p.pin_num}",
-                            "overlap_area_mm2": round(inter.area, 4),
-                            "min_clearance_mm": min_clearance_mm,
-                        },
+                        metrics=metrics,
                         suggested_view={"component": p.designator, "preset": "silk_check"},
                     )
                 )
@@ -824,7 +891,34 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
             inter = tg.intersection(mg)
             if not inter.is_empty and inter.area > 0.01:
                 c = inter.centroid
-                src_comp = txt.parent_component or p.designator
+                origin = (
+                    "designator_text"
+                    if (txt.key == "Designator" or txt.parent_component)
+                    else "board_text"
+                )
+                target_comp = p.designator
+                src_comp = txt.parent_component
+                fp_uuid = ""
+                if src_comp and ":" in txt.text_id and not txt.key and src_comp in board.components:
+                    fp_uuid = board.components[src_comp].footprint_uuid
+                t_metrics: Dict[str, Any] = {
+                    "code": "SILK_TEXT_ON_PAD",
+                    "kind": "text",
+                    "origin": origin,
+                    "primitive_id": txt.text_id,
+                    "text": txt.text,
+                    "layer_id": txt.layer_id,
+                    "component": target_comp or src_comp,
+                    "pad": f"{p.designator}.{p.pin_num}",
+                    "overlap_area_mm2": round(inter.area, 4),
+                    "min_clearance_mm": min_clearance_mm,
+                }
+                if target_comp:
+                    t_metrics["target_component"] = target_comp
+                if src_comp:
+                    t_metrics["source_component"] = src_comp
+                if fp_uuid:
+                    t_metrics["footprint_uuid"] = fp_uuid
                 findings.append(
                     Finding(
                         rule_id="geometry.silk_on_pad",
@@ -835,16 +929,7 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
                         ),
                         location_mm=(c.x, c.y),
                         bbox_mm=tuple(tg.union(mg).bounds),
-                        metrics={
-                            "code": "SILK_TEXT_ON_PAD",
-                            "kind": "text",
-                            "text": txt.text,
-                            "layer_id": txt.layer_id,
-                            "component": src_comp,
-                            "pad": f"{p.designator}.{p.pin_num}",
-                            "overlap_area_mm2": round(inter.area, 4),
-                            "min_clearance_mm": min_clearance_mm,
-                        },
+                        metrics=t_metrics,
                         suggested_view={"component": p.designator, "preset": "silk_check"},
                     )
                 )
@@ -866,7 +951,34 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
             inter = fg.intersection(mg)
             if not inter.is_empty and inter.area > 0.002:
                 c = inter.centroid
-                src_comp = fill.source_component or p.designator
+                origin = (
+                    "footprint_fill"
+                    if (fill.source_component or fill.source_footprint_uuid)
+                    else "board_fill"
+                )
+                fp_uuid = fill.source_footprint_uuid
+                if not fp_uuid and fill.source_component and fill.source_component in board.components:
+                    fp_uuid = board.components[fill.source_component].footprint_uuid
+                target_comp = p.designator
+                src_comp = fill.source_component
+                f_metrics: Dict[str, Any] = {
+                    "code": "SILK_FILL_ON_PAD",
+                    "kind": "fill",
+                    "origin": origin,
+                    "primitive_id": fill.fill_id,
+                    "fill_id": fill.fill_id,
+                    "layer_id": fill.layer_id,
+                    "component": target_comp or src_comp,
+                    "pad": f"{p.designator}.{p.pin_num}",
+                    "overlap_area_mm2": round(inter.area, 4),
+                    "min_clearance_mm": min_clearance_mm,
+                }
+                if target_comp:
+                    f_metrics["target_component"] = target_comp
+                if src_comp:
+                    f_metrics["source_component"] = src_comp
+                if fp_uuid:
+                    f_metrics["footprint_uuid"] = fp_uuid
                 findings.append(
                     Finding(
                         rule_id="geometry.silk_on_pad",
@@ -877,16 +989,7 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
                         ),
                         location_mm=(c.x, c.y),
                         bbox_mm=tuple(fg.union(mg).bounds),
-                        metrics={
-                            "code": "SILK_FILL_ON_PAD",
-                            "kind": "fill",
-                            "fill_id": fill.fill_id,
-                            "layer_id": fill.layer_id,
-                            "component": src_comp,
-                            "pad": f"{p.designator}.{p.pin_num}",
-                            "overlap_area_mm2": round(inter.area, 4),
-                            "min_clearance_mm": min_clearance_mm,
-                        },
+                        metrics=f_metrics,
                         suggested_view={"component": p.designator, "preset": "silk_check"},
                     )
                 )
@@ -923,20 +1026,8 @@ def _valid_component_bbox(comp: Component) -> Optional[BBox]:
 
 
 def _silk_text_bbox_and_center(txt: TextItem) -> Tuple[BBox, Tuple[float, float]]:
-    """Estimate vector-font silkscreen bounding box and geometric center accounting for length, font_size & rotation."""
-    h = max(0.3, float(txt.font_size or 0.8))
-    label = txt.text.strip()
-    w = max(0.4, len(label) * h * 0.6)
-    rad = math.radians(float(txt.angle or 0.0))
-    ca, sa = math.cos(rad), math.sin(rad)
-    corners = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
-    pts = [(txt.x + x * ca - y * sa, txt.y + x * sa + y * ca) for x, y in corners]
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    bb: BBox = (min(xs), min(ys), max(xs), max(ys))
-    cx = txt.x + (0.5 * w) * ca - (0.5 * h) * sa
-    cy = txt.y + (0.5 * w) * sa + (0.5 * h) * ca
-    return bb, (cx, cy)
+    """Delegate to the unified CCW silkscreen text geometry helper in spatial.py."""
+    return text_bbox_and_center(txt)
 
 
 def _point_to_bbox_distance_mm(px: float, py: float, bb: BBox) -> float:
@@ -952,6 +1043,7 @@ def _point_to_bbox_distance_mm(px: float, py: float, bb: BBox) -> float:
     default_params={"min_self_distance_mm": 1.8, "neighbor_margin_mm": 0.35},
     default_severity="WARNING",
     description="Detect visible silkscreen Designator labels placed far from their own component and closer to a same-side neighbor.",
+    measurement_basis="2D distance from visible Designator CCW text-box center to own-component merged bbox vs nearest same-side neighbor bbox.",
 )
 def rule_silk_designator_ownership(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -1050,6 +1142,7 @@ def rule_silk_designator_ownership(ctx: CheckContext) -> List[Finding]:
     default_params={"epad_max_paste_pct": 78.0, "mismatch_tol_pct": 18.0, "small_pad_area_mm2": 0.15},
     default_severity="ERROR",
     description="Cross-verify SMD pads against real Gerber GTP/GBP paste coverage, EPAD overage, and source-vs-Gerber mismatch.",
+    measurement_basis="Shapely area ratio (real Gerber GTP/GBP dark-clear union intersected with SMD pad polygon) / pad area, compared against .epcb2 expected paste coverage.",
 )
 def rule_gerber_paste_coverage(ctx: CheckContext) -> List[Finding]:
     if ctx.fab is None:
@@ -1350,6 +1443,7 @@ def _check_solder_mask_side(
     default_params={"min_expansion_mm": 0.015},
     default_severity="ERROR",
     description="Verify real Gerber GTS top solder mask opening coverage and expansion on top SMD and PTH pads.",
+    measurement_basis="Shapely area ratio of real Gerber GTS openings over top SMD/PTH copper pads (>= 96%) and over the outer min_expansion_mm ring (>= 80%).",
 )
 def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(
@@ -1370,6 +1464,7 @@ def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     default_params={"min_expansion_mm": 0.015},
     default_severity="ERROR",
     description="Verify real Gerber GBS bottom solder mask opening coverage and expansion on all bottom SMD and PTH pads.",
+    measurement_basis="Shapely area ratio of real Gerber GBS openings over bottom SMD/PTH copper pads (>= 96%) and over the outer min_expansion_mm ring (>= 80%).",
 )
 def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(
@@ -1390,6 +1485,7 @@ def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
     default_params={"pad_clearance_mm": 0.02, "outline_margin_mm": 0.05},
     default_severity="WARNING",
     description="Inspect real Gerber GTO silkscreen vector primitives for GTS solder-opening overlap and GKO board-outline protrusion.",
+    measurement_basis="Shapely intersection of real Gerber GTO ink with GTS openings (+pad_clearance_mm) and difference outside GKO/board_outline (+outline_margin_mm).",
 )
 def rule_gerber_silk_gto_defects(ctx: CheckContext) -> List[Finding]:
     if ctx.fab is None:
@@ -1551,6 +1647,7 @@ def rule_gerber_silk_gto_defects(ctx: CheckContext) -> List[Finding]:
     default_params={"overlap_threshold": 0.5, "tol_mm": 0.05},
     default_severity="ERROR",
     description="Detect overlapping or duplicate PTH Excellon drill files in the fabrication package.",
+    measurement_basis="Pairwise coordinate matching (within tol_mm) of PTH Excellon drill hits across drill files; flags overlap ratio >= overlap_threshold.",
 )
 def rule_gerber_duplicate_drill(ctx: CheckContext) -> List[Finding]:
     if ctx.fab is None or not ctx.fab.drill_files:
@@ -1584,6 +1681,7 @@ def rule_gerber_duplicate_drill(ctx: CheckContext) -> List[Finding]:
     default_params={"max_cpl_drift_mm": 0.35},
     default_severity="ERROR",
     description="Verify BOM, CPL, and PCB component designators match cleanly and CPL centroids do not drift.",
+    measurement_basis="Designator set diff across PCB (excluding DNP/Add-into-BOM=no), BOM, and CPL, plus Euclidean centroid drift between CPL XY and PCB component origin.",
 )
 def rule_fab_bom_cpl_consistency(ctx: CheckContext) -> List[Finding]:
     if ctx.fab is None or (not ctx.fab.bom and not ctx.fab.cpl):

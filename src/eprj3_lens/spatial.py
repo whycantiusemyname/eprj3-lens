@@ -133,18 +133,30 @@ def pour_to_polygons(pour: PourRegion) -> List[Polygon]:
     return out
 
 
-def text_approx_bbox(txt: TextItem) -> BBox:
-    """Approximate bounding box of a silkscreen text label in mm (handling rotation)."""
-    h = max(0.3, txt.font_size)
-    w = max(0.4, len(txt.text) * txt.font_size * 0.62)
-    # EasyEDA text angle is clockwise in some versions; compute conservative rotated box
-    rad = math.radians(-txt.angle)
+def text_bbox_and_center(txt: TextItem) -> Tuple[BBox, Point2D]:
+    """Compute approximate mm bounding box and geometric center of a silkscreen text item.
+
+    EasyEDA Pro `.epcb2` text ``angle`` is counter-clockwise (CCW) in the right-handed
+    Y-up PCB coordinate frame, matching real RS-274X Gerber GTO output.
+    """
+    h = max(0.3, float(txt.font_size or 0.8))
+    label = (txt.text or "").strip()
+    w = max(0.4, len(label) * h * 0.62)
+    rad = math.radians(float(txt.angle or 0.0))
     ca, sa = math.cos(rad), math.sin(rad)
     corners = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
     pts = [(txt.x + x * ca - y * sa, txt.y + x * sa + y * ca) for x, y in corners]
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
-    return (min(xs), min(ys), max(xs), max(ys))
+    bb: BBox = (min(xs), min(ys), max(xs), max(ys))
+    cx = txt.x + (0.5 * w) * ca - (0.5 * h) * sa
+    cy = txt.y + (0.5 * w) * sa + (0.5 * h) * ca
+    return bb, (cx, cy)
+
+
+def text_approx_bbox(txt: TextItem) -> BBox:
+    """Approximate bounding box of a silkscreen text label in mm (CCW rotation)."""
+    return text_bbox_and_center(txt)[0]
 
 
 def expand_bbox(bb: BBox, margin_mm: float) -> BBox:

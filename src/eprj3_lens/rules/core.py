@@ -52,7 +52,7 @@ class Finding:
     snapshot_png: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "rule_id": self.rule_id,
             "severity": self.severity,
             "message": self.message,
@@ -66,6 +66,10 @@ class Finding:
             "suggested_view": self.suggested_view,
             "snapshot_png": self.snapshot_png,
         }
+        comp = self.metrics.get("component") if isinstance(self.metrics, dict) else None
+        if isinstance(comp, str) and comp.strip():
+            out["component"] = comp.strip()
+        return out
 
 
 def gerber_layer_to_shapely(gerber: GerberLayer) -> Optional[Any]:
@@ -237,6 +241,8 @@ class PhysicsFixture:
         board_thickness_mm: Optional[float] = None,
         pitch_mm: float = 0.25,
         all_pairs: bool = False,
+        nets: Optional[Sequence[str]] = None,
+        include_signal_nets: bool = False,
     ) -> Any:
         """Evaluate decoupling capacitor loop distance & inductance for one, many, or auto-discovered specs."""
         from ..physics import (
@@ -259,7 +265,13 @@ class PhysicsFixture:
             return evaluate_decoupling_loop(self._board, specs, stackup, pitch_mm=float(pitch_mm))
         spec_list = list(specs) if specs is not None else None
         return evaluate_all_decoupling_loops(
-            self._board, stackup, specs=spec_list, pitch_mm=float(pitch_mm), all_pairs=all_pairs
+            self._board,
+            stackup,
+            specs=spec_list,
+            pitch_mm=float(pitch_mm),
+            all_pairs=all_pairs,
+            nets=nets,
+            include_signal_nets=include_signal_nets,
         )
 
 
@@ -358,6 +370,7 @@ class RuleSpec:
     default_params: Dict[str, Any] = field(default_factory=dict)
     default_severity: str = "ERROR"
     description: str = ""
+    measurement_basis: str = ""
     source: str = "builtin"
 
     def matches_selector(self, selector: str) -> bool:
@@ -386,8 +399,12 @@ class RuleSpec:
             "default_params": dict(self.default_params),
             "default_severity": self.default_severity,
             "description": self.description,
+            "measurement_basis": self.measurement_basis,
             "source": self.source,
         }
+
+
+RuleDefinition = RuleSpec
 
 
 class RuleRegistry:
@@ -451,6 +468,7 @@ def rule(
     default_params: Optional[Dict[str, Any]] = None,
     default_severity: str = "ERROR",
     description: str = "",
+    measurement_basis: str = "",
 ) -> Callable[[RuleFunc], RuleFunc]:
     """Declarative decorator registering a deterministic check function.
 
@@ -479,6 +497,7 @@ def rule(
             default_params=dict(default_params) if default_params else {},
             default_severity=sev,
             description=desc,
+            measurement_basis=measurement_basis.strip(),
             source=source,
         )
         target_reg.register(spec)
@@ -986,6 +1005,7 @@ def run_checks(
         "findings": [f.to_dict() for f in all_findings],
         "generated_snapshots": generated_snapshots,
     }
+    report["rules"] = summarize_check_report(report)["rules"]
 
     report_path_str: Optional[str] = None
     if out_dir is not None:

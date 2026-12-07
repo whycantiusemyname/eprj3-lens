@@ -1286,12 +1286,132 @@ def _diff_copper(
     )
 
 
+def _diff_outlines(
+    board_a: BoardModel,
+    board_b: BoardModel,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
+    """Compare Layer 11 board_outline (GKO) and Layer 14/58/59 stiffener_outlines (GME)."""
+    allowed_roles: Set[str] = set()
+    events: List[Dict[str, Any]] = []
+
+    def _ring_sig(ring: Sequence[Tuple[float, float]]) -> Tuple[Tuple[float, float], ...]:
+        q = [(round(x, 2), round(y, 2)) for x, y in ring]
+        dedup: List[Tuple[float, float]] = []
+        for pt in q:
+            if not dedup or dedup[-1] != pt:
+                dedup.append(pt)
+        if len(dedup) > 1 and dedup[0] == dedup[-1]:
+            dedup.pop()
+        if not dedup:
+            return ()
+        n = len(dedup)
+        f_i = min(range(n), key=lambda i: dedup[i])
+        fwd = tuple(dedup[f_i:] + dedup[:f_i])
+        rev_l = list(reversed(dedup))
+        r_i = min(range(n), key=lambda i: rev_l[i])
+        rev = tuple(rev_l[r_i:] + rev_l[:r_i])
+        return min(fwd, rev)
+
+    def _collect_rings(
+        board: BoardModel,
+        rings: Sequence[Sequence[Tuple[float, float]]],
+        extra_layer_ids: Tuple[int, ...],
+    ) -> Tuple[Counter, Dict[Tuple[Tuple[float, float], ...], BBox]]:
+        cnt: Counter = Counter()
+        bbs: Dict[Tuple[Tuple[float, float], ...], BBox] = {}
+        seen_raw: Set[Tuple[Tuple[float, float], ...]] = set()
+        all_rings: List[Sequence[Tuple[float, float]]] = list(rings)
+        for poly in board.polys:
+            if poly.layer_id in extra_layer_ids and len(poly.points) >= 2:
+                all_rings.append(poly.points)
+        for r in all_rings:
+            if len(r) < 2:
+                continue
+            sig = _ring_sig(r)
+            if not sig or sig in seen_raw:
+                continue
+            seen_raw.add(sig)
+            cnt[sig] += 1
+            xs = [p[0] for p in r]
+            ys = [p[1] for p in r]
+            bbs[sig] = (min(xs), min(ys), max(xs), max(ys))
+        return cnt, bbs
+
+    summary: Dict[str, Any] = {
+        "board_outline_changed": False,
+        "stiffener_outlines_changed": False,
+        "gko_added": 0,
+        "gko_removed": 0,
+        "gme_added": 0,
+        "gme_removed": 0,
+    }
+
+    for role, attr_name, extra_lids, flag_key, add_key, rem_key in (
+        ("GKO", "board_outline", (11,), "board_outline_changed", "gko_added", "gko_removed"),
+        ("GME", "stiffener_outlines", (14, 58, 59), "stiffener_outlines_changed", "gme_added", "gme_removed"),
+    ):
+        ca, bba = _collect_rings(board_a, getattr(board_a, attr_name), extra_lids)
+        cb, bbb = _collect_rings(board_b, getattr(board_b, attr_name), extra_lids)
+        added = list((cb - ca).elements())
+        removed = list((ca - cb).elements())
+        if not added and not removed:
+            continue
+        allowed_roles.add(role)
+        summary[flag_key] = True
+        summary[add_key] = len(added)
+        summary[rem_key] = len(removed)
+        diff_bbs = [bbb[s] for s in added if s in bbb] + [bba[s] for s in removed if s in bba]
+        for bb, _ in _cluster_bboxes(diff_bbs, gap_mm=2.5)[:6]:
+            events.append(
+                {
+                    "bbox": bb,
+                    "side": "TOP",
+                    "components": set(_components_near_bbox(board_b, bb)),
+                    "change_type": f"outline.{role.lower()}_changed",
+                    "gerber_roles": {role},
+                    "priority": 3,
+                }
+            )
+
+    return summary, events, allowed_roles
+
+
+def _side_has_source_openings(board: BoardModel, role: str) -> bool:
+    """Return True if the board source has any real pads or mask/paste fills on the side for ``role``."""
+    r = role.upper()
+    if r == "GTS":
+        if any(p.layer_id in (1, 12) for p in board.pads):
+            return True
+        return any(f.layer_id == 5 for f in board.fills)
+    if r == "GBS":
+        if any(p.layer_id in (2, 12) for p in board.pads):
+            return True
+        return any(f.layer_id == 6 for f in board.fills)
+    if r == "GTP":
+        if any(p.is_smd and p.layer_id == 1 and not p.paste_disabled for p in board.pads):
+            return True
+        return any(f.layer_id == 7 for f in board.fills)
+    if r == "GBP":
+        if any(p.is_smd and p.layer_id == 2 and not p.paste_disabled for p in board.pads):
+            return True
+        return any(f.layer_id == 8 for f in board.fills)
+    return True
+
+
+def _gerber_layer_is_semantically_empty(gl: Optional[GerberLayer]) -> bool:
+    """Return True if a Gerber layer exists and contains zero dark openings/flashes."""
+    if gl is None:
+        return True
+    return not any(pr.polarity for pr in gl.primitives)
+
+
 def _diff_gerbers(
     fab_a: Optional[FabPack],
     fab_b: Optional[FabPack],
     board_b: BoardModel,
     expected_changed_roles: Set[str],
     allowed_changed_roles: Optional[Set[str]] = None,
+    board_a: Optional[BoardModel] = None,
 ) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
     has_g_a = bool(fab_a and (fab_a.gerbers or fab_a.drill_files))
     has_g_b = bool(fab_b and (fab_b.gerbers or fab_b.drill_files))
@@ -1426,13 +1546,23 @@ def _diff_gerbers(
                 }
             )
         elif src_expected and not gerber_changed and (gla is not None and glb is not None):
-            desyncs.append(
-                {
-                    "code": "SOURCE_CHANGED_WITHOUT_GERBER_UPDATE",
-                    "layer": role,
-                    "message": f"Source .epcb2 changed on {role}, but Rev A and Rev B Gerber {role} files are identical (stale Gerber export!).",
-                }
+            # Suppress false stale-Gerber desync when a mask/paste side is semantically empty
+            # on BOTH revisions in BOTH source (.epcb2) and Gerber files.
+            is_empty_mask_paste_side = (
+                role in ("GTS", "GBS", "GTP", "GBP")
+                and _gerber_layer_is_semantically_empty(gla)
+                and _gerber_layer_is_semantically_empty(glb)
+                and not _side_has_source_openings(board_b, role)
+                and (board_a is None or not _side_has_source_openings(board_a, role))
             )
+            if not is_empty_mask_paste_side:
+                desyncs.append(
+                    {
+                        "code": "SOURCE_CHANGED_WITHOUT_GERBER_UPDATE",
+                        "layer": role,
+                        "message": f"Source .epcb2 changed on {role}, but Rev A and Rev B Gerber {role} files are identical (stale Gerber export!).",
+                    }
+                )
 
         if gerber_changed:
             side = side_by_role.get(role, "TOP")
@@ -1650,12 +1780,13 @@ def diff_boards(
     via_diff, via_events = _diff_vias(board_a, board_b)
     silk_diff, silk_events, silk_roles = _diff_silkscreen(board_a, board_b)
     copper_diff, copper_events, copper_roles = _diff_copper(board_a, board_b)
+    outline_diff, outline_events, outline_allowed_roles = _diff_outlines(board_a, board_b)
     cpl_diff, cpl_events = _diff_cpl(fab_a, fab_b, board_b)
     bom_diff = _diff_bom(fab_a, fab_b)
 
     # Separate required Gerber updates (expected) from legitimate co-changing layers (allowed)
     expected_changed_roles: Set[str] = set(pad_roles) | set(silk_roles) | set(copper_roles)
-    allowed_changed_roles: Set[str] = set(expected_changed_roles)
+    allowed_changed_roles: Set[str] = set(expected_changed_roles) | set(outline_allowed_roles)
     if "DRL" in pad_roles:
         allowed_changed_roles |= {"G1", "G2", "GTS", "GBS"}
     if sum(via_diff["counts"].values()) > 0:
@@ -1667,11 +1798,21 @@ def diff_boards(
         allowed_changed_roles |= ev_roles
     if board_a.design_rules != board_b.design_rules:
         if board_a.design_rules.solder_pad_top_expan_mm != board_b.design_rules.solder_pad_top_expan_mm:
-            expected_changed_roles.add("GTS")
             allowed_changed_roles.add("GTS")
+            if _side_has_source_openings(board_a, "GTS") or _side_has_source_openings(board_b, "GTS"):
+                expected_changed_roles.add("GTS")
         if board_a.design_rules.solder_pad_bot_expan_mm != board_b.design_rules.solder_pad_bot_expan_mm:
-            expected_changed_roles.add("GBS")
             allowed_changed_roles.add("GBS")
+            if _side_has_source_openings(board_a, "GBS") or _side_has_source_openings(board_b, "GBS"):
+                expected_changed_roles.add("GBS")
+        if board_a.design_rules.paste_pad_top_expan_mm != board_b.design_rules.paste_pad_top_expan_mm:
+            allowed_changed_roles.add("GTP")
+            if _side_has_source_openings(board_a, "GTP") or _side_has_source_openings(board_b, "GTP"):
+                expected_changed_roles.add("GTP")
+        if board_a.design_rules.paste_pad_bot_expan_mm != board_b.design_rules.paste_pad_bot_expan_mm:
+            allowed_changed_roles.add("GBP")
+            if _side_has_source_openings(board_a, "GBP") or _side_has_source_openings(board_b, "GBP"):
+                expected_changed_roles.add("GBP")
 
     gerber_diff, gerber_events, desyncs = _diff_gerbers(
         fab_a,
@@ -1679,9 +1820,10 @@ def diff_boards(
         board_b,
         expected_changed_roles,
         allowed_changed_roles=allowed_changed_roles,
+        board_a=board_a,
     )
 
-    all_events = comp_events + pad_events + via_events + silk_events + copper_events + cpl_events + gerber_events
+    all_events = comp_events + pad_events + via_events + silk_events + copper_events + outline_events + cpl_events + gerber_events
     hotspots = _cluster_events_to_hotspots(all_events)
 
     # Resolve effective render mode
@@ -1712,6 +1854,8 @@ def diff_boards(
         + sum(via_diff["counts"].values())
         + sum(silk_diff["counts"].values())
         + sum(copper_diff["counts"].values())
+        + (1 if outline_diff["board_outline_changed"] else 0)
+        + (1 if outline_diff["stiffener_outlines_changed"] else 0)
         + (sum(cpl_diff["counts"].values()) if cpl_diff else 0)
         + (sum(bom_diff["counts"].values()) if bom_diff else 0)
         + (sum(1 for l in gerber_diff["layers"].values() if l.get("changed")) if gerber_diff else 0)
@@ -1729,6 +1873,7 @@ def diff_boards(
             "vias": via_diff["counts"],
             "silkscreen": silk_diff["counts"],
             "copper": copper_diff["counts"],
+            "outlines": outline_diff,
             "cpl": cpl_diff["counts"] if cpl_diff else None,
             "bom": bom_diff["counts"] if bom_diff else None,
             "gerber_changed_layers": sorted(r for r, v in (gerber_diff["layers"].items() if gerber_diff else []) if v.get("changed")),

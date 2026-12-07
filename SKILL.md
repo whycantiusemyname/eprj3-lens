@@ -20,17 +20,20 @@ description: Read-only, zero-guessing engineering review playbook for multimodal
 | 任意刚性板 / 未知板型（默认） | `--profile universal` | **14 条通用零误报规则**：涵盖格式、幽灵回灌、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、盘中孔/孔咬盘、GND 孤岛细颈、丝印压盘与位号归属歧义（`geometry.silk_designator_ownership`）、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账（自动识别 `Add into BOM=no` / `DNP`），**绝不混入 FPC 补强规则** |
 | 嘉立创 2 层常规刚性板 | `--profile jlc-2l-std` | 继承 `universal` + 嘉立创 2 层工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
 | 嘉立创 4 层高密板 | `--profile jlc-4l-std` | 继承 `universal` + 嘉立创 4 层工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
-| 嘉立创柔性板（FPC） | `--profile jlc-fpc` | 继承 `universal` + FPC 工艺下限 + **`fpc.stiffener_component_clearance` & `fpc.stiffener_via_clearance`**（14 层 `GME` 补强硬边器件/过孔内退） |
+| 嘉立创柔性板（FPC） | `--profile jlc-fpc` | 继承 `universal` + FPC 工艺下限 + **`fpc.stiffener_component_clearance` & `fpc.stiffener_via_clearance`**（支持 L14 `GME` 及原生 L58/L59 补强层，并自动区分内部刚柔折弯过渡边与外板框共形边） |
 
 ```bash
-# 查看全部 18 条内置规则与 4 个 Profile
+# 查看全部 18 条内置规则、4 个 Profile 及几何测量定义（measurement_basis）
 eprj3-lens check --list-rules
 
-# 标准生产包体检（stdout 默认输出 < 8 KB 精简规则摘要，完整 JSON 自动写入 <out_dir>/check_report.json）
+# 查看单条规则的完整元数据、默认参数、Profile 覆盖表与几何测量依据
+eprj3-lens check --explain geometry.gnd_islands
+
+# 标准生产包体检（stdout 默认输出 < 8 KB 精简规则摘要，完整 JSON 自动写入 <out_dir>/check_report.json；支持 --json-out 严格 UTF-8 无 BOM 落盘）
 eprj3-lens check <project> \
   --profile universal \
   --gerber fab/Gerber.zip --bom fab/BOM.csv --cpl fab/CPL.csv \
-  --out-dir out/check
+  --out-dir out/check --json-out out/check_summary.json
 
 # 快速迭代模式：跳过外部 ~30s `lceda-pro format validate`（该规则明确记为 status=SKIPPED + skipped_reason，绝不伪造 PASS）
 eprj3-lens check <project> \
@@ -178,8 +181,8 @@ eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3
 # 高速信号参考地跨分割 & 8 邻域 Dijkstra 测地回流绕行比
 eprj3-lens physics return-path <project> --signal CLK_100M --ref GND -o ret.png
 
-# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估（默认按最近 IC 归属去噪；加 --all-pairs 展开全笛卡尔组合）
-eprj3-lens physics decoupling <project>
+# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估（默认最近 IC 归属 + 自动跳过晶振/RF/复位/总线信号网 + 大焊盘/EPAD 多点铜锚定；支持 --profile jlc-fpc / --nets / --include-signal-nets / --all-pairs / --json-out）
+eprj3-lens physics decoupling <project> --profile jlc-fpc --nets +3V3,VBUS --json-out out/decoupling.json
 ```
 
 ### 5.2 15 行写出项目专属确定性断言（`--rules` 插件）

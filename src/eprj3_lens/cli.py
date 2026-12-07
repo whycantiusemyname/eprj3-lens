@@ -31,7 +31,15 @@ from .renderer import (
     render_board_view,
     render_contact_sheet,
 )
-from .rules import DEFAULT_REGISTRY, list_builtin_profiles, parse_param_overrides, run_checks, summarize_check_report
+from .rules import (
+    DEFAULT_REGISTRY,
+    list_builtin_profiles,
+    load_external_rules,
+    load_profile,
+    parse_param_overrides,
+    run_checks,
+    summarize_check_report,
+)
 from .spatial import board_summary, slice_board
 
 
@@ -71,9 +79,19 @@ def _load_compare_target(path_str: str) -> Tuple[Optional[BoardModel], Optional[
     return parse_eprj3(p), None
 
 
+def _write_json_out(path_str: Optional[str], payload: Any) -> None:
+    """Write JSON payload as strict UTF-8 (without BOM) when --json-out is provided."""
+    if not path_str:
+        return
+    jp = Path(path_str)
+    jp.parent.mkdir(parents=True, exist_ok=True)
+    jp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def _cmd_summary(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
     res = board_summary(board)
+    _write_json_out(getattr(args, "json_out", None), res)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
 
@@ -87,6 +105,7 @@ def _cmd_slice(args: argparse.Namespace) -> int:
         bbox=_parse_bbox(args.bbox),
         margin_mm=args.margin,
     )
+    _write_json_out(getattr(args, "json_out", None), res)
     txt = json.dumps(res, ensure_ascii=False, indent=2)
     if args.output:
         out = Path(args.output)
@@ -208,23 +227,68 @@ def _cmd_view(args: argparse.Namespace) -> int:
     return 0
 
 
+def _explain_rule_payload(rule_id: str, external_rule_files: Optional[List[str]] = None) -> Optional[Dict[str, Any]]:
+    """Build self-documenting metadata + profile matrix for a single rule ID."""
+    reg = DEFAULT_REGISTRY.copy()
+    if external_rule_files:
+        load_external_rules(external_rule_files, reg)
+    spec = reg.get(rule_id)
+    if spec is None:
+        return None
+    profile_matrix: Dict[str, Any] = {}
+    for pname in list_builtin_profiles():
+        prof = load_profile(pname)
+        prof_rules = prof.get("rules", {})
+        enable_tags = set(prof.get("enable_tags", []))
+        disable_tags = set(prof.get("disable_tags", []))
+        rcfg = prof_rules.get(spec.id)
+        if rcfg is not None:
+            enabled = bool(rcfg["enabled"])
+            eff_params = dict(spec.default_params)
+            eff_params.update(rcfg.get("params") or {})
+            eff_sev = rcfg.get("severity") or spec.default_severity
+        else:
+            tag_set = set(spec.tags)
+            enabled = bool(tag_set & enable_tags) and not bool(tag_set & disable_tags)
+            eff_params = dict(spec.default_params)
+            eff_sev = spec.default_severity
+        profile_matrix[pname] = {
+            "enabled": enabled,
+            "severity": eff_sev,
+            "params": eff_params,
+        }
+    out = spec.to_dict()
+    out["profiles"] = profile_matrix
+    return out
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
+    if getattr(args, "explain", None):
+        info = _explain_rule_payload(args.explain, external_rule_files=args.rules or None)
+        if info is None:
+            avail = ", ".join(sorted(DEFAULT_REGISTRY.all_ids()))
+            print(f"Error: unknown rule_id '{args.explain}'. Available rules: {avail}", file=sys.stderr)
+            return 1
+        _write_json_out(getattr(args, "json_out", None), info)
+        print(json.dumps(info, ensure_ascii=False, indent=2))
+        return 0
+
     if getattr(args, "list_rules", False):
         rules_info = [
             spec.to_dict()
             for spec in sorted(DEFAULT_REGISTRY.list_rules(), key=lambda s: s.id)
         ]
-        print(
-            json.dumps(
-                {"builtin_profiles": list_builtin_profiles(), "rule_count": len(rules_info), "rules": rules_info},
-                ensure_ascii=False,
-                indent=2,
-            )
-        )
+        list_payload = {
+            "builtin_profiles": list_builtin_profiles(),
+            "rule_count": len(rules_info),
+            "rules": rules_info,
+        }
+        _write_json_out(getattr(args, "json_out", None), list_payload)
+        print(json.dumps(list_payload, ensure_ascii=False, indent=2))
         return 0
 
     if not args.project:
-        print("Error: project path is required unless --list-rules is given.", file=sys.stderr)
+        print("Error: project path is required unless --list-rules or --explain is given.", file=sys.stderr)
         return 1
 
     board = parse_eprj3(args.project)
@@ -251,6 +315,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
         max_hotspot_pngs=args.max_snapshots,
     )
     payload = report if getattr(args, "full_json", False) else summarize_check_report(report)
+    _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if report["status"] != "FAIL" else 2
 
@@ -271,6 +336,7 @@ def _cmd_diff(args: argparse.Namespace) -> int:
         max_hotspots=args.max_hotspots,
     )
     payload = report if args.full_json else summarize_diff_report(report)
+    _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
@@ -396,24 +462,42 @@ def _cmd_physics_return_path(args: argparse.Namespace) -> int:
         )
         payload["overlay_png"] = r.output_path
         payload["render_time_ms"] = r.render_time_ms
+    _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if res.severity != "BLOCKER" else 2
 
 
 def _cmd_physics_decoupling(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
+    profile_is_fpc = bool(args.profile and "fpc" in args.profile.lower())
+    eff_substrate = args.substrate if args.substrate is not None else ("FPC_PI" if profile_is_fpc else "FR4")
     stackup = StackupConfig.from_copper(
         copper=args.copper,
-        substrate=args.substrate,
+        substrate=eff_substrate,
         board_thickness_mm=args.board_thickness,
     )
-    results = evaluate_all_decoupling_loops(board, stackup, all_pairs=args.all_pairs)
-    payload = {
+    nets = _split_csv_args(args.nets) or None
+    results = evaluate_all_decoupling_loops(
+        board,
+        stackup,
+        all_pairs=args.all_pairs,
+        nets=nets,
+        include_signal_nets=args.include_signal_nets,
+    )
+    payload: Dict[str, Any] = {
         "board_title": board.title,
+        "substrate": stackup.substrate,
+        "board_thickness_mm": round(stackup.board_thickness_mm, 3),
         "ownership_mode": "all_pairs" if args.all_pairs else "nearest_ic",
+        "include_signal_nets": bool(args.include_signal_nets),
         "count": len(results),
         "decoupling_loops": [r.to_summary_dict() for r in results],
     }
+    if args.profile:
+        payload["profile"] = args.profile
+    if nets:
+        payload["nets_filter"] = nets
+    _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
@@ -469,6 +553,7 @@ def _cmd_physics_sweep_copper(args: argparse.Namespace) -> int:
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "copper_sweep.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
@@ -484,10 +569,12 @@ def _add_check_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--param", action="append", help="Override rule parameter: rule_id.key=val (repeatable)")
     p.add_argument("--rules", action="append", help="Path to external Python rule plugin file (e.g. ./my_checks.py)")
     p.add_argument("--out-dir", help="Directory to write check_report.json and hotspot PNG slices")
+    p.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p.add_argument("--no-format-validate", action="store_true", help="Skip external lceda-pro format validate gate (records status=SKIPPED)")
     p.add_argument("--full-json", action="store_true", help="Emit full unabridged check report JSON on stdout instead of compact rule summary")
     p.add_argument("--max-snapshots", type=int, default=8, help="Max hotspot microscope PNGs to render")
-    p.add_argument("--list-rules", action="store_true", help="List all built-in rules and profiles as JSON")
+    p.add_argument("--list-rules", action="store_true", help="List all built-in rules, profiles, and measurement bases as JSON")
+    p.add_argument("--explain", metavar="RULE_ID", help="Print full metadata, default params, and geometric measurement basis for a single rule")
     p.set_defaults(func=_cmd_check)
 
 
@@ -507,6 +594,7 @@ def build_parser() -> argparse.ArgumentParser:
     # summary
     p_sum = sub.add_parser("summary", help="Print compact board overview JSON")
     p_sum.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
+    p_sum.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_sum.set_defaults(func=_cmd_summary)
 
     # slice
@@ -517,6 +605,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("--bbox", help="Explicit mm bbox: x1,y1,x2,y2")
     p_sl.add_argument("--margin", type=float, default=2.0, help="Margin around focus region in mm")
     p_sl.add_argument("-o", "--output", help="Optional output JSON path")
+    p_sl.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_sl.set_defaults(func=_cmd_slice)
 
     # view (unified composable visual microscope)
@@ -590,6 +679,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff.add_argument("--bom-a", help="Optional Revision A BOM CSV")
     p_diff.add_argument("--bom-b", help="Optional Revision B BOM CSV")
     p_diff.add_argument("--out-dir", help="Directory to write full diff_report.json and rendered hotspot PNGs")
+    p_diff.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_diff.add_argument("--render", action="store_true", help="Render top ranked diff hotspot PNGs into --out-dir/hotspots")
     p_diff.add_argument("--render-mode", choices=["side_by_side", "onion_diff", "both", "none"], default=None, help="Hotspot visual diff mode (default: both when --render is set)")
     p_diff.add_argument("--max-hotspots", type=int, default=8, help="Max ranked hotspots to render (default: 8)")
@@ -643,14 +733,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_rp.add_argument("--ref-layer", type=int, default=None)
     p_rp.add_argument("--pitch", type=float, default=0.20)
     p_rp.add_argument("-o", "--output", help="Optional output PNG path for return-path overlay")
+    p_rp.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_rp.set_defaults(func=_cmd_physics_return_path)
 
     p_dc = phy_sub.add_parser("decoupling", help="Evaluate IC-to-decoupling-cap 3D copper loop length & inductance")
     p_dc.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_dc.add_argument("--copper", default="1oz")
-    p_dc.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
-    p_dc.add_argument("--board-thickness", type=float, default=None)
+    p_dc.add_argument("--profile", default=None, help="Stackup profile shortcut (e.g. jlc-fpc defaults to FPC_PI + 0.15 mm unless overridden)")
+    p_dc.add_argument("--substrate", choices=["FR4", "FPC_PI"], default=None, help="Substrate type (FR4 or FPC_PI; overrides --profile default)")
+    p_dc.add_argument("--board-thickness", type=float, default=None, help="Board thickness in mm (overrides --profile / substrate default)")
+    p_dc.add_argument("--nets", action="append", help="Restrict decoupling analysis to specific power net(s) (comma-separated or repeatable)")
+    p_dc.add_argument("--include-signal-nets", action="store_true", help="Include non-power signal nets (XTAL/RF/RST/bus) normally skipped by default")
     p_dc.add_argument("--all-pairs", action="store_true", help="Evaluate all IC-cap Cartesian pairs instead of nearest-IC ownership")
+    p_dc.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_dc.set_defaults(func=_cmd_physics_decoupling)
 
     p_sw = phy_sub.add_parser("sweep-copper", help="Read-only copper thickness sensitivity sweep (1/3oz, 1/2oz, 1oz, 2oz)")
@@ -666,6 +761,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sw.add_argument("--max-drop-mv", type=float, default=50.0)
     p_sw.add_argument("--pitch", type=float, default=0.15)
     p_sw.add_argument("--out-dir", help="Optional output directory for sweep JSON & PNG overlays")
+    p_sw.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_sw.set_defaults(func=_cmd_physics_sweep_copper)
 
     # mcp subcommand alias

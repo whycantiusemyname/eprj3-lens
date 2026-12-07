@@ -479,6 +479,26 @@ def _is_ring_closed(pts: Sequence[Point2D], tol: float = 1e-4) -> bool:
     return math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= tol
 
 
+def _ring_dedup_key(pts: Sequence[Point2D]) -> Tuple[Tuple[float, float], ...]:
+    """Canonical winding- and start-vertex-invariant key for ring deduplication."""
+    dedup: List[Tuple[float, float]] = []
+    for x, y in pts:
+        q = (round(x, 2), round(y, 2))
+        if not dedup or dedup[-1] != q:
+            dedup.append(q)
+    if len(dedup) > 1 and dedup[0] == dedup[-1]:
+        dedup.pop()
+    if not dedup:
+        return ()
+    n = len(dedup)
+    fwd_min = min(range(n), key=lambda i: dedup[i])
+    fwd = tuple(dedup[fwd_min:] + dedup[:fwd_min])
+    rev_list = list(reversed(dedup))
+    rev_min = min(range(n), key=lambda i: rev_list[i])
+    rev = tuple(rev_list[rev_min:] + rev_list[:rev_min])
+    return min(fwd, rev)
+
+
 def _polygon_area(pts: Sequence[Point2D]) -> float:
     n = len(pts)
     if n < 3:
@@ -1051,6 +1071,7 @@ def parse_eprj3(
                             points=board_pts,
                             closed=_is_ring_closed(board_pts),
                             source_component=comp_key,
+                            source_footprint_uuid=fp_uuid,
                         )
                     )
                     if poly_layer in _COMP_BBOX_LAYERS:
@@ -1101,6 +1122,7 @@ def parse_eprj3(
                             points=[p1, p2],
                             closed=False,
                             source_component=comp_key,
+                            source_footprint_uuid=fp_uuid,
                         )
                     )
                 if line_layer in _COMP_BBOX_LAYERS:
@@ -1219,7 +1241,17 @@ def parse_eprj3(
             )
         )
 
-    # 9. Board-level POLY -> PolyStroke (+ board_outline / stiffener_outlines)
+    # 9. Board-level POLY -> PolyStroke (+ board_outline / stiffener_outlines on L14/L58/L59)
+    seen_stiffener_keys: set[Tuple[Tuple[float, float], ...]] = set()
+
+    def _add_stiffener_ring(ring: List[Point2D]) -> None:
+        if len(ring) < 2:
+            return
+        k = _ring_dedup_key(ring)
+        if k and k not in seen_stiffener_keys:
+            seen_stiffener_keys.add(k)
+            board.stiffener_outlines.append(ring)
+
     for head, body in by_type.get("POLY", []):
         if not isinstance(body, dict):
             continue
@@ -1241,14 +1273,15 @@ def parse_eprj3(
                     points=pts,
                     closed=_is_ring_closed(pts),
                     source_component="",
+                    source_footprint_uuid="",
                 )
             )
             if layer_id == 11:
                 board.board_outline.append(pts)
-            elif layer_id == 14:
-                board.stiffener_outlines.append(pts)
+            elif layer_id in (14, 58, 59):
+                _add_stiffener_ring(pts)
 
-    # 10. Board-level FILL -> FillPolygon (+ stiffener_outlines on layer 14)
+    # 10. Board-level FILL -> FillPolygon (+ stiffener_outlines on L14/L58/L59)
     for head, body in by_type.get("FILL", []):
         if not isinstance(body, dict):
             continue
@@ -1270,8 +1303,9 @@ def parse_eprj3(
                 source_footprint_uuid="",
             )
         )
-        if layer_id == 14:
-            board.stiffener_outlines.extend(rings)
+        if layer_id in (14, 58, 59):
+            for ring in rings:
+                _add_stiffener_ring(ring)
 
     # 11. Board-level STRING & visible ATTR -> TextItem
     for head, body in by_type.get("STRING", []):

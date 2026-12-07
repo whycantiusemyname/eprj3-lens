@@ -35,6 +35,10 @@ class CopperIsland:
     pad_count: int
     components: List[str] = field(default_factory=list)
     polygon: Optional[Polygon] = None  # kept for high-contrast rendering
+    neck_kind: str = "none"  # "none" | "pseudo_connection" | "sliver_ear"
+    minor_subisland_area_mm2: Optional[float] = None
+    minor_subisland_vias: int = 0
+    minor_subisland_pads: int = 0
 
 
 @dataclass
@@ -63,9 +67,15 @@ class IslandAnalysisResult:
                     "centroid_mm": [round(isl.centroid[0], 3), round(isl.centroid[1], 3)],
                     "min_bridge_width_mm": round(isl.min_bridge_width_mm, 3),
                     "pseudo_connected": isl.pseudo_connected,
+                    "neck_kind": isl.neck_kind,
                     "bottleneck_xy_mm": [round(isl.bottleneck_xy[0], 3), round(isl.bottleneck_xy[1], 3)]
                     if isl.bottleneck_xy
                     else None,
+                    "minor_subisland_area_mm2": round(isl.minor_subisland_area_mm2, 3)
+                    if isl.minor_subisland_area_mm2 is not None
+                    else None,
+                    "minor_subisland_vias": isl.minor_subisland_vias,
+                    "minor_subisland_pads": isl.minor_subisland_pads,
                     "via_count": isl.via_count,
                     "pad_count": isl.pad_count,
                     "components": isl.components[:15],
@@ -90,48 +100,112 @@ def _extract_polygons(geom: Any) -> List[Polygon]:
     return []
 
 
-def _estimate_min_bridge_width(poly: Polygon, neck_threshold_mm: float = 0.30) -> Tuple[float, bool, Optional[Point2D]]:
-    """Estimate minimum bridge/neck width of a copper island using morphological erosion.
+def _estimate_min_bridge_width_detailed(
+    poly: Polygon,
+    neck_threshold_mm: float = 0.30,
+    *,
+    via_points: Optional[List[Point]] = None,
+    pad_geoms: Optional[List[Polygon]] = None,
+) -> Tuple[float, bool, Optional[Point2D], str, Optional[float], int, int]:
+    """Estimate minimum bridge/neck width of a copper island using terminal-aware erosion.
 
-    If eroding by r causes a single polygon to fracture into >=2 substantial sub-islands
-    (each > 0.25 mm^2), then a narrow neck of width <= 2*r exists!
+    When eroding by ``r`` fractures an island into >=2 substantial sub-polygons
+    (each >= 0.20 mm^2), counts how many electrical terminals (vias and pads on the net)
+    fall on each split branch:
+      - If >=2 split branches carry terminals (vias or pads), classifies as a genuine
+        ``pseudo_connection`` (``pseudo_connected=True`` when ``2*r <= neck_threshold_mm``).
+      - If the minor split-off branch carries 0 vias AND 0 pads (non-current-carrying
+        dead-end copper ear/sliver), classifies as a benign ``sliver_ear``
+        (``pseudo_connected=False``) and continues probing larger radii in case a genuine
+        terminal-bearing neck fractures at a slightly wider threshold.
+
+    When ``via_points`` and ``pad_geoms`` are both ``None`` (pure geometry callers),
+    preserves legacy terminal-agnostic erosion behavior.
     """
     if poly.area < 0.15:
-        # Very tiny copper stub: approximate characteristic width
         bounds = poly.bounds
         w = min(bounds[2] - bounds[0], bounds[3] - bounds[1])
-        return max(0.05, w), False, None
+        return max(0.05, w), False, None, "none", None, 0, 0
 
-    # Test increasing erosion radii to find the critical neck fracture width
+    from shapely.ops import nearest_points
+
+    terminal_aware = (via_points is not None) or (pad_geoms is not None)
+    island_vias: List[Point] = [pt for pt in (via_points or []) if poly.covers(pt)]
+    island_pads: List[Polygon] = [
+        pg for pg in (pad_geoms or []) if poly.intersects(pg) and poly.intersection(pg).area > 1e-4
+    ]
+
     radii = [0.05, 0.08, 0.10, 0.125, 0.15, 0.20, 0.25, 0.35, 0.50, 0.75, 1.0]
-    fracture_width: Optional[float] = None
-    bottleneck_xy: Optional[Point2D] = None
     max_surviving_r = 0.0
+    sliver_candidate: Optional[Tuple[float, Point2D, float, int, int]] = None
 
     for r in radii:
         eroded = poly.buffer(-r)
         parts = [p for p in _extract_polygons(eroded) if p.area >= 0.20]
         if len(parts) >= 2:
-            fracture_width = 2.0 * r
-            # Locate bottleneck midpoint between the two largest sub-islands
             parts.sort(key=lambda p: p.area, reverse=True)
-            p1, p2 = parts[0], parts[1]
-            # Find nearest points between p1 and p2
-            from shapely.ops import nearest_points
+            fw = 2.0 * r
+            if not terminal_aware:
+                p1, p2 = parts[0], parts[1]
+                pt1, pt2 = nearest_points(p1, p2)
+                bn_xy = ((pt1.x + pt2.x) / 2.0, (pt1.y + pt2.y) / 2.0)
+                is_pseudo = fw <= neck_threshold_mm + 1e-6
+                return fw, is_pseudo, bn_xy, ("pseudo_connection" if is_pseudo else "none"), p2.area, 0, 0
 
-            pt1, pt2 = nearest_points(p1, p2)
-            bottleneck_xy = ((pt1.x + pt2.x) / 2.0, (pt1.y + pt2.y) / 2.0)
-            break
+            # Attribute each electrical terminal inside this island to its nearest eroded sub-island
+            part_vias = [0] * len(parts)
+            part_pads = [0] * len(parts)
+            for v_pt in island_vias:
+                best_i = min(range(len(parts)), key=lambda i: parts[i].distance(v_pt))
+                part_vias[best_i] += 1
+            for p_geom in island_pads:
+                best_i = min(range(len(parts)), key=lambda i: parts[i].distance(p_geom))
+                part_pads[best_i] += 1
+
+            active_indices = [i for i in range(len(parts)) if (part_vias[i] + part_pads[i]) > 0]
+            if len(active_indices) >= 2:
+                # Both sides of the narrow neck contain electrical terminals -> genuine current-carrying neck!
+                i1, i2 = active_indices[0], active_indices[1]
+                pt1, pt2 = nearest_points(parts[i1], parts[i2])
+                bn_xy = ((pt1.x + pt2.x) / 2.0, (pt1.y + pt2.y) / 2.0)
+                is_pseudo = fw <= neck_threshold_mm + 1e-6
+                return (
+                    fw,
+                    is_pseudo,
+                    bn_xy,
+                    "pseudo_connection" if is_pseudo else "none",
+                    parts[i2].area,
+                    part_vias[i2],
+                    part_pads[i2],
+                )
+
+            # Minor split-off branch has 0 vias AND 0 pads -> benign dead-end copper sliver/ear
+            if sliver_candidate is None and fw <= neck_threshold_mm + 1e-6:
+                if len(active_indices) == 1:
+                    maj_i = active_indices[0]
+                    min_i = next(i for i in range(len(parts)) if i != maj_i)
+                else:
+                    maj_i, min_i = 0, 1
+                pt1, pt2 = nearest_points(parts[maj_i], parts[min_i])
+                bn_xy = ((pt1.x + pt2.x) / 2.0, (pt1.y + pt2.y) / 2.0)
+                sliver_candidate = (fw, bn_xy, parts[min_i].area, part_vias[min_i], part_pads[min_i])
+            max_surviving_r = r
         elif len(parts) == 1:
             max_surviving_r = r
         else:
             break
 
-    if fracture_width is not None:
-        return fracture_width, (fracture_width <= neck_threshold_mm + 1e-6), bottleneck_xy
+    if sliver_candidate is not None:
+        sw, s_bn, s_area, s_vias, s_pads = sliver_candidate
+        return sw, False, s_bn, "sliver_ear", s_area, s_vias, s_pads
 
-    # Never fractured into two big parts -> return characteristic thickness
-    return max(0.10, 2.0 * max_surviving_r), False, None
+    return max(0.10, 2.0 * max_surviving_r), False, None, "none", None, 0, 0
+
+
+def _estimate_min_bridge_width(poly: Polygon, neck_threshold_mm: float = 0.30) -> Tuple[float, bool, Optional[Point2D]]:
+    """Backward-compatible wrapper returning ``(bridge_width_mm, pseudo_connected, bottleneck_xy)``."""
+    bw, is_p, bn, _nk, _ma, _mv, _mp = _estimate_min_bridge_width_detailed(poly, neck_threshold_mm)
+    return bw, is_p, bn
 
 
 def analyze_net_islands(
@@ -190,9 +264,25 @@ def analyze_net_islands(
     islands: List[CopperIsland] = []
     pseudo_cnt = 0
 
+    via_pts_all = [Point(v.cx, v.cy) for v, _ in net_vias]
+    pad_geoms_all = [pg for _, pg in net_pads]
+
     for idx, poly in enumerate(raw_polys, start=1):
         c = poly.representative_point()
-        bridge_w, is_pseudo, bn_xy = _estimate_min_bridge_width(poly, neck_threshold_mm)
+        (
+            bridge_w,
+            is_pseudo,
+            bn_xy,
+            neck_kind,
+            minor_area,
+            minor_vias,
+            minor_pads,
+        ) = _estimate_min_bridge_width_detailed(
+            poly,
+            neck_threshold_mm,
+            via_points=via_pts_all,
+            pad_geoms=pad_geoms_all,
+        )
         if is_pseudo:
             pseudo_cnt += 1
 
@@ -221,6 +311,10 @@ def analyze_net_islands(
                 pad_count=pad_cnt,
                 components=sorted(comps),
                 polygon=poly,
+                neck_kind=neck_kind,
+                minor_subisland_area_mm2=minor_area,
+                minor_subisland_vias=minor_vias,
+                minor_subisland_pads=minor_pads,
             )
         )
 
@@ -354,21 +448,24 @@ def find_silkscreen_on_pads(board: BoardModel, min_clearance_mm: float = 0.05) -
     return findings
 
 
-def find_stiffener_edge_violations(
-    board: BoardModel, min_clearance_mm: float = 0.8
-) -> List[Dict[str, Any]]:
-    """Check FPC stiffener (layer 14 GME) edge setback: components/pads must not sit on or within 0.8mm of a stiffener hard edge."""
-    if not board.stiffener_outlines:
-        return []
+def classify_stiffener_edges(
+    stiffener_outlines: List[List[Point2D]],
+    board_outline: List[List[Point2D]],
+    outer_conformal_tol_mm: float = 0.35,
+) -> Tuple[Optional[Any], Optional[Any], Optional[Any], Optional[Any]]:
+    """Decompose stiffener boundary lines into (full_edge, internal_transition_edge, outer_conformal_edge, stiff_area).
 
-    edge_lines = [LineString(ring) for ring in board.stiffener_outlines if len(ring) >= 2]
+    Segments within ``<= outer_conformal_tol_mm`` of ``board_outline`` represent outer board-conformal
+    edges (zero rigid-to-flex bending hinge); segments inside the board (``> outer_conformal_tol_mm``)
+    represent internal rigid-to-flex transition edges.
+    """
+    edge_lines = [LineString(ring) for ring in stiffener_outlines if len(ring) >= 2]
     if not edge_lines:
-        return []
+        return None, None, None, None
     stiffener_edge = unary_union(edge_lines)
 
-    # Also build stiffener interior polygon(s) if closed
     stiff_polys = []
-    for ring in board.stiffener_outlines:
+    for ring in stiffener_outlines:
         if len(ring) >= 4:
             p = Polygon(ring)
             if not p.is_valid:
@@ -376,6 +473,70 @@ def find_stiffener_edge_violations(
             if not p.is_empty and p.area > 1.0:
                 stiff_polys.append(p)
     stiff_area = unary_union(stiff_polys) if stiff_polys else None
+
+    outline_lines = [LineString(ring) for ring in board_outline if len(ring) >= 2]
+    if not outline_lines:
+        return stiffener_edge, None, None, stiff_area
+
+    outer_band = unary_union(outline_lines).buffer(max(0.01, float(outer_conformal_tol_mm)))
+    internal_parts: List[Any] = []
+    outer_parts: List[Any] = []
+
+    for ring in stiffener_outlines:
+        if len(ring) < 2:
+            continue
+        for i in range(len(ring) - 1):
+            p0, p1 = ring[i], ring[i + 1]
+            if abs(p1[0] - p0[0]) < 1e-9 and abs(p1[1] - p0[1]) < 1e-9:
+                continue
+            seg = LineString([p0, p1])
+            diff_in = seg.difference(outer_band)
+            if diff_in.is_empty or diff_in.length <= 1e-4:
+                outer_parts.append(seg)
+            else:
+                inter_out = seg.intersection(outer_band)
+                # Keep perpendicular transition segments intact to the board corner; only split
+                # long segments that substantially hug the board outline before turning inward.
+                if (not inter_out.is_empty) and inter_out.length > outer_conformal_tol_mm * 2.5:
+                    outer_parts.append(inter_out)
+                    internal_parts.append(diff_in)
+                else:
+                    internal_parts.append(seg)
+
+    internal_edge = unary_union(internal_parts) if internal_parts else None
+    outer_edge = unary_union(outer_parts) if outer_parts else None
+    return stiffener_edge, internal_edge, outer_edge, stiff_area
+
+
+def find_stiffener_edge_violations(
+    board: BoardModel,
+    min_clearance_mm: float = 0.8,
+    *,
+    outer_conformal_tol_mm: float = 0.35,
+    include_outer_conformal: bool = False,
+) -> List[Dict[str, Any]]:
+    """Check FPC stiffener (L14 GME / L58 / L59) edge setback for components/pads.
+
+    When ``board.board_outline`` is available (and ``include_outer_conformal=False``):
+      - Components straddling any stiffener edge always emit ``ERROR`` (``STIFFENER_EDGE_STRADDLE``).
+      - Components violating clearance to an internal rigid-to-flex transition edge (or sitting
+        outside the stiffener in the flex zone near the edge) emit ``WARNING`` (``STIFFENER_EDGE_TOO_CLOSE``).
+      - Components strictly inside the stiffener that only approach an outer board-conformal
+        stiffener edge (no bending hinge) emit ``INFO`` with ``edge_kind="outer_conformal"``.
+    """
+    if not board.stiffener_outlines:
+        return []
+
+    stiffener_edge, internal_edge, outer_edge, stiff_area = classify_stiffener_edges(
+        board.stiffener_outlines,
+        board.board_outline,
+        outer_conformal_tol_mm=outer_conformal_tol_mm,
+    )
+    if stiffener_edge is None:
+        return []
+
+    has_outline_split = bool(board.board_outline) and (not include_outer_conformal)
+    tol = 1e-4
 
     findings: List[Dict[str, Any]] = []
     for comp in board.components.values():
@@ -389,6 +550,10 @@ def find_stiffener_edge_violations(
         partially_inside = stiff_area.intersects(comp_geom) if stiff_area is not None else False
 
         if crosses_edge or (partially_inside and not inside_stiff):
+            edge_kind = "internal_transition"
+            if internal_edge is not None and not comp_geom.intersects(internal_edge):
+                if outer_edge is not None and comp_geom.intersects(outer_edge):
+                    edge_kind = "outer_conformal"
             findings.append(
                 {
                     "code": "STIFFENER_EDGE_STRADDLE",
@@ -396,12 +561,68 @@ def find_stiffener_edge_violations(
                     "component": comp.designator,
                     "distance_mm": 0.0,
                     "min_required_mm": min_clearance_mm,
+                    "edge_kind": edge_kind,
                     "xy_mm": [round(comp.x, 3), round(comp.y, 3)],
                     "bbox_mm": [round(x, 3) for x in comp.bbox],
                     "message": f"Component {comp.designator} straddles FPC stiffener hard edge (0.00 mm < {min_clearance_mm} mm) — extreme solder-joint fracture risk!",
                 }
             )
-        elif dist < min_clearance_mm:
+            continue
+
+        if has_outline_split:
+            dist_internal = comp_geom.distance(internal_edge) if internal_edge is not None else float("inf")
+            dist_outer = comp_geom.distance(outer_edge) if outer_edge is not None else float("inf")
+
+            if dist_internal < min_clearance_mm - tol:
+                findings.append(
+                    {
+                        "code": "STIFFENER_EDGE_TOO_CLOSE",
+                        "severity": "WARNING",
+                        "component": comp.designator,
+                        "distance_mm": round(dist_internal, 3),
+                        "min_required_mm": min_clearance_mm,
+                        "edge_kind": "internal_transition",
+                        "xy_mm": [round(comp.x, 3), round(comp.y, 3)],
+                        "bbox_mm": [round(x, 3) for x in comp.bbox],
+                        "message": f"Component {comp.designator} is only {dist_internal:.2f} mm from FPC stiffener internal transition edge (recommended >= {min_clearance_mm} mm)",
+                    }
+                )
+            elif inside_stiff and dist_outer < min_clearance_mm - tol:
+                findings.append(
+                    {
+                        "code": "STIFFENER_OUTER_CONFORMAL_EDGE",
+                        "severity": "INFO",
+                        "component": comp.designator,
+                        "distance_mm": round(dist_outer, 3),
+                        "min_required_mm": min_clearance_mm,
+                        "edge_kind": "outer_conformal",
+                        "xy_mm": [round(comp.x, 3), round(comp.y, 3)],
+                        "bbox_mm": [round(x, 3) for x in comp.bbox],
+                        "message": f"Component {comp.designator} is {dist_outer:.2f} mm from outer board-conformal stiffener edge (strictly inside stiffener; no rigid-to-flex hinge)",
+                    }
+                )
+            elif (not inside_stiff) and dist < min_clearance_mm - tol:
+                findings.append(
+                    {
+                        "code": "STIFFENER_EDGE_TOO_CLOSE",
+                        "severity": "WARNING",
+                        "component": comp.designator,
+                        "distance_mm": round(dist, 3),
+                        "min_required_mm": min_clearance_mm,
+                        "edge_kind": "internal_transition",
+                        "xy_mm": [round(comp.x, 3), round(comp.y, 3)],
+                        "bbox_mm": [round(x, 3) for x in comp.bbox],
+                        "message": f"Component {comp.designator} is only {dist:.2f} mm from FPC stiffener edge (recommended >= {min_clearance_mm} mm)",
+                    }
+                )
+        elif dist < min_clearance_mm - tol:
+            edge_kind = "all_edges"
+            if internal_edge is not None and outer_edge is not None:
+                edge_kind = (
+                    "internal_transition"
+                    if comp_geom.distance(internal_edge) <= comp_geom.distance(outer_edge) + 1e-6
+                    else "outer_conformal"
+                )
             findings.append(
                 {
                     "code": "STIFFENER_EDGE_TOO_CLOSE",
@@ -409,9 +630,14 @@ def find_stiffener_edge_violations(
                     "component": comp.designator,
                     "distance_mm": round(dist, 3),
                     "min_required_mm": min_clearance_mm,
+                    "edge_kind": edge_kind,
                     "xy_mm": [round(comp.x, 3), round(comp.y, 3)],
                     "bbox_mm": [round(x, 3) for x in comp.bbox],
                     "message": f"Component {comp.designator} is only {dist:.2f} mm from FPC stiffener edge (recommended >= {min_clearance_mm} mm)",
                 }
             )
     return findings
+
+
+# Alias matching descriptive API name
+analyze_fpc_stiffener_clearances = find_stiffener_edge_violations
