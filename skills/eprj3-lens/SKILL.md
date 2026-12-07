@@ -183,7 +183,7 @@ eprj3-lens physics decoupling <project>
 ```
 
 ### 5.2 15 行写出项目专属确定性断言（`--rules` 插件）
-复用 `CheckContext` 的 4 个只读 Fixture（`board` / `spatial` / `fab` / `physics`），参见 [`examples/custom_rules_demo.py`](examples/custom_rules_demo.py)：
+复用 `CheckContext` 的 4 个只读 Fixture（`board` / `spatial` / `fab` / `physics`），参见 `examples/custom_rules_demo.py`：
 ```python
 from eprj3_lens.rules import CheckContext, Finding, rule
 

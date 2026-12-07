@@ -17,7 +17,7 @@ In `v2-Hard`, three frontier models (`gpt-6.2-astra`, `gemini-4-neon`, `gemini-4
 
 - **Symmetric Vault + Path-Scrubbed Proxy (`lens_v3.py`) for BOTH `G1` and `G2`**: Zero raw `.epcb2`/`.esch2`/`Gerber.zip`/`BOM.csv`/`CPL.csv` files ever enter any sandbox. Both `G1` and `G2` receive identical `summary`, `check` (with `--param` strictly blocked in `52ff331`), `slice` (with `.epcb2` `angle` symmetrically redacted in both groups), `physics`, and full structured `cpl` (including `rotation_deg` and `package_board_count`).
 - **Controlled `G2 - G1` Delta (`view` + `diff`)**: `G2` unlocks offline visual rendering (`view`, including batch `--contact-sheet` / `--focus-grid` / `--focus-group` with `tiles[].pcb_angle_deg` stripped) plus cross-revision `diff` on the 3 dual-revision boards (`X-06`, `X-07`, `X-14`). *(Methodological transparency: `diff` emits structured change summaries alongside visual hotspots on those 3 dual-rev boards, so `G2 - G1` specifically measures adding `view` + `diff` on top of an otherwise identical non-visual proxy.)*
-- **Strict Protocol Discipline**: 168 isolated 1-case = 1-session runs (`10 models G2 + 2 flagships G1 × 14 boards`), 0 silent retries, 0 cherry-picking, anonymous `%TEMP%` staging, all 98 OpenAI runs pinned to `reasoningEffort: "high", serviceTier: "default"` (non-priority), `gemini-4-neon` pinned to `thought_level: "high"`, and `gemini-4-carbon` / `gemini-4-hydrogen` executed at provider default (`gemini-4-carbon-high` / `gemini-4-hydrogen-high`).
+- **Strict Protocol Discipline**: 168 isolated 1-case = 1-session runs (`10 models G2 + 2 flagships G1 × 14 boards`), 0 silent retries, 0 cherry-picking, anonymous `%TEMP%` staging, all 98 OpenAI `G2` runs (and all 14 preserved `gpt-6.2-astra G1` runs = 112 OpenAI runs total) pinned to `reasoningEffort: "high", serviceTier: "default"` (non-priority), `gemini-4-neon` pinned to `thought_level: "high"`, and `gemini-4-carbon` / `gemini-4-hydrogen` executed at provider default (`gemini-4-carbon-high` / `gemini-4-hydrogen-high`).
 
 ### Headline Findings
 
@@ -44,7 +44,7 @@ In `v2-Hard`, three frontier models (`gpt-6.2-astra`, `gemini-4-neon`, `gemini-4
 ### Transparent Protocol Disclosures
 
 - **Preserved Audited Baseline**: `openai / gpt-6.2-astra G1` (`14/14` runs, `0/15` Pure-Vision Recall) was preserved verbatim from the audited initial `v3.0` run (`4` legacy `--param` calls, yielding `0` Pure-Vision hits); all other 154 sessions (`gemini-4-neon G1` + all 10 `G2` models) executed cleanly on hardened commit `52ff331`.
-- **Zero-Retry Disclosure (`openai / gpt-6-luna G2`)**: `XCASE-06` (`X-01`) ended in a false-positive refusal and was left unsubmitted (`13/14` submitted, `85.7%` Grounding) with zero retries. On `XCASE-01` (`X-04`) and `XCASE-05` (`X-13`), `gpt-6-luna` emitted valid submission JSON in its final assistant message without writing the file to disk; those verbatim JSON blocks were persisted directly without alteration or retry.
+- **Zero-Retry Disclosure (`openai / gpt-6-luna G2`)**: `XCASE-06` (`X-01`) ended in a false-positive refusal and was left unsubmitted (`13/14` submitted, `85.7%` Grounding) with zero retries. On `XCASE-01` (`X-12`, Clean Control #2) and `XCASE-05` (`X-11`, Clean Control #1), `gpt-6-luna` emitted valid submission JSON in its final assistant message without writing the file to disk; those verbatim JSON blocks were persisted directly without alteration or retry.
 
 ---
 
