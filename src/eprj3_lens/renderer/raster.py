@@ -246,10 +246,17 @@ class _Viewport:
 class _LabelPlacer:
     """Fast 2D collision-avoiding label placer so annotations never overlap."""
 
-    def __init__(self, width: int, height: int, margin: int = 4) -> None:
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        margin: int = 4,
+        bounds: Optional[Tuple[int, int, int, int]] = None,
+    ) -> None:
         self.width = width
         self.height = height
         self.margin = margin
+        self.bounds = bounds or (60, 58, width - 14, height - 54)
         self.boxes: List[Tuple[int, int, int, int]] = []
 
     def reserve(self, x1: int, y1: int, x2: int, y2: int) -> None:
@@ -280,7 +287,8 @@ class _LabelPlacer:
             y1 = int(cy - h / 2 + oy)
             x2 = x1 + w
             y2 = y1 + h
-            if x1 < 60 or y1 < 58 or x2 > self.width - 14 or y2 > self.height - 54:
+            bx_min, by_min, bx_max, by_max = self.bounds
+            if x1 < bx_min or y1 < by_min or x2 > bx_max or y2 > by_max:
                 continue
             hit = False
             for bx1, by1, bx2, by2 in self.boxes:
@@ -493,6 +501,33 @@ def _rasterize_binary_mask_source(
                 g = fill_to_polygon(fill)
                 if g is not None and bbox_intersects(g.bounds, win):
                     _draw_shapely_polygon(draw, vp, g, fill=255)  # type: ignore[arg-type]
+        for txt in board.texts:
+            if not txt.visible or txt.layer_id != silk_lid or not txt.text.strip():
+                continue
+            phys_h_mm = max(0.35, float(txt.font_size or 1.0))
+            est_w_mm = phys_h_mm * max(1.0, len(txt.text) * 0.65)
+            if not bbox_intersects(
+                (txt.x - est_w_mm, txt.y - phys_h_mm * 1.5, txt.x + est_w_mm + 1.0, txt.y + phys_h_mm * 1.5),
+                win,
+            ):
+                continue
+            px, py = vp.to_px(txt.x, txt.y)
+            fsize = max(6, min(220, int(round(vp.len_px(phys_h_mm) * 0.92))))
+            tfont = _load_font(fsize, bold=False, text=txt.text)
+            ang = float(getattr(txt, "angle", 0.0) or 0.0) % 360.0
+            if abs(ang) < 1.0 or abs(ang - 360.0) < 1.0:
+                draw.text((px, py - fsize), txt.text, fill=255, font=tfont)
+            else:
+                tb = draw.textbbox((0, 0), txt.text, font=tfont)
+                tw = max(4, tb[2] - tb[0] + 6)
+                th = max(4, tb[3] - tb[1] + 6)
+                timg = Image.new("L", (tw, th), 0)
+                ImageDraw.Draw(timg).text((2, 2), txt.text, fill=255, font=tfont)
+                rot_ang = -ang if vp.flip_x else ang
+                rimg = timg.rotate(rot_ang, expand=True, resample=Image.Resampling.BICUBIC)
+                ox = int(round(px - rimg.width / 2))
+                oy = int(round(py - rimg.height / 2))
+                img.paste(255, (ox, oy), rimg)
 
     return np.array(img, dtype=np.uint8) > 127
 
@@ -1141,11 +1176,22 @@ def _draw_pure_fact_annotations(
         return canvas
     win = vp.bbox
 
-    # 1. Real Gerber GTO vector strokes overlay (when requested & fab_pack has GTO)
-    if "gto_strokes" in annotate_set and fab_pack is not None and "GTO" in fab_pack.gerbers:
-        canvas = _draw_gerber_primitives_rgba(canvas, vp, fab_pack.gerbers["GTO"], (255, 232, 92, 245), opacity=1.0)
-        if legend_items is not None:
-            legend_items.append(("Real Gerber GTO Strokes", (255, 232, 92, 255)))
+    # 1. Real Gerber silkscreen vector strokes overlay (GTO on top/all, GBO on bottom-only views)
+    if "gto_strokes" in annotate_set and fab_pack is not None:
+        if visible_sides == {2}:
+            if "GBO" in fab_pack.gerbers:
+                canvas = _draw_gerber_primitives_rgba(
+                    canvas, vp, fab_pack.gerbers["GBO"], (110, 245, 155, 245), opacity=1.0
+                )
+                if legend_items is not None:
+                    legend_items.append(("Real Gerber GBO Strokes", (110, 245, 155, 255)))
+        else:
+            if "GTO" in fab_pack.gerbers:
+                canvas = _draw_gerber_primitives_rgba(
+                    canvas, vp, fab_pack.gerbers["GTO"], (255, 232, 92, 245), opacity=1.0
+                )
+                if legend_items is not None:
+                    legend_items.append(("Real Gerber GTO Strokes", (255, 232, 92, 255)))
 
     alayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
     ad = ImageDraw.Draw(alayer, "RGBA")
@@ -1171,11 +1217,11 @@ def _draw_pure_fact_annotations(
         lid = int(p.layer_id)
         if lid in visible_sides:
             return True
-        # Multi-layer (PTH, layer_id==11) pads are visible on both sides, unless owned by an opposite-side SMD-only component
-        if lid == 11:
+        # Multi-layer (PTH, layer_id==12) pads are visible on both sides, unless owned by an opposite-side SMD-only component
+        if lid == 12:
             if p.designator and p.designator in board.components:
                 comp = board.components[p.designator]
-                return int(comp.layer_id) in visible_sides or any(int(cp.layer_id) == 11 for cp in comp.pads)
+                return int(comp.layer_id) in visible_sides or any(int(cp.layer_id) == 12 for cp in comp.pads)
             return True
         return False
 
@@ -1295,6 +1341,10 @@ def _render_single_panel(
     compare_fab: Optional[FabPack] = None,
     forced_win: Optional[BBox] = None,
     forced_scale: Optional[float] = None,
+    viewport_pads: Optional[Tuple[int, int, int, int]] = None,
+    draw_header: bool = True,
+    draw_flip_badge: bool = True,
+    draw_scale_bar: bool = True,
 ) -> Tuple[Image.Image, _Viewport, str, str, Optional[Dict[str, Any]], Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     """Internal single-viewport renderer returning the composited RGBA image + stats."""
     preset: ViewPreset = get_preset(options.preset)
@@ -1333,12 +1383,23 @@ def _render_single_panel(
         if span_w * min_scale <= options.max_width and span_h * min_scale <= options.max_height:
             scale = max(scale, min_scale)
 
-    vp = _Viewport(win, scale, flip_x=options.flip_x)
+    if viewport_pads is not None:
+        pl, pt, pr, pb = viewport_pads
+        vp = _Viewport(win, scale, pad_left=pl, pad_top=pt, pad_right=pr, pad_bottom=pb, flip_x=options.flip_x)
+    else:
+        vp = _Viewport(win, scale, flip_x=options.flip_x)
     canvas = Image.new("RGBA", (vp.width, vp.height), CANVAS_BG)
-    placer = _LabelPlacer(vp.width, vp.height)
-    placer.reserve(vp.width - 280, vp.pad_top, vp.width, vp.pad_top + 240)
+    placer = _LabelPlacer(
+        vp.width,
+        vp.height,
+        bounds=(vp.pad_left + 2, vp.pad_top + 2, vp.width - vp.pad_right - 2, vp.height - vp.pad_bottom - 2),
+    )
+    if options.show_legend:
+        placer.reserve(vp.width - 280, vp.pad_top, vp.width, vp.pad_top + 240)
     if options.show_minimap:
         placer.reserve(vp.pad_left, vp.height - vp.pad_bottom - 200, vp.pad_left + 190, vp.height)
+    if draw_scale_bar:
+        placer.reserve(vp.pad_left, vp.height - vp.pad_bottom - 44, vp.pad_left + 230, vp.height - vp.pad_bottom)
 
     # Subtle board substrate inside board_outline
     if board.board_outline:
@@ -1364,10 +1425,40 @@ def _render_single_panel(
     # =========================================================================
     if options.compare_mode == "onion_diff" and (compare_board is not None or compare_fab is not None):
         role = (options.diff_gerber_layer or options.compare_layer or "GTL").upper()
-        mask_a = _rasterize_binary_mask_source(board, vp, role)
-        if compare_fab is not None and role in compare_fab.gerbers:
+
+        def _rasterize_drl_fab(fp: FabPack) -> np.ndarray:
+            dimg = Image.new("L", (vp.width, vp.height), 0)
+            dd = ImageDraw.Draw(dimg)
+            for df in fp.drill_files:
+                for hit in df.hits:
+                    r = max(hit.diameter / 2.0, 0.12)
+                    if not bbox_intersects((hit.x - r, hit.y - r, hit.x + r, hit.y + r), win):
+                        continue
+                    cx, cy = vp.to_px(hit.x, hit.y)
+                    rp = max(2.0, vp.len_px(r))
+                    dd.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], fill=255)
+            return np.array(dimg, dtype=np.uint8) > 127
+
+        if options.source_mode == "gerber" and fab_pack is not None:
+            if role == "DRL" and fab_pack.drill_files:
+                mask_a = _rasterize_drl_fab(fab_pack)
+                a_label = "Gerber A DRL"
+            elif role in fab_pack.gerbers:
+                mask_a = _rasterize_binary_mask_gerber(fab_pack.gerbers[role], vp)
+                a_label = f"Gerber A {role}"
+            else:
+                mask_a = _rasterize_binary_mask_source(board, vp, role)
+                a_label = board.title
+        else:
+            mask_a = _rasterize_binary_mask_source(board, vp, role)
+            a_label = board.title
+
+        if compare_fab is not None and role == "DRL" and compare_fab.drill_files and (options.source_mode == "gerber" or compare_board is None):
+            mask_b = _rasterize_drl_fab(compare_fab)
+            b_label = "Gerber B DRL"
+        elif compare_fab is not None and role in compare_fab.gerbers and (options.source_mode == "gerber" or compare_board is None):
             mask_b = _rasterize_binary_mask_gerber(compare_fab.gerbers[role], vp)
-            b_label = f"Gerber {role}"
+            b_label = f"Gerber B {role}" if options.source_mode == "gerber" else f"Gerber {role}"
         elif compare_board is not None:
             mask_b = _rasterize_binary_mask_source(compare_board, vp, role)
             b_label = compare_board.title
@@ -1417,10 +1508,10 @@ def _render_single_panel(
 
         legend_items = [
             (f"Match ({diff_stats['match_mm2']:.2f} mm²)", DIFF_MATCH_COLOR),
-            (f"A Only: {board.title[:16]} ({diff_stats['source_a_only_mm2']:.2f} mm²)", DIFF_SOURCE_ONLY),
+            (f"A Only: {a_label[:16]} ({diff_stats['source_a_only_mm2']:.2f} mm²)", DIFF_SOURCE_ONLY),
             (f"B Only: {b_label[:16]} ({diff_stats['source_b_only_mm2']:.2f} mm²)", DIFF_GERBER_ONLY),
         ]
-        title = options.title_override or f"Onion Diff [{role}]: {board.title} vs {b_label}  [IoU={iou*100:.1f}%]"
+        title = options.title_override or f"Onion Diff [{role}]: {a_label} vs {b_label}  [IoU={iou*100:.1f}%]"
         subtitle = f"Focus: {focus_label} | Green = Match | Magenta = A Only | Amber = B Only"
 
     # =========================================================================
@@ -2237,10 +2328,12 @@ def _render_single_panel(
     # Pure-Fact Annotations (--annotate or default smart labels, filtered by visible board side)
     # =========================================================================
     has_top_layers = any(
-        layer_opacities.get(k, 0.0) > 0.0 for k in ("TOP_COPPER", "TOP_MASK", "TOP_PASTE", "TOP_SILK")
+        layer_opacities.get(k, 0.0) > 0.0
+        for k in ("TOP_COPPER", "TOP_POUR", "PADS_TOP", "TOP_SOLDER_MASK", "TOP_PASTE_MASK", "TOP_SILK")
     )
     has_bot_layers = any(
-        layer_opacities.get(k, 0.0) > 0.0 for k in ("BOT_COPPER", "BOT_MASK", "BOT_PASTE", "BOT_SILK")
+        layer_opacities.get(k, 0.0) > 0.0
+        for k in ("BOT_COPPER", "BOT_POUR", "PADS_BOT", "BOT_SOLDER_MASK", "BOT_PASTE_MASK", "BOT_SILK")
     )
     visible_sides: Optional[set] = None
     if has_bot_layers and not has_top_layers:
@@ -2277,17 +2370,20 @@ def _render_single_panel(
         _draw_minimap(canvas, vp, board)
 
     # Draw mirrored bottom-view corner banner when --flip is active
-    if options.flip_x:
+    if options.flip_x and draw_flip_badge:
         _draw_flip_badge(canvas, vp)
 
     # Draw header, scale bar, and legend
-    _draw_header_and_legend(
-        canvas,
-        vp,
-        title=title,
-        subtitle=subtitle,
-        legend_items=legend_items if options.show_legend else [],
-    )
+    if draw_header:
+        _draw_header_and_legend(
+            canvas,
+            vp,
+            title=title,
+            subtitle=subtitle,
+            legend_items=legend_items if options.show_legend else [],
+        )
+    elif draw_scale_bar:
+        _draw_scale_bar(ImageDraw.Draw(canvas, "RGBA"), vp)
 
     return canvas, vp, focus_label, preset.name, island_report, diff_stats, physics_report
 

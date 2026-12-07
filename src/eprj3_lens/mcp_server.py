@@ -1,12 +1,13 @@
-"""Lightweight 100% read-only native stdio MCP server for eprj3-lens (6 high-level tools).
+"""Lightweight 100% read-only native stdio MCP server for eprj3-lens (7 high-level tools).
 
-Zero destructive/write-back operations — exposes only 6 clean, composable primitives:
+Zero destructive/write-back operations — exposes only 7 clean, composable primitives:
   1. inspect_board_summary  — compact high-level board IR + RULE overview
   2. slice_region           — on-demand spatial semantic slice (component / net / bbox)
-  3. render_view            — composable visual microscope (free layers, flip, Gerber source, compare diff, minimap, halo, annotations, physics overlays)
-  4. run_checks             — ESLint/pytest-style deterministic rule engine (profiles, select/ignore, params, external rule plugins)
+  3. render_view            — composable visual microscope (free layers, batch contact sheets, flip, Gerber source, compare diff, minimap, halo, annotations, physics overlays)
+  4. run_checks             — ESLint/pytest-style deterministic rule engine (compact summary by default, profiles, select/ignore, params, external rule plugins)
   5. generate_workbench     — offline single-file HTML5 CAD + physics + diff workbench
   6. analyze_physics        — pure read-only 2D IR-drop, IPC-2152 thermal, copper sweep, return-path geodesic & decoupling loops
+  7. diff_revisions         — deterministic read-only Rev A -> Rev B diff (components, pads, vias, silkscreen, CPL, BOM, Gerber desyncs & rendered hotspots)
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .diff import diff_revisions as execute_diff_revisions, summarize_diff_report
 from .parsers import load_fab_pack, parse_eprj3
 from .physics import (
     RailConfig,
@@ -27,8 +29,14 @@ from .physics import (
     solve_rail_ir_drop,
     sweep_copper_weights,
 )
-from .renderer import RenderOptions, generate_workbench_html, render_board_view
-from .rules import parse_param_overrides, run_checks as execute_rule_checks
+from .renderer import (
+    ContactSheetOptions,
+    RenderOptions,
+    generate_workbench_html,
+    render_board_view,
+    render_contact_sheet,
+)
+from .rules import parse_param_overrides, run_checks as execute_rule_checks, summarize_check_report
 from .spatial import board_summary, slice_board
 
 
@@ -77,6 +85,13 @@ def create_mcp_server():
         compare_mode: Optional[str] = None,
         compare_layer: str = "GTL",
         focus_component: Optional[str] = None,
+        contact_sheet: bool = False,
+        focus_grid: Optional[List[str]] = None,
+        focus_group: Optional[str] = None,
+        cols: Optional[int] = None,
+        tile_size: int = 640,
+        max_tiles: int = 24,
+        page: int = 1,
         focus_net: Optional[str] = None,
         focus_bbox_mm: Optional[List[float]] = None,
         margin_mm: float = 2.0,
@@ -99,16 +114,49 @@ def create_mcp_server():
         substrate: str = "FR4",
         ref_net: str = "GND",
     ) -> str:
-        """Render offline composable engineer microscope, Gerber view, dual-source diff, or 2D physics overlay PNG."""
+        """Render offline composable engineer microscope, batch contact sheet, Gerber view, dual-source diff, or 2D physics overlay PNG."""
         board = parse_eprj3(project_path)
         fab_src = gerber_path or diff_gerber_path
         fab = load_fab_pack(fab_src, cpl_path=cpl_path) if (fab_src or cpl_path) else None
+
+        if contact_sheet or focus_grid or focus_group:
+            fg_list: Optional[List[str]] = None
+            if isinstance(focus_grid, str):
+                fg_list = [x.strip() for x in focus_grid.split(",") if x.strip()] or None
+            elif focus_grid:
+                fg_list = [str(x).strip() for x in focus_grid if str(x).strip()] or None
+            cs_opts = ContactSheetOptions(
+                focus_grid=fg_list,
+                focus_group=focus_group,
+                cols=cols,
+                tile_size=tile_size,
+                max_tiles=max_tiles,
+                page=page,
+                margin_mm=margin_mm,
+                preset=preset,
+                layers_spec=layers,
+                source_mode=source_mode,
+                annotate_spec=annotate,
+                halo_spec=halo,
+                grid_step_mm=grid_step_mm,
+                flip_override=True if flip else None,
+            )
+            cs_res = render_contact_sheet(board, cs_opts, output_path=output_path, fab_pack=fab)
+            return json.dumps(cs_res.to_dict(), ensure_ascii=False, indent=2)
+
         compare_board = None
         compare_fab = None
         if compare_path:
             cp = Path(compare_path)
-            if cp.is_file() and cp.suffix.lower() == ".zip":
+            is_gerber_dir = cp.is_dir() and not any(cp.rglob("*.epcb2")) and any(
+                f.suffix.lower() in (".gtl", ".gbl", ".gtp", ".gbp", ".gts", ".gbs", ".gto", ".gbo", ".gko", ".drl")
+                for f in cp.iterdir()
+                if f.is_file()
+            )
+            if (cp.is_file() and cp.suffix.lower() == ".zip") or is_gerber_dir:
                 compare_fab = load_fab_pack(cp)
+                if fab is None:
+                    fab = compare_fab
             else:
                 compare_board = parse_eprj3(cp)
         bb = tuple(focus_bbox_mm) if (focus_bbox_mm and len(focus_bbox_mm) == 4) else None
@@ -178,8 +226,14 @@ def create_mcp_server():
         external_rules: Optional[List[str]] = None,
         out_dir: Optional[str] = None,
         run_format_validate: bool = True,
+        no_format_validate: bool = False,
+        full_json: bool = False,
     ) -> str:
-        """Run 100% deterministic read-only checks (profiles: universal, jlc-2l-std, jlc-4l-std, jlc-fpc, or external Python rule plugins)."""
+        """Run 100% deterministic read-only checks (profiles: universal, jlc-2l-std, jlc-4l-std, jlc-fpc, or external Python rule plugins).
+
+        By default returns a compact rule summary JSON (< 8 KB); pass full_json=True for unabridged findings,
+        and pass out_dir to always write the full report to <out_dir>/check_report.json.
+        """
         board = parse_eprj3(project_path)
         fab = load_fab_pack(gerber_path, bom_path=bom_path, cpl_path=cpl_path) if (gerber_path or bom_path or cpl_path) else None
         param_map = parse_param_overrides(params or [])
@@ -191,10 +245,12 @@ def create_mcp_server():
             ignore=ignore,
             param_overrides=param_map,
             external_rule_files=external_rules,
-            run_format_validate=run_format_validate,
+            run_format_validate=run_format_validate and (not no_format_validate),
+            no_format_validate=no_format_validate,
             out_dir=out_dir,
         )
-        return json.dumps(report, ensure_ascii=False, indent=2)
+        payload = report if full_json else summarize_check_report(report)
+        return json.dumps(payload, ensure_ascii=False, indent=2)
 
     @mcp.tool()
     def generate_workbench(
@@ -287,6 +343,40 @@ def create_mcp_server():
             out["decoupling_loops"] = [d.to_summary_dict() for d in dcs]
 
         return json.dumps(out, ensure_ascii=False, indent=2)
+
+    @mcp.tool()
+    def diff_revisions(
+        rev_a: str,
+        rev_b: str,
+        gerber_a: Optional[str] = None,
+        gerber_b: Optional[str] = None,
+        cpl_a: Optional[str] = None,
+        cpl_b: Optional[str] = None,
+        bom_a: Optional[str] = None,
+        bom_b: Optional[str] = None,
+        out_dir: Optional[str] = None,
+        render: bool = False,
+        render_mode: Optional[str] = None,
+        max_hotspots: int = 8,
+        full_json: bool = False,
+    ) -> str:
+        """Run a 100% read-only deterministic cross-revision diff (Rev A -> Rev B) across .epcb2, silkscreen, vias, CPL/BOM, and Gerber layers with ranked spatial hotspots."""
+        report = execute_diff_revisions(
+            rev_a,
+            rev_b,
+            gerber_a=gerber_a,
+            gerber_b=gerber_b,
+            cpl_a=cpl_a,
+            cpl_b=cpl_b,
+            bom_a=bom_a,
+            bom_b=bom_b,
+            out_dir=out_dir,
+            render=render,
+            render_mode=render_mode,
+            max_hotspots=max_hotspots,
+        )
+        payload = report if full_json else summarize_diff_report(report)
+        return json.dumps(payload, ensure_ascii=False, indent=2)
 
     return mcp
 

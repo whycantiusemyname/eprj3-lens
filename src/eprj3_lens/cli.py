@@ -1,4 +1,4 @@
-"""100% Read-Only CLI for eprj3-lens: summary, slice, view, check (verify), workbench, physics, --mcp stdio."""
+"""100% Read-Only CLI for eprj3-lens: summary, slice, view, check (verify), diff, workbench, physics, --mcp stdio."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from .diff import diff_revisions, summarize_diff_report
 from .models import BBox, BoardModel, FabPack
 from .parsers import load_fab_pack, parse_eprj3
 from .physics import (
@@ -21,8 +22,16 @@ from .physics import (
     solve_rail_ir_drop,
     sweep_copper_weights,
 )
-from .renderer import PRESETS, RenderOptions, generate_workbench_html, render_board_view
-from .rules import DEFAULT_REGISTRY, list_builtin_profiles, parse_param_overrides, run_checks
+from .renderer import (
+    PRESETS,
+    VALID_FOCUS_GROUPS,
+    ContactSheetOptions,
+    RenderOptions,
+    generate_workbench_html,
+    render_board_view,
+    render_contact_sheet,
+)
+from .rules import DEFAULT_REGISTRY, list_builtin_profiles, parse_param_overrides, run_checks, summarize_check_report
 from .spatial import board_summary, slice_board
 
 
@@ -93,6 +102,31 @@ def _cmd_view(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
     fab_src = args.gerber or args.diff_gerber
     fab = load_fab_pack(fab_src, cpl_path=args.cpl) if (fab_src or args.cpl) else None
+
+    # Auto-enable contact-sheet mode whenever --contact-sheet, --focus-grid, or --focus-group is supplied
+    if args.contact_sheet or args.focus_grid or args.focus_group:
+        grid_list = [x.strip() for x in (args.focus_grid or "").split(",") if x.strip()] or None
+        cs_opts = ContactSheetOptions(
+            focus_grid=grid_list,
+            focus_group=args.focus_group,
+            cols=args.cols,
+            tile_size=args.tile_size,
+            max_tiles=args.max_tiles,
+            page=args.page,
+            margin_mm=args.margin,
+            preset=args.preset,
+            layers_spec=args.layers,
+            source_mode=args.source_mode,
+            annotate_spec=args.annotate,
+            halo_spec=args.halo,
+            grid_step_mm=args.grid,
+            show_grid=not args.no_grid,
+            title_override=args.title,
+            flip_override=True if args.flip else None,
+        )
+        cs_res = render_contact_sheet(board, cs_opts, output_path=args.output, fab_pack=fab)
+        print(json.dumps(cs_res.to_dict(), ensure_ascii=False, indent=2))
+        return 0
 
     compare_board: Optional[BoardModel] = None
     compare_fab: Optional[FabPack] = None
@@ -212,11 +246,33 @@ def _cmd_check(args: argparse.Namespace) -> int:
         param_overrides=params,
         external_rule_files=args.rules or None,
         run_format_validate=not args.no_format_validate,
+        no_format_validate=args.no_format_validate,
         out_dir=args.out_dir,
         max_hotspot_pngs=args.max_snapshots,
     )
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    payload = report if getattr(args, "full_json", False) else summarize_check_report(report)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if report["status"] != "FAIL" else 2
+
+
+def _cmd_diff(args: argparse.Namespace) -> int:
+    report = diff_revisions(
+        args.rev_a,
+        args.rev_b,
+        gerber_a=args.gerber_a,
+        gerber_b=args.gerber_b,
+        cpl_a=args.cpl_a,
+        cpl_b=args.cpl_b,
+        bom_a=args.bom_a,
+        bom_b=args.bom_b,
+        out_dir=args.out_dir,
+        render=args.render,
+        render_mode=args.render_mode,
+        max_hotspots=args.max_hotspots,
+    )
+    payload = report if args.full_json else summarize_diff_report(report)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
 
 
 def _cmd_workbench(args: argparse.Namespace) -> int:
@@ -414,7 +470,8 @@ def _add_check_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--param", action="append", help="Override rule parameter: rule_id.key=val (repeatable)")
     p.add_argument("--rules", action="append", help="Path to external Python rule plugin file (e.g. ./my_checks.py)")
     p.add_argument("--out-dir", help="Directory to write check_report.json and hotspot PNG slices")
-    p.add_argument("--no-format-validate", action="store_true", help="Skip lceda-pro format validate gate")
+    p.add_argument("--no-format-validate", action="store_true", help="Skip external lceda-pro format validate gate (records status=SKIPPED)")
+    p.add_argument("--full-json", action="store_true", help="Emit full unabridged check report JSON on stdout instead of compact rule summary")
     p.add_argument("--max-snapshots", type=int, default=8, help="Max hotspot microscope PNGs to render")
     p.add_argument("--list-rules", action="store_true", help="List all built-in rules and profiles as JSON")
     p.set_defaults(func=_cmd_check)
@@ -460,8 +517,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_v.add_argument("--cpl", help="Optional CPL CSV for exact pick-and-place rotation arrows (--annotate cpl_arrow)")
     p_v.add_argument("--compare", help="Second .eprj3 project or Gerber zip/dir for side_by_side or onion_diff comparison")
     p_v.add_argument("--compare-mode", choices=["side_by_side", "onion_diff"], default=None, help="Dual-source compare mode")
-    p_v.add_argument("--compare-layer", default="GTL", help="Layer role for onion_diff (GTL, GBL, GTP, GTS, GBS, GTO)")
+    p_v.add_argument("--compare-layer", default="GTL", help="Layer role for onion_diff (GTL, GBL, G1, G2, GTP, GBP, GTS, GBS, GTO, GBO, DRL)")
     p_v.add_argument("--focus", help="Component designator to microscope-focus (e.g. U1)")
+    p_v.add_argument("--contact-sheet", action="store_true", help="Render paginated batch microscope contact sheet PNG (auto-enabled by --focus-grid/--focus-group)")
+    p_v.add_argument("--focus-grid", help="Explicit comma-separated component designators for contact sheet (e.g. U1,U2,Q1)")
+    p_v.add_argument("--focus-group", choices=list(VALID_FOCUS_GROUPS), default=None, help="Deterministic component group for contact sheet")
+    p_v.add_argument("--cols", type=int, default=None, help="Contact sheet columns (default: auto 3-4)")
+    p_v.add_argument("--tile-size", type=int, default=640, help="Contact sheet tile size in px (default: 640)")
+    p_v.add_argument("--max-tiles", type=int, default=24, help="Max tiles per contact sheet page (default: 24)")
+    p_v.add_argument("--page", type=int, default=1, help="1-based page number for paginated contact sheet (default: 1)")
     p_v.add_argument("--net", help="Net name to focus on")
     p_v.add_argument("--bbox", help="Explicit mm bbox: x1,y1,x2,y2")
     p_v.add_argument("--margin", type=float, default=2.0, help="Focus margin in mm (default: 2.0)")
@@ -500,6 +564,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ver = sub.add_parser("verify", help="Alias for `check`: cross-verify .esch2 + .epcb2 vs Gerber.zip + BOM/CPL")
     _add_check_args(p_ver)
+
+    # diff (100% read-only cross-revision structured + visual hotspot diff)
+    p_diff = sub.add_parser("diff", help="Deterministic read-only Rev A -> Rev B diff (.epcb2/.eprj3 + optional Gerber/CPL/BOM) with ranked hotspots")
+    p_diff.add_argument("rev_a", help="Revision A .epcb2, .eprj3, or project directory")
+    p_diff.add_argument("rev_b", help="Revision B .epcb2, .eprj3, or project directory")
+    p_diff.add_argument("--gerber-a", help="Optional Revision A Gerber .zip or directory")
+    p_diff.add_argument("--gerber-b", help="Optional Revision B Gerber .zip or directory")
+    p_diff.add_argument("--cpl-a", help="Optional Revision A CPL CSV")
+    p_diff.add_argument("--cpl-b", help="Optional Revision B CPL CSV")
+    p_diff.add_argument("--bom-a", help="Optional Revision A BOM CSV")
+    p_diff.add_argument("--bom-b", help="Optional Revision B BOM CSV")
+    p_diff.add_argument("--out-dir", help="Directory to write full diff_report.json and rendered hotspot PNGs")
+    p_diff.add_argument("--render", action="store_true", help="Render top ranked diff hotspot PNGs into --out-dir/hotspots")
+    p_diff.add_argument("--render-mode", choices=["side_by_side", "onion_diff", "both", "none"], default=None, help="Hotspot visual diff mode (default: both when --render is set)")
+    p_diff.add_argument("--max-hotspots", type=int, default=8, help="Max ranked hotspots to render (default: 8)")
+    p_diff.add_argument("--full-json", action="store_true", help="Emit full unabridged diff report JSON on stdout")
+    p_diff.set_defaults(func=_cmd_diff)
 
     # workbench
     p_wb = sub.add_parser("workbench", help="Generate interactive single-file HTML5 CAD microscope + physics workbench")
