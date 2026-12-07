@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -50,6 +51,65 @@ _BOT_LAYER_SWAP: Dict[int, int] = {
 _EPAD_PIN_NAMES = frozenset({"EP", "EPAD", "TH", "PAD"})
 _EPAD_GND_NETS = frozenset({"", "GND", "PGND", "AGND"})
 _COMP_BBOX_LAYERS = frozenset({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 48, 76})
+_DNP_TOKEN_RE = re.compile(r"(?:^|[\s_\-/(\[,;:])DNP(?:$|[\s_\-/)\],;:])", re.IGNORECASE)
+_BOM_FALSE_VALUES = frozenset({"no", "false", "0", "n", "off", "exclude", "excluded"})
+_BOM_TRUE_VALUES = frozenset({"yes", "true", "1", "y", "on", "include", "included"})
+
+
+def _parse_bom_and_dnp_flags(
+    inline_attrs: Dict[str, Any],
+    linked_attrs: Dict[str, str],
+    device_name: str,
+) -> Tuple[bool, bool]:
+    """Extract EasyEDA Pro ``Add into BOM`` and explicit ``DNP`` flags from component attrs/device."""
+    merged_lower: Dict[str, Any] = {}
+    for src in (inline_attrs, linked_attrs):
+        for k, v in src.items():
+            if k is not None:
+                merged_lower[str(k).strip().lower()] = v
+
+    add_into_bom = True
+    for bom_key in ("add into bom", "add_into_bom", "addintobom"):
+        if bom_key in merged_lower and merged_lower[bom_key] is not None:
+            raw = merged_lower[bom_key]
+            if isinstance(raw, bool):
+                add_into_bom = raw
+                break
+            val_s = str(raw).strip().lower()
+            if val_s in _BOM_FALSE_VALUES:
+                add_into_bom = False
+                break
+            if val_s in _BOM_TRUE_VALUES:
+                add_into_bom = True
+                break
+
+    dnp = False
+    for dnp_key in ("dnp", "do not populate", "do_not_populate", "donotpopulate", "not mounted", "exclude from bom", "exclude_from_bom"):
+        if dnp_key in merged_lower and merged_lower[dnp_key] is not None:
+            raw = merged_lower[dnp_key]
+            if isinstance(raw, bool):
+                dnp = raw
+                break
+            val_s = str(raw).strip().lower()
+            if val_s in ("yes", "true", "1", "y", "on", "dnp"):
+                dnp = True
+                break
+            if val_s in ("no", "false", "0", "n", "off"):
+                dnp = False
+                break
+
+    if not dnp:
+        marker_texts = [device_name]
+        for mk in ("value", "name", "comment", "bom comment"):
+            v = merged_lower.get(mk)
+            if v:
+                marker_texts.append(str(v))
+        for txt in marker_texts:
+            if txt and _DNP_TOKEN_RE.search(txt):
+                dnp = True
+                break
+
+    return add_into_bom, dnp
 
 
 # ---------------------------------------------------------------------------
@@ -1080,6 +1140,8 @@ def parse_eprj3(
         if comp_bbox is None:
             comp_bbox = (comp_x, comp_y, comp_x, comp_y)
 
+        add_into_bom, is_dnp = _parse_bom_and_dnp_flags(inline_attrs, linked_attrs, device_name)
+
         board.components[comp_key] = Component(
             comp_id=comp_id,
             designator=comp_key,
@@ -1092,6 +1154,8 @@ def parse_eprj3(
             angle=comp_angle,
             pads=comp_pads,
             bbox=comp_bbox,
+            add_into_bom=add_into_bom,
+            dnp=is_dnp,
         )
 
     # 6. Standalone board-level PADs (if present)

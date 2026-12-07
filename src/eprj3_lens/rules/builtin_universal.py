@@ -17,7 +17,7 @@ from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.ops import polygonize, unary_union
 
 from ..analysis import analyze_net_islands
-from ..models import BoardModel, FootprintDef, GerberLayer, Pad
+from ..models import BBox, BoardModel, Component, FootprintDef, GerberLayer, Pad, TextItem
 from ..parsers.excellon import detect_duplicate_drill_files
 from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox
 from .core import CheckContext, Finding, rule
@@ -895,6 +895,150 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
     return findings
 
 
+def _valid_component_bbox(comp: Component) -> Optional[BBox]:
+    """Return a non-degenerate mm bounding box for ``comp`` (merging pads if present), or None for empty/dummy parts."""
+    pad_bb: Optional[BBox] = None
+    if comp.pads:
+        xs: List[float] = []
+        ys: List[float] = []
+        for p in comp.pads:
+            pb = pad_to_polygon(p).bounds
+            xs.extend((pb[0], pb[2]))
+            ys.extend((pb[1], pb[3]))
+        if xs and ys:
+            pad_bb = (min(xs), min(ys), max(xs), max(ys))
+
+    bx0, by0, bx1, by1 = comp.bbox
+    has_comp_bb = (bx1 - bx0) > 1e-6 or (by1 - by0) > 1e-6
+    if has_comp_bb:
+        if pad_bb is not None:
+            return (
+                min(bx0, pad_bb[0]),
+                min(by0, pad_bb[1]),
+                max(bx1, pad_bb[2]),
+                max(by1, pad_bb[3]),
+            )
+        return comp.bbox
+    return pad_bb
+
+
+def _silk_text_bbox_and_center(txt: TextItem) -> Tuple[BBox, Tuple[float, float]]:
+    """Estimate vector-font silkscreen bounding box and geometric center accounting for length, font_size & rotation."""
+    h = max(0.3, float(txt.font_size or 0.8))
+    label = txt.text.strip()
+    w = max(0.4, len(label) * h * 0.6)
+    rad = math.radians(float(txt.angle or 0.0))
+    ca, sa = math.cos(rad), math.sin(rad)
+    corners = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+    pts = [(txt.x + x * ca - y * sa, txt.y + x * sa + y * ca) for x, y in corners]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    bb: BBox = (min(xs), min(ys), max(xs), max(ys))
+    cx = txt.x + (0.5 * w) * ca - (0.5 * h) * sa
+    cy = txt.y + (0.5 * w) * sa + (0.5 * h) * ca
+    return bb, (cx, cy)
+
+
+def _point_to_bbox_distance_mm(px: float, py: float, bb: BBox) -> float:
+    dx = max(bb[0] - px, 0.0, px - bb[2])
+    dy = max(bb[1] - py, 0.0, py - bb[3])
+    return math.hypot(dx, dy)
+
+
+@rule(
+    id="geometry.silk_designator_ownership",
+    category="geometry",
+    tags=["universal", "geometry", "silk"],
+    default_params={"min_self_distance_mm": 1.8, "neighbor_margin_mm": 0.35},
+    default_severity="WARNING",
+    description="Detect visible silkscreen Designator labels placed far from their own component and closer to a same-side neighbor.",
+)
+def rule_silk_designator_ownership(ctx: CheckContext) -> List[Finding]:
+    board = ctx.board
+    min_self_dist = float(ctx.param("min_self_distance_mm", 1.8))
+    neighbor_margin = float(ctx.param("neighbor_margin_mm", 0.35))
+
+    # Precompute valid bounding boxes per board side (1=TOP, 2=BOT), ignoring dummy/empty-bbox components
+    side_comps: Dict[int, List[Tuple[Component, BBox]]] = {1: [], 2: []}
+    comp_bboxes: Dict[str, BBox] = {}
+    for comp in board.components.values():
+        if comp.layer_id not in (1, 2):
+            continue
+        bb = _valid_component_bbox(comp)
+        if bb is None:
+            continue
+        comp_bboxes[comp.designator] = bb
+        side_comps[comp.layer_id].append((comp, bb))
+
+    findings: List[Finding] = []
+    for txt in board.texts:
+        if not txt.visible or txt.key != "Designator" or txt.layer_id not in (3, 4):
+            continue
+        if not txt.text.strip() or not txt.parent_component:
+            continue
+        comp = board.components.get(txt.parent_component)
+        if comp is None:
+            continue
+        side = 1 if txt.layer_id == 3 else 2
+        if comp.layer_id != side:
+            continue
+        self_bb = comp_bboxes.get(comp.designator)
+        if self_bb is None:
+            continue
+
+        txt_bb, (tcx, tcy) = _silk_text_bbox_and_center(txt)
+        d_self = _point_to_bbox_distance_mm(tcx, tcy, self_bb)
+        if d_self <= min_self_dist:
+            continue
+
+        nearest_comp: Optional[Component] = None
+        nearest_bb: Optional[BBox] = None
+        d_neighbor = math.inf
+        for other, obb in side_comps[side]:
+            if other.designator == comp.designator:
+                continue
+            d = _point_to_bbox_distance_mm(tcx, tcy, obb)
+            if (round(d, 6), other.designator) < (round(d_neighbor, 6), nearest_comp.designator if nearest_comp else ""):
+                d_neighbor = d
+                nearest_comp = other
+                nearest_bb = obb
+
+        if nearest_comp is not None and nearest_bb is not None and (d_neighbor + neighbor_margin < d_self):
+            union_bb: BBox = (
+                min(txt_bb[0], self_bb[0], nearest_bb[0]),
+                min(txt_bb[1], self_bb[1], nearest_bb[1]),
+                max(txt_bb[2], self_bb[2], nearest_bb[2]),
+                max(txt_bb[3], self_bb[3], nearest_bb[3]),
+            )
+            findings.append(
+                Finding(
+                    rule_id="geometry.silk_designator_ownership",
+                    severity="WARNING",
+                    message=(
+                        f"Silkscreen designator '{txt.text}' (L{txt.layer_id}) is {d_self:.2f} mm from "
+                        f"{comp.designator} but only {d_neighbor:.2f} mm from same-side neighbor "
+                        f"{nearest_comp.designator} — ambiguous silkscreen ownership"
+                    ),
+                    location_mm=(tcx, tcy),
+                    bbox_mm=union_bb,
+                    metrics={
+                        "code": "SILK_DESIGNATOR_AMBIGUOUS",
+                        "component": comp.designator,
+                        "neighbor": nearest_comp.designator,
+                        "text": txt.text,
+                        "d_self_mm": round(d_self, 3),
+                        "d_neighbor_mm": round(d_neighbor, 3),
+                        "min_self_distance_mm": round(min_self_dist, 3),
+                        "neighbor_margin_mm": round(neighbor_margin, 3),
+                        "layer_id": txt.layer_id,
+                    },
+                    suggested_view={"component": comp.designator},
+                )
+            )
+
+    return findings
+
+
 # ---------------------------------------------------------------------------
 # 3. Real Gerber & Fabrication Pack Rules
 # ---------------------------------------------------------------------------
@@ -903,7 +1047,7 @@ def rule_silk_on_pad(ctx: CheckContext) -> List[Finding]:
     id="gerber.paste_coverage",
     category="gerber",
     tags=["universal", "gerber", "paste"],
-    default_params={"epad_max_paste_pct": 78.0, "mismatch_tol_pct": 18.0},
+    default_params={"epad_max_paste_pct": 78.0, "mismatch_tol_pct": 18.0, "small_pad_area_mm2": 0.15},
     default_severity="ERROR",
     description="Cross-verify SMD pads against real Gerber GTP/GBP paste coverage, EPAD overage, and source-vs-Gerber mismatch.",
 )
@@ -921,6 +1065,7 @@ def rule_gerber_paste_coverage(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
     epad_max_pct = float(ctx.param("epad_max_paste_pct", 78.0))
     mismatch_tol_pct = float(ctx.param("mismatch_tol_pct", 18.0))
+    small_pad_area_mm2 = float(ctx.param("small_pad_area_mm2", 0.15))
 
     findings: List[Finding] = []
     side_configs = [
@@ -1036,29 +1181,63 @@ def rule_gerber_paste_coverage(ctx: CheckContext) -> List[Finding]:
                     )
                 )
             elif abs(gerb_paste_pct - src_paste_pct) > mismatch_tol_pct:
-                findings.append(
-                    Finding(
-                        rule_id="gerber.paste_coverage",
-                        severity="ERROR",
-                        message=(
-                            f"Source-vs-Gerber {role} mismatch on {p.designator}.{p.pin_num}: "
-                            f".epcb2 expects {src_paste_pct:.1f}% paste, real Gerber {role} has {gerb_paste_pct:.1f}%!"
-                        ),
-                        location_mm=(p.cx, p.cy),
-                        bbox_mm=comp_bb,
-                        metrics={
-                            "code": "GERBER_SOURCE_PASTE_MISMATCH",
-                            "gerber_role": role,
-                            "component": p.designator,
-                            "pin": p.pin_num,
-                            "net": p.net,
-                            "source_paste_pct": round(src_paste_pct, 1),
-                            "gerber_paste_pct": round(gerb_paste_pct, 1),
-                            "mismatch_tol_pct": mismatch_tol_pct,
-                        },
-                        suggested_view={"component": p.designator, "diff_gerber_layer": role},
-                    )
+                is_small_pad_excess = (
+                    (not p.is_epad)
+                    and (pg.area <= small_pad_area_mm2)
+                    and (src_paste_pct > 0.0)
+                    and (gerb_paste_pct > src_paste_pct)
                 )
+                if is_small_pad_excess:
+                    findings.append(
+                        Finding(
+                            rule_id="gerber.paste_coverage",
+                            severity="WARNING",
+                            message=(
+                                f"Small non-EPAD pad {p.designator}.{p.pin_num} ({pg.area:.3f} mm²) has extra "
+                                f"Gerber {role} paste flash: .epcb2 expects {src_paste_pct:.1f}% paste, real "
+                                f"Gerber {role} has {gerb_paste_pct:.1f}% (excess paste rather than missing paste)."
+                            ),
+                            location_mm=(p.cx, p.cy),
+                            bbox_mm=comp_bb,
+                            metrics={
+                                "code": "GERBER_SOURCE_PASTE_EXCESS_SMALL_PAD",
+                                "gerber_role": role,
+                                "component": p.designator,
+                                "pin": p.pin_num,
+                                "net": p.net,
+                                "pad_area_mm2": round(pg.area, 4),
+                                "small_pad_area_mm2": small_pad_area_mm2,
+                                "source_paste_pct": round(src_paste_pct, 1),
+                                "gerber_paste_pct": round(gerb_paste_pct, 1),
+                                "mismatch_tol_pct": mismatch_tol_pct,
+                            },
+                            suggested_view={"component": p.designator, "diff_gerber_layer": role},
+                        )
+                    )
+                else:
+                    findings.append(
+                        Finding(
+                            rule_id="gerber.paste_coverage",
+                            severity="ERROR",
+                            message=(
+                                f"Source-vs-Gerber {role} mismatch on {p.designator}.{p.pin_num}: "
+                                f".epcb2 expects {src_paste_pct:.1f}% paste, real Gerber {role} has {gerb_paste_pct:.1f}%!"
+                            ),
+                            location_mm=(p.cx, p.cy),
+                            bbox_mm=comp_bb,
+                            metrics={
+                                "code": "GERBER_SOURCE_PASTE_MISMATCH",
+                                "gerber_role": role,
+                                "component": p.designator,
+                                "pin": p.pin_num,
+                                "net": p.net,
+                                "source_paste_pct": round(src_paste_pct, 1),
+                                "gerber_paste_pct": round(gerb_paste_pct, 1),
+                                "mismatch_tol_pct": mismatch_tol_pct,
+                            },
+                            suggested_view={"component": p.designator, "diff_gerber_layer": role},
+                        )
+                    )
 
     return findings
 
@@ -1416,10 +1595,17 @@ def rule_fab_bom_cpl_consistency(ctx: CheckContext) -> List[Finding]:
     max_drift = float(ctx.param("max_cpl_drift_mm", 0.35))
     findings: List[Finding] = []
 
+    bom_excluded_set = {
+        c.designator
+        for c in board.components.values()
+        if (not c.designator.upper().startswith(("TP", "FID", "MH")))
+        and (not c.add_into_bom or c.dnp)
+    }
     pcb_des = {
         c.designator
         for c in board.components.values()
         if not c.designator.upper().startswith(("TP", "FID", "MH"))
+        and c.designator not in bom_excluded_set
     }
 
     if fab_pack.bom:
@@ -1439,6 +1625,23 @@ def rule_fab_bom_cpl_consistency(ctx: CheckContext) -> List[Finding]:
                         "code": "BOM_PCB_MISMATCH",
                         "missing_in_bom": missing_in_bom[:20],
                         "extra_in_bom": extra_in_bom[:20],
+                    },
+                )
+            )
+        excluded_absent_from_bom = sorted(bom_excluded_set - bom_des)
+        if excluded_absent_from_bom:
+            findings.append(
+                Finding(
+                    rule_id="fab.bom_cpl_consistency",
+                    severity="INFO",
+                    message=(
+                        f"{len(excluded_absent_from_bom)} PCB component(s) intentionally excluded from BOM "
+                        f"(Add into BOM=no / DNP): {excluded_absent_from_bom[:12]}"
+                    ),
+                    metrics={
+                        "code": "BOM_EXCLUDED_COMPONENTS",
+                        "excluded_components": excluded_absent_from_bom[:50],
+                        "excluded_count": len(excluded_absent_from_bom),
                     },
                 )
             )

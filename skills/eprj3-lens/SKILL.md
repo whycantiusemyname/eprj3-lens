@@ -17,13 +17,13 @@ description: Read-only, zero-guessing engineering review playbook for multimodal
 
 | 板型 / 场景 | 推荐 Profile | 说明 |
 |---|---|---|
-| 任意刚性板 / 未知板型（默认） | `--profile universal` | **13 条通用零误报规则**：涵盖格式、幽灵回灌、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、盘中孔/孔咬盘、GND 孤岛细颈、丝印压盘、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账，**绝不混入 FPC 补强规则** |
+| 任意刚性板 / 未知板型（默认） | `--profile universal` | **14 条通用零误报规则**：涵盖格式、幽灵回灌、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、盘中孔/孔咬盘、GND 孤岛细颈、丝印压盘与位号归属歧义（`geometry.silk_designator_ownership`）、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账（自动识别 `Add into BOM=no` / `DNP`），**绝不混入 FPC 补强规则** |
 | 嘉立创 2 层常规刚性板 | `--profile jlc-2l-std` | 继承 `universal` + 嘉立创 2 层工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
 | 嘉立创 4 层高密板 | `--profile jlc-4l-std` | 继承 `universal` + 嘉立创 4 层工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
 | 嘉立创柔性板（FPC） | `--profile jlc-fpc` | 继承 `universal` + FPC 工艺下限 + **`fpc.stiffener_component_clearance` & `fpc.stiffener_via_clearance`**（14 层 `GME` 补强硬边器件/过孔内退） |
 
 ```bash
-# 查看全部 17 条内置规则与 4 个 Profile
+# 查看全部 18 条内置规则与 4 个 Profile
 eprj3-lens check --list-rules
 
 # 标准生产包体检（stdout 默认输出 < 8 KB 精简规则摘要，完整 JSON 自动写入 <out_dir>/check_report.json）
@@ -52,7 +52,7 @@ eprj3-lens check <project> --profile jlc-fpc \
 1. **过孔咬盘（`geometry.via_pad_clearance`）**：同时计算过孔钻孔边缘与外铜环（`outer_diameter/2`）到所有非 EPAD 焊盘边缘的精确距离（`VIA_IN_NON_EPAD_PAD` / `VIA_BITING_PAD`）。
 2. **背面阻焊漏开窗（`gerber.solder_mask_bottom`）**：对真光绘 `GBS` 逐一核验底层 SMD 与 PTH 焊盘开窗覆盖率与扩窗（含空 `GBS` 文件 = 0% 开窗拦截）。
 3. **规则继承零扩窗（`file.rule_solder_mask_inheritance`）**：当焊盘自身 `solderExpansion=null` 且 `.epcb2` `RULE.SOLDER` 为 `0` 时，直接抓出零扩窗焊盘。
-4. **真光绘丝印缺陷（`gerber.silk_gto_defects` + `geometry.silk_on_pad`）**：同时检测封装内 `FILL`/`CIRCLE` 丝印压盘与真光绘 `GTO` 矢量线段压入 `GTS` 焊盘或冲出 `GKO` 板框。
+4. **真光绘丝印缺陷与位号归属（`gerber.silk_gto_defects` + `geometry.silk_on_pad` + `geometry.silk_designator_ownership`）**：同时检测封装内 `FILL`/`CIRCLE` 丝印压盘、真光绘 `GTO` 矢量线段压入 `GTS` 焊盘或冲出 `GKO` 板框，以及远离本体且更靠近同面邻居的歧义位号标注。
 
 ---
 
@@ -172,13 +172,13 @@ eprj3-lens diff <rev_a_project> <rev_b_project> \
 # 2D 直流压降 & IPC-2152 走线/过孔温升（可叠加渲染高清热像图）
 eprj3-lens physics ir-drop <project> --net VBUS --current 2.0 --copper 1oz --substrate FR4 -o ir.png
 
-# 四档铜厚敏感度扫描（快速评估 FPC 1/3oz vs 1/2oz vs 1oz 风险）
-eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3oz,1/2oz,1oz,2oz
+# 四档铜厚敏感度扫描（可加 --substrate FR4|FPC_PI 与 --board-thickness 锁定基材/板厚保证压降单调性）
+eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3oz,1/2oz,1oz,2oz --substrate FPC_PI
 
 # 高速信号参考地跨分割 & 8 邻域 Dijkstra 测地回流绕行比
 eprj3-lens physics return-path <project> --signal CLK_100M --ref GND -o ret.png
 
-# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估
+# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估（默认按最近 IC 归属去噪；加 --all-pairs 展开全笛卡尔组合）
 eprj3-lens physics decoupling <project>
 ```
 

@@ -302,17 +302,24 @@ def create_mcp_server():
         voltage_v: float = 5.0,
         copper: str = "1oz",
         substrate: str = "FR4",
+        board_thickness_mm: Optional[float] = None,
         source_port: Optional[str] = None,
         sink_port: Optional[str] = None,
         signal_net: Optional[str] = None,
         ref_net: str = "GND",
         include_decoupling: bool = True,
+        decoupling_all_pairs: bool = False,
         sweep_coppers: bool = False,
+        sweep_auto_substrate: bool = False,
         out_dir: Optional[str] = None,
     ) -> str:
         """Run 100% read-only 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis."""
         board = parse_eprj3(project_path)
-        stackup = StackupConfig.from_copper(copper=copper, substrate=substrate)  # type: ignore[arg-type]
+        stackup = StackupConfig.from_copper(
+            copper=copper,
+            substrate=substrate,  # type: ignore[arg-type]
+            board_thickness_mm=board_thickness_mm,
+        )
         out: Dict[str, Any] = {"board_title": board.title}
         out_p = Path(out_dir) if out_dir else None
 
@@ -326,7 +333,12 @@ def create_mcp_server():
                 render_board_view(board, RenderOptions(overlay="ir_drop", margin_mm=1.8), output_path=png, ir_result=ir_res)
                 out["ir_drop"]["overlay_png"] = str(png)
             if sweep_coppers:
-                rows = sweep_copper_weights(board, rail, base_stackup=stackup)
+                rows = sweep_copper_weights(
+                    board,
+                    rail,
+                    base_stackup=stackup,
+                    auto_substrate=sweep_auto_substrate,
+                )
                 out["copper_sweep"] = [{k: v for k, v in r.items() if k != "result"} for r in rows]
 
         if signal_net:
@@ -339,7 +351,7 @@ def create_mcp_server():
                 out["return_path"]["overlay_png"] = str(png)
 
         if include_decoupling:
-            dcs = evaluate_all_decoupling_loops(board, stackup)
+            dcs = evaluate_all_decoupling_loops(board, stackup, all_pairs=decoupling_all_pairs)
             out["decoupling_loops"] = [d.to_summary_dict() for d in dcs]
 
         return json.dumps(out, ensure_ascii=False, indent=2)

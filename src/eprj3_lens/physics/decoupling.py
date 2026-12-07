@@ -243,11 +243,21 @@ def _closest_pad_pair(pads_a: List[Pad], pads_b: List[Pad]) -> Tuple[Pad, Pad, f
     return best_a, best_b, best_d
 
 
-def auto_discover_decoupling_specs(board: BoardModel) -> List[DecouplingSpec]:
+def auto_discover_decoupling_specs(
+    board: BoardModel,
+    *,
+    all_pairs: bool = False,
+) -> List[DecouplingSpec]:
     """Auto-discover IC (U*) and decoupling capacitor (C*) pairs sharing a power net and GND net.
 
     Deduplicates multiple pads of the same ``(ic_ref, cap_ref, power_net)`` by
     selecting the closest power pad pair and closest shared GND pad pair.
+
+    By default (``all_pairs=False``), each ``(cap_ref, power_net)`` is deterministically
+    assigned to its single nearest IC by closest power-pad Euclidean distance (with
+    same-layer preference, GND-pad distance, and natural IC designator tie-breaking)
+    to eliminate multi-IC Cartesian product noise. Pass ``all_pairs=True`` to retain
+    every IC-cap combination while still populating ``assigned_ic`` on each spec.
     """
     by_ref: Dict[str, List[Pad]] = {}
     for pad in board.pads:
@@ -257,7 +267,8 @@ def auto_discover_decoupling_specs(board: BoardModel) -> List[DecouplingSpec]:
     ics = {ref: pads for ref, pads in by_ref.items() if _IC_REF_RE.match(ref)}
     caps = {ref: pads for ref, pads in by_ref.items() if _CAP_REF_RE.match(ref)}
 
-    specs: List[DecouplingSpec] = []
+    # Collect all candidate (rank_key, spec) grouped by (cap_ref, power_net)
+    candidates_by_cap_rail: Dict[Tuple[str, str], List[Tuple[Tuple[float, int, float, Tuple[Tuple[int, str], ...]], DecouplingSpec]]] = {}
 
     for ic_ref in sorted(ics, key=_natural_sort_key):
         ic_pads = ics[ic_ref]
@@ -311,22 +322,46 @@ def auto_discover_decoupling_specs(board: BoardModel) -> List[DecouplingSpec]:
 
             # Deduplicate per (ic_ref, cap_ref, power_net) using closest power pad pair
             for pwr_net in shared_pwr_nets:
-                best_ic_pwr, best_cap_pwr, _ = _closest_pad_pair(
+                best_ic_pwr, best_cap_pwr, best_pwr_d = _closest_pad_pair(
                     ic_pwr_by_net[pwr_net], cap_pwr_by_net[pwr_net]
                 )
-                specs.append(
-                    DecouplingSpec(
-                        ic_ref=ic_ref,
-                        cap_ref=cap_ref,
-                        power_net=pwr_net,
-                        gnd_net=best_gnd_net,
-                        ic_pwr_xy_mm=(best_ic_pwr.cx, best_ic_pwr.cy),
-                        ic_gnd_xy_mm=(best_ic_gnd.cx, best_ic_gnd.cy),
-                        cap_pwr_xy_mm=(best_cap_pwr.cx, best_cap_pwr.cy),
-                        cap_gnd_xy_mm=(best_cap_gnd.cx, best_cap_gnd.cy),
-                    )
+                same_layer = (
+                    best_ic_pwr.layer_id == best_cap_pwr.layer_id
+                    or best_ic_pwr.layer_id == 12
+                    or best_cap_pwr.layer_id == 12
                 )
+                rank_key = (
+                    round(best_pwr_d, 6),
+                    0 if same_layer else 1,
+                    round(best_gnd_d, 6),
+                    _natural_sort_key(ic_ref),
+                )
+                spec = DecouplingSpec(
+                    ic_ref=ic_ref,
+                    cap_ref=cap_ref,
+                    power_net=pwr_net,
+                    gnd_net=best_gnd_net,
+                    ic_pwr_xy_mm=(best_ic_pwr.cx, best_ic_pwr.cy),
+                    ic_gnd_xy_mm=(best_ic_gnd.cx, best_ic_gnd.cy),
+                    cap_pwr_xy_mm=(best_cap_pwr.cx, best_cap_pwr.cy),
+                    cap_gnd_xy_mm=(best_cap_gnd.cx, best_cap_gnd.cy),
+                )
+                candidates_by_cap_rail.setdefault((cap_ref, pwr_net), []).append((rank_key, spec))
 
+    specs: List[DecouplingSpec] = []
+    for (_cap_ref, _pwr_net), cand_list in candidates_by_cap_rail.items():
+        cand_list.sort(key=lambda item: item[0])
+        owner_ic = cand_list[0][1].ic_ref
+        if all_pairs:
+            for _, sp in cand_list:
+                sp.assigned_ic = owner_ic
+                specs.append(sp)
+        else:
+            winner = cand_list[0][1]
+            winner.assigned_ic = owner_ic
+            specs.append(winner)
+
+    specs.sort(key=lambda s: (_natural_sort_key(s.ic_ref), _natural_sort_key(s.cap_ref), s.power_net))
     return specs
 
 
@@ -463,6 +498,7 @@ def evaluate_decoupling_loop(
         ic_pwr_mm=ic_pwr,
         cap_pwr_mm=cap_pwr,
         recommendation=rec,
+        assigned_ic=spec.assigned_ic,
     )
 
 
@@ -471,9 +507,11 @@ def evaluate_all_decoupling_loops(
     stackup: StackupConfig,
     specs: Optional[List[DecouplingSpec]] = None,
     pitch_mm: float = 0.25,
+    *,
+    all_pairs: bool = False,
 ) -> List[DecouplingLoopResult]:
     """Evaluate explicit or auto-discovered decoupling specs with per-net graph caching."""
-    use_specs = specs if specs is not None else auto_discover_decoupling_specs(board)
+    use_specs = specs if specs is not None else auto_discover_decoupling_specs(board, all_pairs=all_pairs)
     graph_cache: Dict[Tuple[str, float, float], _NetCopperGraph] = {}
     results = [
         evaluate_decoupling_loop(

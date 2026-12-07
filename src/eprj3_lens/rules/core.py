@@ -236,6 +236,7 @@ class PhysicsFixture:
         substrate: str = "FR4",
         board_thickness_mm: Optional[float] = None,
         pitch_mm: float = 0.25,
+        all_pairs: bool = False,
     ) -> Any:
         """Evaluate decoupling capacitor loop distance & inductance for one, many, or auto-discovered specs."""
         from ..physics import (
@@ -258,7 +259,7 @@ class PhysicsFixture:
             return evaluate_decoupling_loop(self._board, specs, stackup, pitch_mm=float(pitch_mm))
         spec_list = list(specs) if specs is not None else None
         return evaluate_all_decoupling_loops(
-            self._board, stackup, specs=spec_list, pitch_mm=float(pitch_mm)
+            self._board, stackup, specs=spec_list, pitch_mm=float(pitch_mm), all_pairs=all_pairs
         )
 
 
@@ -1049,7 +1050,7 @@ def summarize_check_report(
                 val = metrics.get(key)
                 if isinstance(val, str) and val.strip():
                     comp_set.add(val.strip())
-            for key in ("affected_components", "affected_designators", "missing_in_bom", "missing_in_cpl"):
+            for key in ("affected_components", "affected_designators", "missing_in_bom", "missing_in_cpl", "excluded_components"):
                 vals = metrics.get(key)
                 if isinstance(vals, list):
                     for item in vals:

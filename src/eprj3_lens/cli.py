@@ -407,9 +407,10 @@ def _cmd_physics_decoupling(args: argparse.Namespace) -> int:
         substrate=args.substrate,
         board_thickness_mm=args.board_thickness,
     )
-    results = evaluate_all_decoupling_loops(board, stackup)
+    results = evaluate_all_decoupling_loops(board, stackup, all_pairs=args.all_pairs)
     payload = {
         "board_title": board.title,
+        "ownership_mode": "all_pairs" if args.all_pairs else "nearest_ic",
         "count": len(results),
         "decoupling_loops": [r.to_summary_dict() for r in results],
     }
@@ -433,9 +434,22 @@ def _cmd_physics_sweep_copper(args: argparse.Namespace) -> int:
         ports=ports,
         max_ir_drop_mv=args.max_drop_mv,
     )
-    base_stackup = StackupConfig.from_copper(copper="1oz", grid_pitch_mm=args.pitch)
+    lock_stackup = (args.substrate is not None) or (args.board_thickness is not None)
+    eff_substrate = args.substrate or "FR4"
+    base_stackup = StackupConfig.from_copper(
+        copper="1oz",
+        substrate=eff_substrate,
+        board_thickness_mm=args.board_thickness,
+        grid_pitch_mm=args.pitch,
+    )
     specs = tuple(s.strip() for s in args.coppers.split(",") if s.strip())
-    rows = sweep_copper_weights(board, rail, copper_specs=specs, base_stackup=base_stackup)
+    rows = sweep_copper_weights(
+        board,
+        rail,
+        copper_specs=specs,
+        base_stackup=base_stackup,
+        auto_substrate=not lock_stackup,
+    )
     out_summary = []
     out_dir = Path(args.out_dir) if args.out_dir else None
     for row in rows:
@@ -602,7 +616,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_wb.set_defaults(func=_cmd_workbench)
 
     # physics (100% read-only: NO autofix!)
-    p_phy = sub.add_parser("physics", help="100% read-only 2D quasi-static DC IR-Drop, IPC-2152 thermal, return-path & decoupling")
+    p_phy = sub.add_parser("physics", help="100%% read-only 2D quasi-static DC IR-Drop, IPC-2152 thermal, return-path & decoupling")
     phy_sub = p_phy.add_subparsers(dest="physics_cmd", required=True)
 
     p_ir = phy_sub.add_parser("ir-drop", help="Solve 2D copper DC IR-drop, current density & IPC-2152 thermal rise")
@@ -636,6 +650,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dc.add_argument("--copper", default="1oz")
     p_dc.add_argument("--substrate", choices=["FR4", "FPC_PI"], default="FR4")
     p_dc.add_argument("--board-thickness", type=float, default=None)
+    p_dc.add_argument("--all-pairs", action="store_true", help="Evaluate all IC-cap Cartesian pairs instead of nearest-IC ownership")
     p_dc.set_defaults(func=_cmd_physics_decoupling)
 
     p_sw = phy_sub.add_parser("sweep-copper", help="Read-only copper thickness sensitivity sweep (1/3oz, 1/2oz, 1oz, 2oz)")
@@ -644,6 +659,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_sw.add_argument("--current", type=float, default=1.5)
     p_sw.add_argument("--voltage", type=float, default=5.0)
     p_sw.add_argument("--coppers", default="1/3oz,1/2oz,1oz,2oz")
+    p_sw.add_argument("--substrate", choices=["FR4", "FPC_PI"], default=None, help="Lock substrate across all swept copper weights (FR4 or FPC_PI); omit for legacy auto-substrate")
+    p_sw.add_argument("--board-thickness", type=float, default=None, help="Lock board thickness in mm across all swept copper weights (default: 0.15 for FPC_PI, 1.6 for FR4)")
     p_sw.add_argument("--source", help="Optional source port")
     p_sw.add_argument("--sink", help="Optional sink port")
     p_sw.add_argument("--max-drop-mv", type=float, default=50.0)

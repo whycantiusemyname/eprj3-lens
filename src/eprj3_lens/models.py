@@ -212,6 +212,8 @@ class Component:
     angle: float  # CCW degrees
     pads: List[Pad] = field(default_factory=list)
     bbox: BBox = (0.0, 0.0, 0.0, 0.0)
+    add_into_bom: bool = True
+    dnp: bool = False
 
 
 @dataclass

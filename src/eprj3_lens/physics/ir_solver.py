@@ -201,13 +201,69 @@ def _source_priority(board: BoardModel, designator: str, pads: Sequence[Pad]) ->
     return (tier, len(pads), max_dim)
 
 
-def _sink_tier(designator: str) -> int:
-    """Preference tier for rail current_sink (prefer active loads U*, L*, R*, D*)."""
+_HIGH_OHM_MEG_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(?:M(?:EG|eg)?)(?:[Ωω]|ohm|OHM|Ohm|R)?(?=$|[^A-Za-z0-9])")
+_HIGH_OHM_MEG_EU_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+)M(\d+)(?=$|[^A-Za-z0-9])")
+_HIGH_OHM_K_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?)\s*[kK](?:[Ωω]|ohm|OHM|Ohm|R)?(?=$|[^A-Za-z0-9])")
+_HIGH_OHM_K_EU_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+)[kK](\d+)(?=$|[^A-Za-z0-9])")
+_MILLIOHM_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?)\s*m(?:[Ωω]|ohm|OHM|Ohm)(?=$|[^A-Za-z0-9])")
+_PLAIN_OHM_RE = re.compile(r"(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(?:[Ωω]|ohm|OHM|Ohm)(?=$|[^A-Za-z0-9])")
+
+
+def _parse_resistance_ohm(text: str) -> Optional[float]:
+    """Parse an explicit resistance value in Ohms from component metadata text (returns None if unclear)."""
+    if not text:
+        return None
+    m = _MILLIOHM_RE.search(text)
+    if m:
+        return float(m.group(1)) * 1e-3
+    m = _HIGH_OHM_MEG_RE.search(text)
+    if m:
+        return float(m.group(1)) * 1e6
+    m = _HIGH_OHM_MEG_EU_RE.search(text)
+    if m:
+        return float(f"{m.group(1)}.{m.group(2)}") * 1e6
+    m = _HIGH_OHM_K_RE.search(text)
+    if m:
+        return float(m.group(1)) * 1e3
+    m = _HIGH_OHM_K_EU_RE.search(text)
+    if m:
+        return float(f"{m.group(1)}.{m.group(2)}") * 1e3
+    m = _PLAIN_OHM_RE.search(text)
+    if m:
+        return float(m.group(1))
+    return None
+
+
+def _is_high_ohm_resistor(board: Optional[BoardModel], designator: str) -> bool:
+    """Return True if ``designator`` has device metadata indicating resistance >= 1 kOhm."""
+    if board is None:
+        return False
+    comp = board.components.get(designator)
+    if comp is None:
+        return False
+    ohm = _parse_resistance_ohm(comp.device_name or "")
+    return ohm is not None and ohm >= 1000.0
+
+
+def _sink_tier(designator: str, board: Optional[BoardModel] = None) -> int:
+    """Preference tier for rail current_sink:
+      - Tier 3: active ICs / switches / motors (U, IC, Q, M, K)
+      - Tier 2: power magnetics / diodes / connectors (L, FB, D, LED, J, CN, CON, P, LS, BZ)
+      - Tier 1: bulk / decoupling capacitors (C, CP)
+      - Tier 0: low-ohm / unspecified resistors, testpoints, generic passives (R, TP, H, other)
+      - Tier -1: high-ohm sensing/pull-up/LED-limiting resistors (>= 1 kOhm)
+    """
     prefix = _designator_prefix(designator)
-    if prefix in ("U", "IC", "L", "R", "D", "LED", "Q", "M", "K", "LS", "BZ"):
+    if prefix in ("U", "IC", "Q", "M", "K"):
+        return 3
+    if prefix in ("L", "FB", "D", "LED", "J", "CN", "CON", "P", "LS", "BZ"):
         return 2
-    if prefix in ("J", "CN", "CON", "P", "TP"):
+    if prefix in ("C", "CP"):
         return 1
+    if prefix == "R" and _is_high_ohm_resistor(board, designator):
+        return -1
+    if prefix in ("R", "TP", "H"):
+        return 0
     return 0
 
 
@@ -404,9 +460,10 @@ def infer_rail_ports(
 
         chosen_sink: Optional[Dict[str, Any]] = None
         if distinct_far_pads:
-            # Prefer U*, L*, R*, D* active/load components, then farthest distance
-            preferred = [c for c in distinct_far_pads if _sink_tier(c["designator"]) >= 2]
-            pick_from = preferred if preferred else distinct_far_pads
+            # Prefer highest sink tier (ICs > power magnetics/diodes/connectors > bulk caps > resistors > high-ohm resistors),
+            # then pick farthest distance within the winning tier
+            max_tier = max(_sink_tier(c["designator"], board) for c in distinct_far_pads)
+            pick_from = [c for c in distinct_far_pads if _sink_tier(c["designator"], board) == max_tier]
             chosen_sink = max(pick_from, key=lambda c: (_dist(c, src_port.x_mm, src_port.y_mm), c["name"]))
         else:
             # Check individual pads (even same component) or track endpoints >= 1.0 mm away
@@ -1089,15 +1146,38 @@ def sweep_copper_weights(
     rail: RailConfig,
     copper_specs: Sequence[str] = ("1/3oz", "1/2oz", "1oz", "2oz"),
     base_stackup: Optional[StackupConfig] = None,
-    auto_substrate: bool = True,
+    auto_substrate: Optional[bool] = None,
+    substrate: Optional[SubstrateType] = None,
+    board_thickness_mm: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
     """Sweep copper weights on a single precomputed ``RasterGrid`` for fast comparison.
 
-    When ``auto_substrate=True`` (default), specs with copper thickness ``<= 18 um``
-    (e.g. ``1/3oz``, ``1/2oz``) automatically use ``FPC_PI`` (polyimide flex) and
-    0.15 mm board thickness unless the base stackup already specifies thinner board.
+    When ``auto_substrate=True`` (default when neither ``substrate`` nor
+    ``board_thickness_mm`` is explicitly passed), specs with copper thickness
+    ``<= 18 um`` (e.g. ``1/3oz``, ``1/2oz``) automatically use ``FPC_PI``
+    (polyimide flex) and 0.15 mm board thickness unless the base stackup already
+    specifies a thinner board.
+
+    When ``auto_substrate=False`` OR explicit ``substrate`` / ``board_thickness_mm``
+    are supplied, substrate and board thickness are strictly locked across every
+    swept copper weight so via barrel lengths stay constant and IR-drop scales
+    monotonically with copper thickness.
     """
     base = base_stackup or StackupConfig()
+    explicit_lock = (substrate is not None) or (board_thickness_mm is not None)
+    use_auto_substrate = (not explicit_lock) if auto_substrate is None else bool(auto_substrate)
+
+    locked_substrate: SubstrateType = substrate if substrate is not None else base.substrate
+    if board_thickness_mm is not None:
+        locked_board_t_mm = float(board_thickness_mm)
+    elif substrate is not None:
+        if base_stackup is not None and base.substrate == substrate:
+            locked_board_t_mm = base.board_thickness_mm
+        else:
+            locked_board_t_mm = 0.15 if substrate == "FPC_PI" else 1.6
+    else:
+        locked_board_t_mm = base.board_thickness_mm
+
     precomputed_grid = rasterize_net_from_board(
         board,
         rail.net_name,
@@ -1107,12 +1187,12 @@ def sweep_copper_weights(
     sweep_results: List[Dict[str, Any]] = []
     for spec in copper_specs:
         cu_um = parse_copper_spec_um(spec)
-        if auto_substrate and cu_um <= 18.0:
-            substrate: SubstrateType = "FPC_PI"
-            board_t_mm = 0.15 if base.board_thickness_mm > 0.4 else base.board_thickness_mm
+        if use_auto_substrate and cu_um <= 18.0:
+            eff_substrate: SubstrateType = "FPC_PI"
+            board_t_mm = 0.15 if locked_board_t_mm > 0.4 else locked_board_t_mm
         else:
-            substrate = base.substrate
-            board_t_mm = base.board_thickness_mm
+            eff_substrate = locked_substrate
+            board_t_mm = locked_board_t_mm
 
         cu_map = {lid: cu_um for lid in precomputed_grid.layers}
         cu_map.setdefault(1, cu_um)
@@ -1123,7 +1203,7 @@ def sweep_copper_weights(
             board_thickness_mm=board_t_mm,
             via_plating_um=base.via_plating_um,
             ambient_temp_c=base.ambient_temp_c,
-            substrate=substrate,
+            substrate=eff_substrate,
             grid_pitch_mm=precomputed_grid.pitch_mm,
         )
         res = solve_rail_ir_drop(
@@ -1136,7 +1216,8 @@ def sweep_copper_weights(
             {
                 "spec": str(spec),
                 "copper_um": round(cu_um, 1),
-                "substrate": substrate,
+                "substrate": eff_substrate,
+                "board_thickness_mm": round(board_t_mm, 3),
                 "max_ir_drop_mv": round(res.max_ir_drop_mv, 3),
                 "effective_resistance_mohm": round(res.effective_resistance_mohm, 3),
                 "max_current_density_a_mm2": round(res.max_current_density_a_mm2, 2),

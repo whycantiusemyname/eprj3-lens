@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Read-Only](https://img.shields.io/badge/Design-Pure%20Read--Only-0969DA)](#核心能力)
-[![Pytest](https://img.shields.io/badge/pytest-31%2F31%20PASS-2EA043)](tests/test_eprj3_lens.py)
+[![Pytest](https://img.shields.io/badge/pytest-38%2F38%20PASS-2EA043)](tests/test_eprj3_lens.py)
 [![MCP stdio](https://img.shields.io/badge/MCP-7%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
 
 `eprj3-lens` 帮助硬件工程师和多模态 AI Agent 在**不打开桌面 GUI、不修改工程源文件**的前提下，快速“看清”并验证一块电路板：
@@ -162,14 +162,14 @@ eprj3-lens physics decoupling <project>
 
 ### 3. 可扩展规则检查框架（类 ESLint / pytest）
 
-`eprj3-lens check`（兼容别名 `verify`）内置 **17 条纯只读确定性规则** 与 **4 套 YAML 规则集（Profile）**，默认按板型按需启用，支持命令行筛选规则、覆盖参数或加载自定义 Python 规则文件。默认 stdout 仅输出紧凑规则汇总（`affected_components[:10]` + `report_path`，大板体积压降 **91%–98.5%**，避免灌爆 Agent 上下文），传入 `--full-json` 保留全量输出，`--no-format-validate` 可跳过 ~30s 外部格式校验实现秒级复核。
+`eprj3-lens check`（兼容别名 `verify`）内置 **18 条纯只读确定性规则** 与 **4 套 YAML 规则集（Profile）**，默认按板型按需启用，支持命令行筛选规则、覆盖参数或加载自定义 Python 规则文件。默认 stdout 仅输出紧凑规则汇总（`affected_components[:10]` + `report_path`，大板体积压降 **91%–98.5%**，避免灌爆 Agent 上下文），传入 `--full-json` 保留全量输出，`--no-format-validate` 可跳过 ~30s 外部格式校验实现秒级复核。
 
 | Profile | 规则数 | 适用场景 |
 |---|---|---|
-| `universal`（默认） | 13 | 通用刚性板与日常审查（格式、原理图/PCB 封装一致性、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、过孔侵入/咬盘、GND 孤岛细颈、丝印压盘、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账） |
-| `jlc-2l-std` | 15 | 继承 `universal` + 嘉立创 2 层常规工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
-| `jlc-4l-std` | 15 | 继承 `universal` + 嘉立创 4 层高密工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
-| `jlc-fpc` | 17 | 继承 `universal` + 柔性板工艺下限 + 14 层 `GME` 补强硬边器件/过孔净空 |
+| `universal`（默认） | 14 | 通用刚性板与日常审查（格式、原理图/PCB 封装一致性、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、过孔侵入/咬盘、GND 孤岛细颈、丝印压盘与位号归属歧义、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账） |
+| `jlc-2l-std` | 16 | 继承 `universal` + 嘉立创 2 层常规工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
+| `jlc-4l-std` | 16 | 继承 `universal` + 嘉立创 4 层高密工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
+| `jlc-fpc` | 18 | 继承 `universal` + 柔性板工艺下限 + 14 层 `GME` 补强硬边器件/过孔净空 |
 
 查看全部规则、切换 Profile 或微调阈值：
 
@@ -352,9 +352,9 @@ pytest -v
 |---|---|---|---|
 | **1. 自由组合视觉显微镜与离线交互工作台** | ✅ 已完成 | `eprj3-lens view`（`--layers` / `--flip` / `--source` / `--compare` / `--grid` / `--minimap` / `--halo` / `--annotate`）与 `eprj3-lens workbench` | 纯离线 50–160 ms 生成高清 PNG；支持任意图层透明度、底面镜像、并排/洋葱差异对比；输出单文件 HTML5 交互工作台（见 `docs/images/` 与 `docs/*.html`） |
 | **2. 统一毫米空间查询与只读 2D 物理分析** | ✅ 已完成 | `eprj3-lens summary` / `slice` / `physics ir-drop` / `sweep-copper` / `return-path` / `decoupling` | 全链路统一 mm 坐标系与 `.epcb2` `RULE` 解析；Case 4 改版前后 2D 压降求解 12–18 ms（`75.0 mV / 82.4°C` → `21.5 mV / 4.0°C`），回流绕行 `1.13x` → `0.93x` |
-| **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
+| **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 18 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印、丝印位号归属与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI（含接触表与跨版本 `diff`）、7 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南与反早停清单 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
-| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 31/31 PASS |
+| **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 38/38 PASS |
 | **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade_v3 --scan-results benchmarks/results_v3 --blind-map benchmarks/results_v3/blind_maps --leaderboard benchmarks/results_v3/leaderboard_v3.md` | 三套基准累计覆盖 **Anthropic / Google / OpenAI / DeepSeek 四大厂商**：**`v1.0`** 11 模型 3 厂商 408 份提交（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`** 11 模型 3 厂商 112 组统一零提示盲审（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)）；**`v3-Extreme`** 3 大厂商 11 模型 `G2` + 三厂商 `G1` 共 196 场加固保险库盲审，打破 100% 饱和（`14.3%–85.7%`），三厂商纯视觉召回均大幅跃升（`neon` / `astra` `+86.7 pp`，`deepseek-v4.1-flash` `+40.0 pp`）（[`REPORT_V3.md`](benchmarks/REPORT_V3.md)） |
 
 ---
@@ -370,7 +370,7 @@ eprj3-lens/
 ├── examples/                      # 4 组开源可复现示例工程 + 自定义规则示例
 ├── benchmarks/                    # 真实电路板盲测基准套件（v1 / v2-Hard / v3-Extreme）、确定性评分器与 4 大厂商分析报告
 ├── docs/                          # 示例渲染图、Benchmark 对比图与离线 HTML5 交互工作台
-├── tests/                         # 单元测试、基准防作弊与端到端测试（31/31 PASS）
+├── tests/                         # 单元测试、基准防作弊与端到端测试（38/38 PASS）
 └── src/eprj3_lens/
     ├── models.py                  # 统一毫米坐标系 BoardModel & FabPack 数据模型
     ├── parsers/                   # .epcb2/.esch2（含 RULE 块）与 RS-274X Gerber/Excellon/BOM/CPL 解析器

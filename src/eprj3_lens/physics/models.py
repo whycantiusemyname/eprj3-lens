@@ -137,6 +137,7 @@ class DecouplingSpec:
     ic_gnd_xy_mm: Optional[Tuple[float, float]] = None
     cap_pwr_xy_mm: Optional[Tuple[float, float]] = None
     cap_gnd_xy_mm: Optional[Tuple[float, float]] = None
+    assigned_ic: Optional[str] = None
 
 
 @dataclass
@@ -329,9 +330,10 @@ class DecouplingLoopResult:
     ic_pwr_mm: Tuple[float, float]
     cap_pwr_mm: Tuple[float, float]
     recommendation: str = ""
+    assigned_ic: Optional[str] = None
 
     def to_summary_dict(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "ic_ref": self.ic_ref,
             "cap_ref": self.cap_ref,
             "power_net": self.power_net,
@@ -345,3 +347,6 @@ class DecouplingLoopResult:
             "cap_pwr_mm": [round(self.cap_pwr_mm[0], 3), round(self.cap_pwr_mm[1], 3)],
             "recommendation": self.recommendation,
         }
+        if self.assigned_ic is not None:
+            out["assigned_ic"] = self.assigned_ic
+        return out
