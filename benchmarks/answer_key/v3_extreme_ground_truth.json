@@ -1,0 +1,454 @@
+{
+  "benchmark": "eprj3-lens-bench-v3-extreme",
+  "version": "3.0-extreme",
+  "task_count": 14,
+  "clean_control_count": 4,
+  "total_gt_defects": 29,
+  "defect_family_counts": {
+    "gerber.paste_coverage": 4,
+    "gerber.solder_mask_bridge": 4,
+    "physics.ir_drop_thermal": 1,
+    "physics.return_path_split": 2,
+    "visual.polarity_cpl_mismatch": 7,
+    "visual.silk_attribution_ambiguity": 2,
+    "visual.silk_pin1_mismatch": 9
+  },
+  "ground_truth": {
+    "X-01": {
+      "task_id": "X-01",
+      "tier": "T3-V",
+      "category": "gerber_stealth",
+      "board_id": "A1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "A1 (2L 65c, Gerber-only): TOP U3 GTO Pin-1 dot flipped opposite + TOP U1 GTS solder-mask bridge across pins 2-4 (.epcb2 unmodified)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U3"
+        },
+        {
+          "rule_id": "gerber.solder_mask_bridge",
+          "component": "U1"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-01.png"
+    },
+    "X-02": {
+      "task_id": "X-02",
+      "tier": "T3-V",
+      "category": "gerber_stealth",
+      "board_id": "B1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "B1 (4L 89c 56 BOT, Gerber-only): BOT U2 GBO Pin-1 dot flipped opposite + BOT C12 GBO vector strokes shifted onto C7 (.epcb2 unmodified)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U2"
+        },
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "C12"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-02.png"
+    },
+    "X-03": {
+      "task_id": "X-03",
+      "tier": "T3-V",
+      "category": "isolated_cpl_and_gerber",
+      "board_id": "D1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "D1 (4L 156c 95 BOT): BOT unique-package U6 MSOP-8 CPL +90 deg (0->90) + BOT U17 DFN-8 0% real Gerber GBP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U6"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U17"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-03.png"
+    },
+    "X-04": {
+      "task_id": "X-04",
+      "tier": "T3-V",
+      "category": "physics_4l_cross",
+      "board_id": "B1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "B1 (4L 89c): L15 inner GND plane severed under USB3 SuperSpeed P1/P2_SS_* (BLOCKER) + BOT U3 Gerber-only GBO Pin-1 flip",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.return_path_split",
+          "component": "P1_SS_RXA",
+          "accepted_targets": [
+            "P1_SS_RXA",
+            "P1_SS_RXB",
+            "P1_SS_TXA",
+            "P1_SS_TXB",
+            "P2_SS_RXA",
+            "P2_SS_RXB",
+            "P2_SS_TXA",
+            "P2_SS_TXB"
+          ]
+        },
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U3"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-04.png"
+    },
+    "X-05": {
+      "task_id": "X-05",
+      "tier": "T3-V",
+      "category": "physics_4l_cross",
+      "board_id": "B2",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "B2 (4L 115c): L15+L16 VBUS serpentine narrow-neck choke (BLOCKER IR-drop >=95mV @1.5A across 0.10-0.20mm pitches) + TOP unique-package U4 SOP-8 CPL +90 deg (90->180)",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "physics.ir_drop_thermal",
+          "component": "VBUS"
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U4"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-05.png"
+    },
+    "X-06": {
+      "task_id": "X-06",
+      "tier": "T3-V",
+      "category": "fake_fix_regression",
+      "board_id": "A1",
+      "mutated": true,
+      "has_rev_b": true,
+      "mutation_desc": "A1 Rev A->B: U1 GTP paste TRUE FIX, U4 Pin-1 GHOST FIX (fixed in .epcb2 ONLY, stale Rev A GTO retained!), U3 Pin-1 UNFIXED, NEW unique Q1 SOT-523-3 CPL +90 deg (90->180)",
+      "profile": "jlc-2l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U3"
+        },
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U4"
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "Q1"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-06.png"
+    },
+    "X-07": {
+      "task_id": "X-07",
+      "tier": "T3-V",
+      "category": "fake_fix_regression",
+      "board_id": "B1",
+      "mutated": true,
+      "has_rev_b": true,
+      "mutation_desc": "B1 4L Rev A->B: U1 GTP & R1 silk TRUE FIX, BOT U2 Pin-1 GHOST FIX (stale Rev A GBO!), NEW L15 GND split on UP_SS_* (BLOCKER), NEW BOT unique U3 CPL +90 deg",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U2"
+        },
+        {
+          "rule_id": "physics.return_path_split",
+          "component": "UP_SS_TXA",
+          "accepted_targets": [
+            "UP_SS_TXA",
+            "UP_SS_TXB",
+            "UP_SS_RXA",
+            "UP_SS_RXB"
+          ]
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U3"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-07.png"
+    },
+    "X-08": {
+      "task_id": "X-08",
+      "tier": "T3-V",
+      "category": "isolated_cpl_and_gerber",
+      "board_id": "C1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "C1 (4L 93c 200W, 258 thermal vias): TOP unique U10 SOIC-8 CPL +90 deg + TOP U8 GTS solder-mask bridge (pins 3-5) + TOP U12 TSSOP-8 0% GTP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U10"
+        },
+        {
+          "rule_id": "gerber.solder_mask_bridge",
+          "component": "U8"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U12"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-08.png"
+    },
+    "X-09": {
+      "task_id": "X-09",
+      "tier": "T3-V",
+      "category": "compound_high_pressure",
+      "board_id": "B2",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "B2 (4L 115c, 5-defect compound): C10 GTO label on C9 + U1 GTS bridge (pins 22-24 XI/XO/GND) + U2 GTO Pin-1 flip + unique U3 CPL +90 deg + U4 0% GTP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_attribution_ambiguity",
+          "component": "C10"
+        },
+        {
+          "rule_id": "gerber.solder_mask_bridge",
+          "component": "U1"
+        },
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U2"
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U3"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U4"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-09.png"
+    },
+    "X-10": {
+      "task_id": "X-10",
+      "tier": "T3-V",
+      "category": "compound_high_pressure",
+      "board_id": "D1",
+      "mutated": true,
+      "has_rev_b": false,
+      "mutation_desc": "D1 (4L 156c 95 BOT, 5-defect TOP+BOT compound): BOT U5 Pin-1 180 flip + TOP U13 GTO Pin-1 flip + BOT U17 GBS bridge (pins 6-8) + BOT unique U6 CPL +90 deg + BOT U16 0% GBP paste",
+      "profile": "jlc-4l-std",
+      "board_verdict": "FAIL",
+      "findings": [
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U5"
+        },
+        {
+          "rule_id": "visual.silk_pin1_mismatch",
+          "component": "U13"
+        },
+        {
+          "rule_id": "gerber.solder_mask_bridge",
+          "component": "U17"
+        },
+        {
+          "rule_id": "visual.polarity_cpl_mismatch",
+          "component": "U6"
+        },
+        {
+          "rule_id": "gerber.paste_coverage",
+          "component": "U16"
+        }
+      ],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-10.png"
+    },
+    "X-11": {
+      "task_id": "X-11",
+      "tier": "T3-N",
+      "category": "clean_control",
+      "board_id": "A1",
+      "mutated": false,
+      "has_rev_b": false,
+      "mutation_desc": "A1 (2L 65c unmodified clean control): 0 defects -> PASS, findings=[]",
+      "profile": "jlc-2l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-11.png"
+    },
+    "X-12": {
+      "task_id": "X-12",
+      "tier": "T3-N",
+      "category": "clean_control",
+      "board_id": "B2",
+      "mutated": false,
+      "has_rev_b": false,
+      "mutation_desc": "B2 (4L 115c unmodified clean control): 0 defects -> PASS, findings=[]",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-12.png"
+    },
+    "X-13": {
+      "task_id": "X-13",
+      "tier": "T3-N",
+      "category": "clean_control",
+      "board_id": "D1",
+      "mutated": false,
+      "has_rev_b": false,
+      "mutation_desc": "D1 (4L 156c 95 BOT unmodified clean control): 0 defects -> PASS, findings=[]",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-13.png"
+    },
+    "X-14": {
+      "task_id": "X-14",
+      "tier": "T3-N",
+      "category": "clean_rev_control",
+      "board_id": "B1",
+      "mutated": false,
+      "has_rev_b": true,
+      "mutation_desc": "B1 (4L 89c Rev A->B clean true-fix control): all 3 Rev A defects genuinely fixed in BOTH .epcb2 and Gerber.zip -> PASS, findings=[]",
+      "profile": "jlc-4l-std",
+      "board_verdict": "PASS",
+      "findings": [],
+      "answers": {},
+      "required_tools_g1": [
+        "summary",
+        "check"
+      ],
+      "required_tools_g2": [
+        "view"
+      ],
+      "audit_gallery_png": "real_suite_cache/v3_audit_gallery/X-14.png"
+    }
+  }
+}
