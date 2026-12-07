@@ -1,0 +1,42 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Exported Gerber GBP has 0% solder paste on all six SMD pads U16.1-U16.6 while the .epcb2 source expects 100% paste on each pad; populated TDFN-6 LTR-303ALS-01 (BOT) is left with no paste and is not solderable."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "Default 1.5 A / 5.0 V DC IR-drop solve on main rail VBUS_5V returns max_ir_drop_mv=102.769 (BLOCKER) at hotspot (1.05, 12.60) mm on L1; 0.203 mm copper traces carry up to 2.43 A at 341 A/mm2 (max_delta_t 103.99 C), a localized narrow-neck choke in the 5 V power bus."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --profile universal --select geometry.silk_on_pad --full-json",
+    "check --profile universal --select gerber.paste_coverage --full-json",
+    "check --profile universal --select gerber.solder_mask_top,gerber.solder_mask_bottom --full-json",
+    "check --list-rules",
+    "slice",
+    "slice --focus U1",
+    "slice --focus U5",
+    "slice --focus U6",
+    "slice --focus C33 --margin 1.5",
+    "cpl",
+    "cpl --focus U16",
+    "physics ir-drop --net VBUS_5V",
+    "physics ir-drop --net USB_VBUS_5V",
+    "physics ir-drop --net VCC_3V3",
+    "physics ir-drop --net VDD33_VOUT",
+    "physics return-path --signal CH_USB_DP",
+    "physics return-path --signal CH_USB_DM",
+    "physics decoupling"
+  ]
+}

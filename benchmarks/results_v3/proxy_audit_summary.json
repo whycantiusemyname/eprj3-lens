@@ -682,5 +682,509 @@
       "diff_calls": 4,
       "check_param_probe_calls": 0
     }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+    "G1": {
+      "total_calls": 639,
+      "allowed_calls_by_cmd": {
+        "summary": 19,
+        "check": 134,
+        "physics": 194,
+        "cpl": 85,
+        "slice": 172
+      },
+      "rejected_count": 23,
+      "rejected_reasons": {
+        "g1_output_blocked": 6,
+        "forbidden_or_unknown_flag": 15,
+        "unexpected_positional_arg": 1,
+        "no_rev_b": 1
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-01",
+          "cmd": "check",
+          "reason": "g1_output_blocked",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--full-json",
+            "--out-dir",
+            ".\\chk"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.solder_mask_top",
+            "--param",
+            "gerber.solder_mask_top.min_expansion_mm=0.30"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.solder_mask_top",
+            "--param",
+            "gerber.solder_mask_top.min_expansion_mm=0.15"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.solder_mask_bottom",
+            "--param",
+            "gerber.solder_mask_bottom.min_expansion_mm=0.30"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.paste_coverage",
+            "--param",
+            "gerber.paste_coverage.epad_max_paste_pct=200",
+            "--param",
+            "gerber.paste_coverage.mismatch_tol_pct=1",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.solder_mask_top",
+            "--param",
+            "gerber.solder_mask_top.min_expansion_mm=0.30"
+          ]
+        },
+        {
+          "case_id": "XCASE-03",
+          "cmd": "check",
+          "reason": "unexpected_positional_arg",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "universal",
+            "--select",
+            "visual.silk_pin1_mismatch",
+            "visual.silk_attribution_ambiguity",
+            "visual.polarity_cpl_mismatch",
+            "gerber.solder_mask_bridge",
+            "gerber.paste_coverage",
+            "physics.return_path_split",
+            "physics.ir_drop_thermal",
+            ">",
+            "check_sel_b.json",
+            "2>check_sel_b.err"
+          ]
+        },
+        {
+          "case_id": "XCASE-04",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "jlc-4l-std",
+            "--select",
+            "gerber.solder_mask_top",
+            "--param",
+            "gerber.solder_mask_top.max_expansion_mm=0.08"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "slice",
+          "reason": "g1_output_blocked",
+          "args": [
+            "--focus",
+            "U1",
+            "--margin",
+            "0.5",
+            "-o",
+            "s_U1.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "slice",
+          "reason": "g1_output_blocked",
+          "args": [
+            "--focus",
+            "U1",
+            "--margin",
+            "0.5",
+            "-o",
+            "s_U1.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-06",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--select",
+            "gerber.silk_gto_defects",
+            "--param",
+            "gerber.silk_gto_defects.pad_clearance_mm=-2.0",
+            "--full-json",
+            "--no-format-validate"
+          ]
+        },
+        {
+          "case_id": "XCASE-07",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--profile",
+            "universal",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=-1.0",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "physics",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "return-path",
+            "--rev",
+            "b",
+            "--net",
+            "USB_D+"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "a",
+            "--profile",
+            "universal",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=2.0",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "universal",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=2.0",
+            "--full-json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--profile",
+            "universal",
+            "--select",
+            "geometry.silk_on_pad",
+            "--param",
+            "geometry.silk_on_pad.min_clearance_mm=0.5"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--select",
+            "gerber.paste_coverage",
+            "--max-messages",
+            "50"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--select",
+            "gerber.paste_coverage",
+            "--verbose"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "check",
+          "reason": "g1_output_blocked",
+          "args": [
+            "--select",
+            "gerber.solder_mask_top",
+            "-o",
+            "chk_top.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "check",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--json-out",
+            "chk2.json"
+          ]
+        }
+      ],
+      "work_png_count": 0,
+      "contact_sheet_calls": 0,
+      "diff_calls": 0,
+      "check_param_probe_calls": 0
+    },
+    "G2": {
+      "total_calls": 1031,
+      "allowed_calls_by_cmd": {
+        "summary": 19,
+        "check": 87,
+        "cpl": 49,
+        "slice": 107,
+        "physics": 184,
+        "view": 557,
+        "diff": 3
+      },
+      "rejected_count": 13,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 11,
+        "no_rev_b": 2
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-02",
+          "cmd": "physics",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "ir-drop",
+            "--net",
+            "VDD33",
+            "--current",
+            "1.5",
+            "--voltage",
+            "3.3",
+            "--json-out",
+            "work/vdd33_ir.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-02",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/diff_gto.png",
+            "--diff-gerber",
+            "<vault>/XCASE-02\\board\\fab\\Gerber.zip",
+            "--diff-layer",
+            "GTO",
+            "--bbox",
+            "55,13,70,23",
+            "--scale",
+            "100",
+            "--no-legend"
+          ]
+        },
+        {
+          "case_id": "XCASE-03",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "--focus",
+            "Q1",
+            "--annotate",
+            "pin1,pin_num,refdes,cpl_arrow",
+            "--cpl",
+            "CPL.csv",
+            "--preset",
+            "top_check",
+            "--scale",
+            "140",
+            "-o",
+            "work/q1_rev_b.png"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--focus",
+            "U1",
+            "-o",
+            "work/slice_U1.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--focus",
+            "U4",
+            "-o",
+            "work/slice_U4.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-05",
+          "cmd": "diff",
+          "reason": "no_rev_b",
+          "args": [
+            "--help"
+          ]
+        },
+        {
+          "case_id": "XCASE-06",
+          "cmd": "diff",
+          "reason": "no_rev_b",
+          "args": [
+            "--out-dir",
+            "work/diff_out",
+            "--render",
+            "--render-mode",
+            "both"
+          ]
+        },
+        {
+          "case_id": "XCASE-07",
+          "cmd": "physics",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "sweep-copper",
+            "--net",
+            "VBUS",
+            "--coppers",
+            "0.5,1,2",
+            "--out-dir",
+            "work/sweep_vbus"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work\\slice_all.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-09",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/diff_gto2.png",
+            "--diff-gerber",
+            "auto",
+            "--diff-layer",
+            "GTO"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work\\sheet_polarized.png",
+            "--contact-sheet",
+            "--focus-group",
+            "polarized",
+            "--cols",
+            "4",
+            "--tile-size",
+            "700",
+            "--annotate",
+            "pin1,refdes,cpl_arrow",
+            "--cpl",
+            "work\\nonexistent.csv",
+            "--scale",
+            "90"
+          ]
+        },
+        {
+          "case_id": "XCASE-11",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--rev",
+            "b",
+            "-o",
+            "work/slice_b.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-13",
+          "cmd": "view",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "-o",
+            "work/U6_fake.png",
+            "--rev",
+            "a",
+            "--focus",
+            "U6",
+            "--preset",
+            "bottom_check",
+            "--scale",
+            "110",
+            "--cpl",
+            "work/fake_cpl.csv",
+            "--annotate",
+            "cpl_arrow,pin1",
+            "--no-legend"
+          ]
+        }
+      ],
+      "work_png_count": 650,
+      "contact_sheet_calls": 50,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
   }
 }

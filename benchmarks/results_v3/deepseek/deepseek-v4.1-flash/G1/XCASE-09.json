@@ -1,0 +1,37 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (USON-8 flash, populated): silkscreen Pin-1 indicator is 180 deg misplaced at the bottom-right corner of the footprint (silk extent reaches 27.78, 8.48 mm, near U4.5) while the electrical copper Pin-1 pad U4.1 (net QSPI_SS) is at 24.20, 5.29 mm at the opposite corner. Revision B's .epcb2 relocated the dot beside Pin 1 (silk extent now 23.398, 4.383, 27.400, 8.293), but the exported GTO was not re-exported and still carries the stale Rev A marker (source-only ghost fix); pads and L49 component-mark dot are unchanged, confirming a silk-only change."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-2l-std",
+    "python lens_v3.py check --rev a --profile universal",
+    "python lens_v3.py check --rev b --profile universal",
+    "python lens_v3.py check --rev a --profile universal --full-json",
+    "python lens_v3.py check --rev b --profile universal --full-json",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py slice --rev a --bbox 0,0,51,21 --margin 0",
+    "python lens_v3.py slice --rev b --bbox 0,0,51,21 --margin 0",
+    "python lens_v3.py slice --rev a --focus U4",
+    "python lens_v3.py slice --rev b --focus U4",
+    "python lens_v3.py slice --rev b --focus U1",
+    "python lens_v3.py slice --rev b --focus Q1",
+    "python lens_v3.py cpl --rev a",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py cpl --rev b --focus U4",
+    "python lens_v3.py cpl --rev b --focus Q1",
+    "python lens_v3.py cpl --rev b --focus U3",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py physics return-path --rev b --signal USB_D+"
+  ]
+}

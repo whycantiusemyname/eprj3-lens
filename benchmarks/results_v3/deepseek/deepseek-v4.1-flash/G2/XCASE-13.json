@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported manufacturing Gerber bottom paste layer (GBP) has 0% solder paste on all 9 SMD pads of U17 (DFN-8-EP, LP5305AQVF), while the .epcb2 source expects 100% paste coverage on every pad. Complete paste loss across the IC is a severe reflow/assembly defect (GBP appears to be a stale/missing paste layer for U17)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "2D DC IR-drop on the main VBUS_5V rail at 1.5 A / 5.0 V (1 oz copper, default ports U18 source to R6 sink) gives max_ir_drop_mv = 102.769 mV (BLOCKER, >= 75.0 mV). The rail is forced through a severe localized narrow-neck copper choke: peak current density 410.63 A/mm2 and delta-T 103.99 C at hotspot (1.05, 12.6) mm, driven by 0.203 mm-wide trace segments carrying ~1.5-2.4 A."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --rev a --profile jlc-4l-std",
+    "check --rev a --profile universal --full-json",
+    "check --list-rules",
+    "slice --rev a (full board and focused components U1, U3, U5, U6, U13, U16, U17, D16, LED3)",
+    "cpl --rev a",
+    "physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0",
+    "physics return-path --signal CH_USB_DP/CH_USB_DM/PA_35_USB_DP/PA_36_USB_DM/QSPI/SPI nets",
+    "view --rev a (source and gerber, focus/bbox, mask-only, paste-only, IR-drop overlay, contact sheets)"
+  ]
+}

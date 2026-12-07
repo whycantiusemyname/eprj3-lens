@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS main rail (default ports USB1->F1, 1.5 A, 5.0 V, 1 oz) resolves to max_ir_drop_mv = 108.225 mV (BLOCKER, limit 75.0 mV), effective R = 72.15 mOhm, with the drop concentrated at a localized narrow-neck in the VBUS copper bus/pour at (44.02, 12.34) mm on inner plane L15 (hotspot_layer 15)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "TX2_P",
+      "severity": "ERROR",
+      "message": "High-speed USB SuperSpeed net TX2_P crosses a 4.811 mm continuous split/slot in its adjacent GND reference plane L15, running from (44.45, 8.29) to (44.20, 13.10) mm (centre 44.45, 10.67 mm); return path is BLOCKER with connected=false (plane completely severed between signal endpoints, detour_ratio undefined). TX2_N crosses the same 4.89 mm slot."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "LED3",
+      "severity": "ERROR",
+      "message": "LED3 (LED0603) silkscreen polarity/Pin-1 dot is at (22.87, 2.77) mm, i.e. on the Pin-2 (3V3) end, 180 deg flipped from the identical dots of LED1 (24.42, 7.14) and LED2 (24.42, 5.36), which sit on the Pin-1 end; LED3 actual copper Pin-1 pad is at (24.42, 3.18) mm, so the indicator marks the wrong end of the package."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "cpl",
+    "physics ir-drop",
+    "physics return-path",
+    "physics decoupling",
+    "physics sweep-copper"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Exported Gerber GTP has 0% solder paste on all 8 SMD pads of U4 (SOP-8, GS8626-SR) while the .epcb2 source expects 100% paste on every pad; the paste layer for the whole IC is missing/stale."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VCC",
+      "severity": "ERROR",
+      "message": "DC IR-drop on the 5 V main VCC rail (F1 source to U2 sink, 1.5 A, 1 oz copper, default ports) gives max_ir_drop_mv = 77.917 mV (>= 75.0 mV BLOCKER) at a localized narrow-neck hotspot near (32.9, 19.1) mm."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "USBHS_P",
+      "severity": "ERROR",
+      "message": "High-speed USBHS_P (bottom copper) crosses a 3.114 mm-wide continuous GND slot in the adjacent inner L16 reference plane centered at (39.389, 8.14) mm; analyzer result connected=false, detour_ratio=null, severity=BLOCKER (USBHS_N crosses the same severed split)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "LED3",
+      "severity": "ERROR",
+      "message": "LED3 silkscreen pin-1/polarity dot at (22.87, 2.77) mm is at the pad-2 end of the body: 1.60 mm from its actual copper pin-1 pad (24.42, 3.18) mm but only 0.40 mm from pad 2, i.e. the indicator is flipped to the opposite end (all other component pin-1 dots sit adjacent to pad 1)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
+    "check --profile jlc-4l-std --full-json",
+    "check --list-rules",
+    "slice --focus U1 --margin 0.5",
+    "slice --focus C46 --margin 0.3",
+    "slice --bbox 12.0,0.0,66.1,58.1 --margin 0",
+    "cpl",
+    "cpl --focus D1",
+    "cpl --focus U4",
+    "physics ir-drop --net VBUS",
+    "physics ir-drop --net VCC",
+    "physics ir-drop --net 3V3",
+    "physics ir-drop --net VBAT",
+    "physics ir-drop --net VDD12A",
+    "physics ir-drop --net VIO18",
+    "physics return-path --signal USBSS_TXP",
+    "physics return-path --signal USBSS_TXN",
+    "physics return-path --signal USBSS_RXP",
+    "physics return-path --signal USBSS_RXN",
+    "physics return-path --signal USBHS_P",
+    "physics return-path --signal USBHS_N",
+    "physics return-path --signal TX1_P",
+    "physics return-path --signal TX1_N",
+    "physics return-path --signal RX1_P",
+    "physics return-path --signal RX1_N",
+    "physics return-path --signal TX2_P",
+    "physics return-path --signal TX2_N",
+    "physics return-path --signal RX2_P",
+    "physics return-path --signal RX2_N"
+  ]
+}

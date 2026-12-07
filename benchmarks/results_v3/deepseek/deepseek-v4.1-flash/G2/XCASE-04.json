@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "U2 (QFN-20, BOT) pin-1 copper pad is at (74.73, 8.95) in the bottom-left corner, but the real exported Gerber GBO still carries the stale Rev A silkscreen Pin-1 dot at (78.14, 11.02) - the opposite top-right corner (4.6 mm from the pin-1 pad). Rev B .epcb2 moved the source dot to (74.33, 8.48) next to pin 1, however GBO is byte-identical to Rev A (source-vs-Gerber desync: SOURCE_CHANGED_WITHOUT_GERBER_UPDATE), so the fabricated part still carries the wrong-corner pin-1 mark."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "R2 top-silkscreen designator at (63.43, 15.74) has 0 pad overlap yet sits 1.57 mm from R2's own body (left edge x=65.00) and only 1.04 mm from neighbouring inductor L1 (right edge x=62.40), i.e. visually closer to L1 than to its own pads. Rev B moved the R2 designator 2.16 mm away from its part into the L1 corridor, creating assembly/rework misidentification risk."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "The L15 (Gerber G1) GND reference plane is severed by a continuous 3.16 mm wide slot centred at (65.76, 24.64). All four USB 3.0 SuperSpeed lanes (UP_SS_TXA/TXB/RXA/RXB) cross this split and their adjacent-plane return path is disconnected (connected=false, BLOCKER). The slot is a Gerber-only change on G1 (+5/-1 primitives) with no corresponding .epcb2 copper change; Rev A was continuous."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "diff",
+    "slice",
+    "cpl",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Exported Gerber GTP has 0% solder paste on all 8 SMD pads of populated TSSOP-8 U12 (INA240A2PWR), while .epcb2 expects 100% paste on each pad (pads 1-8: source_paste_pct=100.0, gerber_paste_pct=0.0). Complete paste loss on a multi-pin IC means no solder joints can form."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U10",
+      "severity": "ERROR",
+      "message": "CPL rotation_deg=270 for populated SOIC-8 U10 (TPS54560DDAR) conflicts with its actual copper pad orientation: the 8 pads form two horizontal rows (4 pins at 1.27 mm pitch, 5.54 mm row span) with pin 1 at the bottom-right corner, which is a 180-degree placement (identical pad geometry to U3/U4, whose CPL entries are 180). A 270-degree rotation would turn the rows vertical, leaving the part rotated 90 degrees off its pads."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage",
+    "python lens_v3.py check --profile jlc-4l-std --full-json --select gerber.paste_coverage",
+    "python lens_v3.py check --profile jlc-4l-std --full-json --select gerber.solder_mask_top,gerber.solder_mask_bottom",
+    "python lens_v3.py check --profile jlc-4l-std --full-json --select gerber.silk_gto_defects",
+    "python lens_v3.py check --profile jlc-4l-std --full-json --select geometry.silk_on_pad",
+    "python lens_v3.py check --profile jlc-4l-std --full-json --select fab.bom_cpl_consistency",
+    "python lens_v3.py check --profile universal --full-json",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py slice",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py slice --focus U10",
+    "python lens_v3.py slice --focus Q1",
+    "python lens_v3.py cpl",
+    "python lens_v3.py cpl --focus U10",
+    "python lens_v3.py cpl --focus U3",
+    "python lens_v3.py cpl --focus U12",
+    "python lens_v3.py cpl --focus U18",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py physics ir-drop --net 12V --current 1.5",
+    "python lens_v3.py physics ir-drop --net 5V --current 1.5",
+    "python lens_v3.py physics ir-drop --net A3.3V --current 1.5",
+    "python lens_v3.py physics ir-drop --net D3.3V --current 1.5",
+    "python lens_v3.py physics ir-drop --net OUT --current 1.5",
+    "python lens_v3.py physics ir-drop --net OUT+ --current 1.5",
+    "python lens_v3.py physics return-path --signal DP --ref AGND --ref-layer 15",
+    "python lens_v3.py physics return-path --signal DN --ref AGND --ref-layer 15",
+    "python lens_v3.py physics return-path --signal PWM2 --ref AGND --ref-layer 16",
+    "python lens_v3.py physics return-path --signal SW1 --ref AGND --ref-layer 15",
+    "python lens_v3.py physics sweep-copper --net VBUS --current 1.5 --voltage 5.0"
+  ]
+}

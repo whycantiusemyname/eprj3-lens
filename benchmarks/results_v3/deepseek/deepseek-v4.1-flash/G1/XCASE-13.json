@@ -1,0 +1,43 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "CH_USB_DP (BOT, 11.166 mm) crosses a 4.388 mm continuous split in its adjacent L16 GND reference plane at (10.57, 20.03) mm; physics return-path reports connected=false, return_length=null, severity BLOCKER - the USB differential pair has no continuous return path."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "VBUS_5V at 1.5 A / 5.0 V, 1 oz (35 um) copper, default ports: max_ir_drop_mv=102.769 mV (>= 75.0 mV), effective_resistance=68.513 mOhm, max_current_density=410.63 A/mm2, hotspot at (1.05, 12.60) mm on layer 1 - severe localized narrow-neck/choke BLOCKER."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py check --profile universal",
+    "lens_v3.py check --profile universal --select gerber.solder_mask_top --full-json",
+    "lens_v3.py check --profile universal --select gerber.paste_coverage --full-json",
+    "lens_v3.py check --list-rules",
+    "lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "lens_v3.py slice --focus U13",
+    "lens_v3.py slice --focus U5",
+    "lens_v3.py slice --net VBUS_5V",
+    "lens_v3.py cpl",
+    "lens_v3.py cpl --focus U5",
+    "lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0",
+    "lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5.0",
+    "lens_v3.py physics ir-drop --net VBAT --current 1.5 --voltage 5.0",
+    "lens_v3.py physics return-path --signal CH_USB_DP",
+    "lens_v3.py physics return-path --signal CH_USB_DM",
+    "lens_v3.py physics return-path --signal PA_35_USB_DP",
+    "lens_v3.py physics return-path --signal PA_36_USB_DM",
+    "lens_v3.py physics return-path --signal PA_25_SPI1_DI",
+    "lens_v3.py physics return-path --signal PA_24_SPI1_DO",
+    "lens_v3.py physics decoupling"
+  ]
+}

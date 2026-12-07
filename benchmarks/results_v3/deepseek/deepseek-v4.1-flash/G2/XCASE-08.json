@@ -1,0 +1,29 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "VBUS_5V main 5 V rail at 1.5 A / 1 oz copper: max DC IR drop 102.77 mV (BLOCKER) at the localized 0.203 mm narrow-neck copper bottleneck near hotspot (1.05, 12.6) mm, exceeding the 75.0 mV limit."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "CH_USB_DP USB D+ differential lane on L2/BOT crosses a continuous ~4.4 mm GND slot in the adjacent inner reference plane L16 at (10.57, 20.02) mm; return-path connectivity is severed (connected=false, BLOCKER)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "slice",
+    "cpl",
+    "physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "physics return-path --signal CH_USB_DP --ref GND",
+    "view (eprj3/gerber, mask, silk, IR-drop and return-path overlays)"
+  ]
+}

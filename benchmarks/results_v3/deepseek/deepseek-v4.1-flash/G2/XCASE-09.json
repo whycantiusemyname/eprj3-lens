@@ -1,0 +1,31 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GBO places U3's silkscreen Pin-1 dot at the bottom-right corner of the SOT-23-6 footprint (approx. 70.1 mm, 14.4 mm - 180 deg opposite its pad-1 corner), while the actual electrical copper Pin-1 pad (net GND) is at the top-left corner (67.53 mm, 17.15 mm). The .epcb2 source has the dot correctly at top-left (66.96 mm, 17.19 mm), so the manufacturing GBO is stale/mis-exported and would mislead assembly of this populated IC."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_TXA",
+      "severity": "ERROR",
+      "message": "L15 GND reference plane is severed by a continuous ~3.2-3.3 mm wide slot running x approx. 32.2-35.5 mm over y approx. 10.4-27 mm. The USB 3.0 SuperSpeed lane P1_SS_TXA crosses it with connected=false (BLOCKER, gap 3.295 mm at 0.10 mm pitch); P1_SS_RXA/RXB/TXB and P2_SS_* lanes are likewise BLOCKER with gaps 3.18-3.20 mm, so the return path of the diff pair is completely broken across the plane split."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py check --profile universal",
+    "lens_v3.py check --list-rules",
+    "lens_v3.py slice (full board / --focus)",
+    "lens_v3.py cpl (all / --focus)",
+    "lens_v3.py physics ir-drop --net VBUS|VIN|VDD5|VBUS_OUT|VDD33|VHV",
+    "lens_v3.py physics return-path --signal P1..P4_SS_* / UP_SS_*",
+    "lens_v3.py physics decoupling",
+    "lens_v3.py view (presets, bbox bands, contact sheets, --source gerber, silk/mask close-ups)"
+  ]
+}

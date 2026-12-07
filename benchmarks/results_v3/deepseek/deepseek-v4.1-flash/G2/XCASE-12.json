@@ -1,0 +1,42 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "U5 (SOP-8, CH340N, BOT): the bottom-silkscreen Pin-1 indicator (filled dot + U-notch in the body outline) is at the TOP-right / top edge, i.e. the pin 4/5 end, while the actual electrical Pin-1 copper pad (net CH_USB_DP) is at the bottom-left corner - marker is 180 deg flipped (~6.3 mm from pad 1). Same wrong-corner marker is present in both the .epcb2 BOT silk and the exported Gerber GBO."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GBP contains 0% solder paste on all six SMD pads of U16 (TDFN-6, LTR-303ALS-01, populated in BOM/CPL) while the .epcb2 source expects 100% paste on every pad; number of paste openings on U16 = 0 (stale/missing bottom paste layer for this part)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "DC IR-drop on VBUS_5V at 1.5 A / 5.0 V / 1 oz / default ports = 102.77 mV (BLOCKER, >= 75 mV limit), effective R = 68.5 mOhm: 0.203 mm-wide serpentine trace bottleneck between the U18 source (9.14, 25.73) and the R6 sink, with max current density 410.6 A/mm2 and hotspot at (1.05, 12.6) mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --list-rules",
+    "slice --focus U1/U3/U5/U15/U17/CN3",
+    "slice --bbox 0,0,35.11,41.47",
+    "cpl",
+    "physics ir-drop --net VBUS_5V",
+    "physics ir-drop --net VSYS_1",
+    "physics return-path --signal PA_28_SPI1_CLK_1/PA_26/PA_04_LCD_QSPI_CLK/PA_35_USB_DP",
+    "physics decoupling",
+    "view --contact-sheet (top_ics/bottom_ics/polarized)",
+    "view --source gerber (GTO/GBO/GTS/GBS/GTP/GBP/G1/G2)",
+    "view --annotate pin1/pin_num/cpl_arrow",
+    "view --overlay ir_drop --overlay-net VBUS_5V"
+  ]
+}

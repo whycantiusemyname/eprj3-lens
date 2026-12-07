@@ -1,0 +1,22 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py check --profile jlc-2l-std --full-json",
+    "python lens_v3.py check --profile universal",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py slice --focus U1/U3/U4/Q1/D1/X1/LED1/PWR_LED/D2/USB1",
+    "python lens_v3.py slice --bbox 0,0,51,21",
+    "python lens_v3.py cpl",
+    "python lens_v3.py cpl --side BOT",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "python lens_v3.py physics ir-drop --net 3V3 --current 1.5 --voltage 3.3",
+    "python lens_v3.py physics return-path --signal USB_D- --ref GND",
+    "python lens_v3.py physics decoupling",
+    "python lens_v3.py view (silk_check/top_check/GTO/GTS/GBO presets, eprj3 + gerber sources, contact sheets, per-component tight crops and zooms)"
+  ]
+}

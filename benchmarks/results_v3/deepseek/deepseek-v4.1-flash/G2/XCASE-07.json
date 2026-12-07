@@ -1,0 +1,26 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "2D DC IR-drop on VBUS (USB1 -> F1, 1.5 A, 5.0 V, 1 oz / 35 um FR4, default ports) = 108.225 mV max drop (>= 75.0 mV BLOCKER), effective resistance 72.15 mOhm, hotspot (44.015, 12.339) mm on the L15 inner-plane bus at a serpentine narrow-neck copper choke (max J 243.15 A/mm^2, dT 6.53 C); long parallel slots constrict the VBUS pour/bus, forcing current through narrow necks and causing the excessive IR drop."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile universal",
+    "python lens_v3.py slice (full board, --net VBUS, --focus U1/U2/U3/U4/X1/D1, --bbox 37,6,49,17)",
+    "python lens_v3.py physics ir-drop --net VBUS",
+    "python lens_v3.py physics ir-drop --net VCC/3V3/VIO18/VDD12A",
+    "python lens_v3.py physics return-path --signal USBSS_TXP/USBSS_TXN/USBSS_RXP/USBSS_RXN (ref L15 and L16)",
+    "python lens_v3.py physics sweep-copper --net VBUS",
+    "python lens_v3.py cpl --side TOP",
+    "python lens_v3.py cpl --side BOT",
+    "python lens_v3.py view (top_check/bottom_check, gerber source, contact sheets all_ics/polarized/bottom_all, closeups, isolated GTO, ir_drop overlays, compare-gerber GTO/GBO)"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "LED3",
+      "severity": "ERROR",
+      "message": "LED3 (TOP LED, LED0603-RD_1) silkscreen pin-1/cathode dot is at (22.87, 2.77) mm, only 0.40 mm from pad 2 (3V3, anode) but 1.60 mm from pad 1 ($1N309, cathode); LED1/LED2 on the same row carry their dot at pad 1, so LED3's polarity indicator is mirrored to the opposite (anode) end."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "USBHS_P",
+      "severity": "ERROR",
+      "message": "USBHS_P (BOTTOM-layer run, L16 GND reference) crosses a 3.114 mm continuous GND plane split centered at (39.389, 8.14) mm near USB1; the return path is severed (connected=false, detour_ratio=null, severity=BLOCKER), requiring an L16 GND bridge across the slot."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VCC",
+      "severity": "ERROR",
+      "message": "VCC 5.0 V rail at 1.5 A (35 um / 1 oz copper, default ports F1->U2) shows max_ir_drop_mv=77.917 mV (>= 75.0 mV, BLOCKER) at a 0.152 mm-wide copper neck near (32.915, 19.089) mm carrying ~2.09 A (391.6 A/mm2, delta-T 118.8 C)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
+    "check --profile jlc-4l-std --select gerber.solder_mask_top,gerber.solder_mask_bottom --full-json",
+    "check --profile jlc-4l-std --select geometry.silk_on_pad --full-json",
+    "check --profile jlc-4l-std --select gerber.silk_gto_defects --full-json",
+    "slice --focus U1 --margin 2.0",
+    "slice --bbox 12.065,0.039,66.04,58.039 --margin 0.5",
+    "cpl",
+    "cpl --focus LED1",
+    "physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "physics ir-drop --net VCC",
+    "physics ir-drop --net VCC --current 1.5 --voltage 5.0",
+    "physics return-path --signal USBHS_P",
+    "physics return-path --signal USBSS_RXP",
+    "physics return-path --signal USBSS_TXP",
+    "physics return-path --signal USBSS_RXN",
+    "physics return-path --signal USBSS_TXN"
+  ]
+}

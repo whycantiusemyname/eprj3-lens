@@ -1,0 +1,59 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "CPL.csv rotation for U6 (MSOP-8, BOT, footprint ...-BL) is 90 deg, but its copper Pin-1 pad is at the footprint bottom-left corner (0 deg orientation); a 90 deg placement rotation puts Pin 1 at the wrong corner. The other 15 suffixed footprints on the board are rotation-consistent."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Exported Gerber GBP has 0% solder paste on all 9 SMD pads of U17 (source expects 100%), a complete paste-layer omission on the populated DFN-8 IC."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "CH_USB_DP crosses a 4.39 mm continuous GND split on inner reference plane L16 (connected=false, BLOCKER); the severed plane breaks the adjacent return path (L15 remains intact)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "VBUS_5V at 1.5 A / 5.0 V / 1 oz (35 um) shows max_ir_drop 102.77 mV (BLOCKER) at hotspot (1.05,12.6) mm on L1; 0.203 mm traces carry up to 2.43 A (410.6 A/mm2, delta-T 104 C)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --select gerber.paste_coverage",
+    "check --select fab.bom_cpl_consistency",
+    "check --select gerber --full-json",
+    "check --list-rules",
+    "slice --focus U6",
+    "slice --focus U17",
+    "slice (full board)",
+    "cpl",
+    "cpl --focus U6",
+    "cpl --focus U17",
+    "cpl --focus D16",
+    "physics ir-drop --net VBUS_5V --current 1.5 --voltage 5.0 --copper 1",
+    "physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5.0 --copper 1",
+    "physics ir-drop --net VBAT/VSYS/VCC_3V3/CH_3V3/GS_3V3/VDD33_VOUT/VSYS_1",
+    "physics return-path --signal CH_USB_DP",
+    "physics return-path --signal CH_USB_DM",
+    "physics return-path --signal CH_USB_DP --ref-layer 15",
+    "physics return-path --signal PA_35_USB_DP",
+    "physics return-path --signal PA_36_USB_DM",
+    "physics return-path --signal PA_04_LCD_QSPI_CLK",
+    "physics return-path --signal PA_28_SPI1_CLK",
+    "physics decoupling",
+    "physics sweep-copper --net VBUS_5V"
+  ]
+}

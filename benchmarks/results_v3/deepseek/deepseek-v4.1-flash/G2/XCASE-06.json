@@ -1,0 +1,23 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GTO places U3's Pin-1 dot at the SOT-23-5 body's bottom-right corner (~14.8, 4.4 mm), 180 degrees diagonally opposite the actual copper Pin-1 pad U3.1 (VSYS) at (11.91, 7.05) mm (top-left corner); the .epcb2 GTO dot is correctly at the pin-1 corner (~11.8, 7.7 mm) beside pad 1. This Gerber-only silk flip would misidentify pin 1 for assembly."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "view",
+    "diff",
+    "physics ir-drop",
+    "physics return-path"
+  ]
+}

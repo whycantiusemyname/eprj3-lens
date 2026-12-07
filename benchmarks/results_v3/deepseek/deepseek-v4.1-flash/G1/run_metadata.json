@@ -1,0 +1,367 @@
+{
+  "benchmark": "eprj3-lens-bench-v3-extreme",
+  "version": "3.0-extreme",
+  "vendor": "deepseek",
+  "model": "deepseek-v4.1-flash",
+  "provider": "dsh (opencode-go)",
+  "runner": "dsh-minimal",
+  "options": {
+    "reasoningEffort": "high",
+    "patch": "opencode-minimal-bench.patch.yml"
+  },
+  "group": "G1",
+  "blind_map_file": "blind_map_G1.json",
+  "valid_count": 14,
+  "task_count": 14,
+  "mean_elapsed_s": 1123.7,
+  "total_elapsed_s": 15731.9,
+  "mean_steps": 50.7,
+  "total_work_pngs": 0,
+  "mean_read_image_calls": 0.43,
+  "total_read_image_calls": 6,
+  "timeout_policy": "no-timeout-kill (proc.wait() natural completion; 5 G1 sessions hit transient upstream HTTP TIMEOUT/TRANSPORT and were resumed via --session-id)",
+  "tasks": {
+    "XCASE-01": {
+      "blind_id": "XCASE-01",
+      "real_task_id": "X-04",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": true,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1224.7,
+      "steps": 62,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 66
+      },
+      "usage": {
+        "inputTokens": 461943,
+        "outputTokens": 65755,
+        "totalTokens": 5653458,
+        "cacheReadTokens": 5125760
+      },
+      "session_id": "session-4e95bf22-9ded-47db-9d13-1753bfcf2c45",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:48.389661Z",
+      "completed_at": "2026-12-07T13:23:12.867953Z"
+    },
+    "XCASE-02": {
+      "blind_id": "XCASE-02",
+      "real_task_id": "X-12",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1667.6,
+      "steps": 51,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 55
+      },
+      "usage": {
+        "inputTokens": 208421,
+        "outputTokens": 91378,
+        "totalTokens": 6301719,
+        "cacheReadTokens": 5845888
+      },
+      "session_id": "session-7088d126-ea36-4ce3-9343-3551e809355f",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:50.388753Z",
+      "completed_at": "2026-12-07T13:35:37.998321Z"
+    },
+    "XCASE-03": {
+      "blind_id": "XCASE-03",
+      "real_task_id": "X-07",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": true,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1009.2,
+      "steps": 67,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 77
+      },
+      "usage": {
+        "inputTokens": 507745,
+        "outputTokens": 65368,
+        "totalTokens": 6679993,
+        "cacheReadTokens": 6106880
+      },
+      "session_id": "session-a8772615-bdb5-4a4b-826c-884bbe12b871",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:52.388786Z",
+      "completed_at": "2026-12-07T13:23:04.811065Z"
+    },
+    "XCASE-04": {
+      "blind_id": "XCASE-04",
+      "real_task_id": "X-08",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": true,
+      "elapsed_s": 909.5,
+      "steps": 55,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 54
+      },
+      "usage": {
+        "inputTokens": 133026,
+        "outputTokens": 57412,
+        "totalTokens": 3843174,
+        "cacheReadTokens": 3652736
+      },
+      "session_id": "session-2da99153-bf49-4068-92dd-c92eacef0330",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:54.388163Z",
+      "completed_at": "2026-12-07T13:23:03.848082Z"
+    },
+    "XCASE-05": {
+      "blind_id": "XCASE-05",
+      "real_task_id": "X-09",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": true,
+      "from_disk_readback_log": false,
+      "elapsed_s": 934.1,
+      "steps": 42,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 44
+      },
+      "usage": {
+        "inputTokens": 262880,
+        "outputTokens": 46683,
+        "totalTokens": 3078843,
+        "cacheReadTokens": 2769280
+      },
+      "session_id": "session-57616b66-d462-40f7-9fdd-7706ef7b117d",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:56.390293Z",
+      "completed_at": "2026-12-07T13:22:53.102953Z"
+    },
+    "XCASE-06": {
+      "blind_id": "XCASE-06",
+      "real_task_id": "X-01",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": true,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1210.6,
+      "steps": 44,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 51
+      },
+      "usage": {
+        "inputTokens": 437250,
+        "outputTokens": 58500,
+        "totalTokens": 4441094,
+        "cacheReadTokens": 3945344
+      },
+      "session_id": "session-65b1718f-0db0-4cdb-a6d9-2e702772018d",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:07:58.388759Z",
+      "completed_at": "2026-12-07T13:23:02.363126Z"
+    },
+    "XCASE-07": {
+      "blind_id": "XCASE-07",
+      "real_task_id": "X-10",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": true,
+      "from_disk_readback_log": false,
+      "elapsed_s": 995.1,
+      "steps": 53,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 58
+      },
+      "usage": {
+        "inputTokens": 153848,
+        "outputTokens": 44477,
+        "totalTokens": 4327861,
+        "cacheReadTokens": 4129536
+      },
+      "session_id": "session-528e605e-73c3-4911-b6a4-fe8a2ad2e217",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:22:53.113319Z",
+      "completed_at": "2026-12-07T13:23:32.464000Z"
+    },
+    "XCASE-08": {
+      "blind_id": "XCASE-08",
+      "real_task_id": "X-05",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 899.2,
+      "steps": 35,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 43,
+        "read_image": 1
+      },
+      "usage": {
+        "inputTokens": 160153,
+        "outputTokens": 43467,
+        "totalTokens": 3175012,
+        "cacheReadTokens": 2917248
+      },
+      "session_id": "session-2accb076-b142-4b71-a90b-69ed5ddaf425",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:23:02.374560Z",
+      "completed_at": "2026-12-07T13:38:01.580963Z"
+    },
+    "XCASE-09": {
+      "blind_id": "XCASE-09",
+      "real_task_id": "X-06",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1395.2,
+      "steps": 67,
+      "work_pngs": 0,
+      "tool_counts": {
+        "read_image": 1,
+        "pwsh": 67
+      },
+      "usage": {
+        "inputTokens": 165203,
+        "outputTokens": 77951,
+        "totalTokens": 5210962,
+        "cacheReadTokens": 4917760
+      },
+      "session_id": "session-dfbd84a5-dca7-4030-9d73-d62ef67d5f8f",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:23:03.854242Z",
+      "completed_at": "2026-12-07T13:46:19.017808Z"
+    },
+    "XCASE-10": {
+      "blind_id": "XCASE-10",
+      "real_task_id": "X-11",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 849.1,
+      "steps": 37,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 50,
+        "read_image": 1
+      },
+      "usage": {
+        "inputTokens": 137062,
+        "outputTokens": 45551,
+        "totalTokens": 2630869,
+        "cacheReadTokens": 2390144
+      },
+      "session_id": "session-146066db-2eeb-40e9-a997-b1fcf6754d83",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:23:04.824828Z",
+      "completed_at": "2026-12-07T13:37:13.951445Z"
+    },
+    "XCASE-11": {
+      "blind_id": "XCASE-11",
+      "real_task_id": "X-14",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1582.0,
+      "steps": 72,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 76,
+        "read_image": 1
+      },
+      "usage": {
+        "inputTokens": 220649,
+        "outputTokens": 112192,
+        "totalTokens": 7238569,
+        "cacheReadTokens": 6905728
+      },
+      "session_id": "session-fe430bfb-f5ba-427b-b984-27c54a4bfe71",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:23:12.878421Z",
+      "completed_at": "2026-12-07T13:49:34.876958Z"
+    },
+    "XCASE-12": {
+      "blind_id": "XCASE-12",
+      "real_task_id": "X-02",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1140.6,
+      "steps": 45,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 52
+      },
+      "usage": {
+        "inputTokens": 165656,
+        "outputTokens": 60969,
+        "cacheReadTokens": 3585536,
+        "totalTokens": 3812161
+      },
+      "session_id": "session-b962d228-9e4a-4847-9537-8834232eb809",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:23:32.467110Z",
+      "completed_at": "2026-12-07T13:42:33.062018Z"
+    },
+    "XCASE-13": {
+      "blind_id": "XCASE-13",
+      "real_task_id": "X-13",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 766.2,
+      "steps": 49,
+      "work_pngs": 0,
+      "tool_counts": {
+        "read_image": 2,
+        "pwsh": 65,
+        "todo_write": 3
+      },
+      "usage": {
+        "inputTokens": 187991,
+        "outputTokens": 44856,
+        "totalTokens": 5483279,
+        "cacheReadTokens": 5250432
+      },
+      "session_id": "session-faaf2908-b9d4-4214-bc61-b7ed12d58c00",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:35:38.010279Z",
+      "completed_at": "2026-12-07T13:48:24.229878Z"
+    },
+    "XCASE-14": {
+      "blind_id": "XCASE-14",
+      "real_task_id": "X-03",
+      "rc": 0,
+      "valid": true,
+      "resumed_after_upstream_timeout": false,
+      "from_disk_readback_log": false,
+      "elapsed_s": 1148.8,
+      "steps": 31,
+      "work_pngs": 0,
+      "tool_counts": {
+        "pwsh": 42
+      },
+      "usage": {
+        "inputTokens": 216418,
+        "outputTokens": 69372,
+        "totalTokens": 3734622,
+        "cacheReadTokens": 3448832
+      },
+      "session_id": "session-96452d9e-0514-4dcc-9eac-e243ec588f9c",
+      "executed_model": "deepseek-v4.1-flash",
+      "started_at": "2026-12-07T13:37:13.957757Z",
+      "completed_at": "2026-12-07T13:56:22.719674Z"
+    }
+  }
+}

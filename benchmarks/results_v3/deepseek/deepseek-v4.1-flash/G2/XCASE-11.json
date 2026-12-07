@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "R2",
+      "severity": "ERROR",
+      "message": "Rev B GTO (source and exported Gerber) moves the 'R2' designator 2.16 mm to (63.43,15.74) mm, where it sits in the gap between L1's silk outline (~1.04 mm away) and its own R2 0402 body (~1.57 mm away) with 0 pad overlap; the label now visually belongs to L1 rather than R2, creating assembly/rework misidentification risk."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VDD33",
+      "severity": "ERROR",
+      "message": "Default-port DC solve on the VDD33 3.3 V rail (1.5 A, 5.0 V, 1 oz, ports U1->R21) gives max_ir_drop 126.08 mV (>= 75 mV BLOCKER); the rail snakes ~90 mm from (51.5,21.2) to (23.9,15.1) mm through 0.762/0.381 mm copper necks with 431 A/mm2 at the (52.95,23.52) mm choke."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "cpl",
+    "physics ir-drop",
+    "physics return-path",
+    "physics sweep-copper",
+    "view",
+    "diff"
+  ]
+}

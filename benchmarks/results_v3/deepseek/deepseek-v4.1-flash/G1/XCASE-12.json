@@ -1,0 +1,30 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "CPL.csv rotation_deg=270.0 for U3 (ETA2807, SOT-23-6, BOT) conflicts with its actual copper pad orientation: the six SMD pads form two horizontal 3-pin rows (pins 1-3 at y=17.145 mm, x=67.532/68.482/69.432; pins 4-6 at y=14.547 mm, reversed) with pin 1 at the bottom-left corner, i.e. a 0/180 deg placement; a 270 deg placement would rotate the pin rows vertical. The equivalent SOT-23-6 pad pattern on U5/U6 (rotation 180.0, pads horizontal) confirms U3 is off by 90 deg, so the part would be placed rotated 90 deg relative to its pads/pin-1 mark."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --list-rules",
+    "check --select gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.paste_coverage --full-json",
+    "slice --focus U1",
+    "slice --bbox 0,0,95,28",
+    "cpl",
+    "cpl --focus U3",
+    "cpl --package SOT-23-6",
+    "physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "physics ir-drop (all power rails)",
+    "physics return-path --signal P1_SS_TXA (all signal nets)",
+    "physics decoupling",
+    "physics sweep-copper --net VBUS --current 1.5 --coppers 0.5,1,2"
+  ]
+}

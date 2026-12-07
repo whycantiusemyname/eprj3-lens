@@ -1,0 +1,46 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "USBHS_P",
+      "severity": "ERROR",
+      "message": "USBHS_P (BOT signal, L16 GND reference) crosses a 3.11 mm continuous GND-plane split at (39.39, 8.14) mm near USB1; return-path analyzer reports BLOCKER with connected=false (2 split crossings, max gap 3.11 mm)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VCC",
+      "severity": "ERROR",
+      "message": "VCC rail at 1.5 A / 5.0 V has max IR drop 77.9 mV (>= 75 mV BLOCKER) at U2 VCC pad (32.92, 19.09) mm through a 0.152 mm-wide copper neck; peak current density 468 A/mm2 and delta-T 118.8 C."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile universal",
+    "python lens_v3.py check --profile jlc-4l-std --full-json",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --net VCC",
+    "python lens_v3.py physics ir-drop --net VBUS",
+    "python lens_v3.py physics ir-drop --net 3V3",
+    "python lens_v3.py physics return-path --signal USBHS_P --ref GND",
+    "python lens_v3.py physics return-path --signal USBHS_N --ref GND",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref GND",
+    "python lens_v3.py view --preset top_check --focus U1",
+    "python lens_v3.py view --preset top_check --focus U2",
+    "python lens_v3.py view --preset top_check --focus U3",
+    "python lens_v3.py view --preset top_check --focus U4",
+    "python lens_v3.py view --preset top_check --focus X1",
+    "python lens_v3.py view --preset top_check --focus D1",
+    "python lens_v3.py view --source gerber --preset silk_check --focus U1",
+    "python lens_v3.py view --source gerber --preset silk_check --focus U4",
+    "python lens_v3.py view --source gerber --preset silk_check --focus LED3",
+    "python lens_v3.py view --source gerber --layers GTS:1.0 --focus U1",
+    "python lens_v3.py view --source gerber --layers GTS:1.0 --focus U2",
+    "python lens_v3.py view --overlay ir_drop --overlay-net VCC --current 1.5 --voltage 5.0",
+    "python lens_v3.py view --overlay return_path --overlay-net USBHS_P --ref-net GND"
+  ]
+}

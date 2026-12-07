@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (USON-8, pin 1 = QSPI_SS at 24.20,5.29 mm, bottom-left): Rev B .epcb2 moved the silk pin-1 dot to the correct bottom-left pin-1 corner (24.21,4.51 mm), but the exported manufacturing GTO Gerber is stale/un-re-exported and still carries the Rev A pin-1 dot at the opposite top-right corner (27.2,8.4 mm) beside pad 4 (GND) - ghost fix, so the fabricated silkscreen still marks pin 1 at the wrong corner."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (SOT-23-5 LDO, pin 1 = VSYS at 11.91,7.05 mm, top-left, pin 4 at 14.51,5.15 mm bottom-right): the GTO silkscreen pin-1 dot is placed at the bottom-right / pin-4 corner (14.7,5.0 mm), 180 deg opposite the actual copper pin-1 pad; identical in .epcb2 and in the exported GTO Gerber, so no pin-1 mark exists at the true pin-1 corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Q1 (SOT-523-3, unique package on board, PCB placement angle 90 deg; copper pads pin 1 at 14.89,15.89 mm bottom-right, pin 2 at 13.89,15.89 mm, pin 3 at 14.39,14.59 mm): CPL.csv rotation was changed to 180 deg in Rev B (Rev A = 90 deg, matching the footprint), a 90 deg pick-and-place rotation error that conflicts with the actual pad/pin-1 orientation and would place the transistor rotated 90 deg."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "diff",
+    "slice",
+    "cpl",
+    "physics ir-drop",
+    "physics return-path",
+    "view"
+  ]
+}

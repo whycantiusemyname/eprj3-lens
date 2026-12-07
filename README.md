@@ -309,23 +309,24 @@ pytest -v
 
 ---
 
-## 高难纯视觉消融与 10 模型盲审基准（`eprj3-lens-bench v3-Extreme`）
+## 高难纯视觉消融与 3 大厂商 11 模型盲审基准（`eprj3-lens-bench v3-Extreme`）
 
-为打破 `v2-Hard` 前沿模型 `100%` 饱和天花板，并在严格对称保险库条件下隔离视觉工具的实际增益，我们进一步构建了 **`v3-Extreme`**（**14 块**真实 OSHWHub 2/4 层板、**29 处**客观缺陷覆盖 7 大缺陷族、含 **15 处纯视觉 Gerber-only / 幽灵修复缺陷**与 **`N = 4` 块干净对照板**含 `Rev A→B` 回归对照），在加固后的 `52ff331` 沙箱引擎上完成了 **10 模型 `G2` + 双旗舰 `G1` 共 168 场独立保险库盲审**：
+为打破 `v2-Hard` 前沿模型 `100%` 饱和天花板，并在严格对称保险库条件下隔离视觉工具的实际增益，我们进一步构建了 **`v3-Extreme`**（**14 块**真实 OSHWHub 2/4 层板、**29 处**客观缺陷覆盖 7 大缺陷族、含 **15 处纯视觉 Gerber-only / 幽灵修复缺陷**与 **`N = 4` 块干净对照板**含 `Rev A→B` 回归对照），在加固后的 `52ff331` / `de5dd4b` 沙箱引擎上完成了 **3 大厂商（Google / OpenAI / DeepSeek）11 模型 `G2` + 三厂商 `G1` 对照共 196 场独立保险库盲审**：
 
 - **对称保险库隔离**：`G1` 与 `G2` 均完全不接触原始 `.epcb2`/`.esch2`/`Gerber.zip`/`BOM`/`CPL` 文件，统一经只读脱敏代理 `lens_v3.py` 调用完全一致的 `summary` / `check`（已封堵 `--param` 参数扫描旁路） / `slice`（对称隐藏 `.epcb2` `angle`） / `physics` / `cpl`；`G2` 仅在此基础上开放离线出图 **`view`**（含接触表且隐藏 `pcb_angle_deg`）与 3 块双版本板上的跨版本 **`diff`**。
-- **0 静默重试、0 越界逃逸、全员标准档**：全部 98 场 OpenAI `G2` 会话及 14 场 `gpt-6.2-astra G1` 基线（共 112 场 OpenAI 会话）均固定 `reasoningEffort: "high", serviceTier: "default"`；自动轨迹审计确认全员 **0 保险库逃逸**。
+- **0 静默重试、0 越界逃逸、全员标准档**：全部 98 场 OpenAI `G2` 会话及 14 场 `gpt-6.2-astra G1` 基线（共 112 场 OpenAI 会话）均固定 `reasoningEffort: "high", serviceTier: "default"`；`deepseek-v4.1-flash`（28 场 = `14 G1 + 14 G2`）通过本地 `dsh` 极简模式无超时自然跑完；自动轨迹审计确认全员 **0 保险库逃逸**、加固版 `G1` **0 PNG / 0 `--param` 绕过**。
 
-![v3-Extreme 10 模型盲审天梯与双旗舰纯视觉消融](docs/images/benchmark_v3_extreme_zh.png)
+![v3-Extreme 3 大厂商 11 模型盲审天梯与三厂商纯视觉消融](docs/images/benchmark_v3_extreme_zh.png)
 
-### 双旗舰加固消融（`G1` 无图对称代理 → `G2` 开放 `view` + `diff`）
+### 三厂商加固纯视觉消融（`G1` 无图对称代理 → `G2` 开放 `view` + `diff`）
 
-| 旗舰模型 | `G1` 整板全对 → `G2` 整板全对 | 整板全对增益 | `G1` 缺陷 F1 → `G2` 缺陷 F1 | `G1` 纯视觉召回 → `G2` 纯视觉召回 (15) | 干净板误报 (`N=4`) |
+| 厂商 / 模型 | `G1` 整板全对 → `G2` 整板全对 | 整板全对增益 | `G1` 缺陷 F1 → `G2` 缺陷 F1 | `G1` 纯视觉召回 → `G2` 纯视觉召回 (15) | 干净板误报 (`N=4`) |
 |---|---:|---:|---:|---:|---:|
 | Google **`gemini-4-neon`** (`high`) | `35.7%` → **`85.7%`** | **`+50.0 pp`** | `59.1%` → **`96.4%`** (`+37.3 pp`) | `0.0% (0/15)` → **`86.7% (13/15)`** (**`+86.7 pp`**) | `25.0%` → **`0.0%`** |
 | OpenAI **`gpt-6.2-astra`** (`high`, `default`) | `35.7%` → **`71.4%`** | **`+35.7 pp`** | `50.0%` → **`89.3%`** (`+39.3 pp`) | `0.0% (0/15)` → **`86.7% (13/15)`** (**`+86.7 pp`**) | `25.0%` → `25.0%` |
+| DeepSeek **`deepseek-v4.1-flash`** (`dsh`, `high`) | `14.3%` → **`21.4%`** | **`+7.1 pp`** | `36.4%` → **`50.8%`** (`+14.5 pp`) | `6.7% (1/15)`\* → **`46.7% (7/15)`** (**`+40.0 pp`**) | `50.0%` → `75.0%` |
 
-### 10 模型 `v3-Extreme G2` 完整盲审天梯（打破 100% 饱和：`14.3%` – `85.7%`）
+### 3 大厂商 11 模型 `v3-Extreme G2` 完整盲审天梯（打破 100% 饱和：`14.3%` – `85.7%`）
 
 | 排名 | 模型（厂商） | 整板全对率 (14) | 缺陷 F1 | 召回率 (29) | 精确率 | 纯视觉召回 (15) | 干净板误报 (`N=4`) | 判定准确率 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -337,10 +338,11 @@ pytest -v
 | **#6** | `gpt-6-astra`（OpenAI） | 42.9% (6/14) | 76.6% | 62.1% (18/29) | **100.0%** | 53.3% (8/15) | **0.0% (0/4)** | **100.0%** |
 | **#7** | `gpt-6.1-sol`（OpenAI） | 42.9% (6/14) | 61.9% | 44.8% (13/29) | **100.0%** | 26.7% (4/15) | **0.0% (0/4)** | 92.9% |
 | **#8** | `gpt-6.1-terra`（OpenAI） | 35.7% (5/14) | 66.7% | 55.2% (16/29) | 84.2% | 60.0% (9/15) | 25.0% (1/4) | 92.9% |
-| **#9** | `gpt-6-sol`（OpenAI） | 14.3% (2/14) | 53.1% | 44.8% (13/29) | 65.0% | 26.7% (4/15) | 50.0% (2/4) | 85.7% |
-| **#10** | `gpt-6-luna`（OpenAI）\* | 14.3% (2/14) | 27.0% | 17.2% (5/29) | 62.5% | 0.0% (0/15) | 50.0% (2/4) | 57.1% |
+| **#9** | **`deepseek-v4.1-flash`**（DeepSeek） | 21.4% (3/14) | 50.8% | 51.7% (15/29) | 50.0% | 46.7% (7/15) | 75.0% (3/4) | 78.6% |
+| **#10** | `gpt-6-sol`（OpenAI） | 14.3% (2/14) | 53.1% | 44.8% (13/29) | 65.0% | 26.7% (4/15) | 50.0% (2/4) | 85.7% |
+| **#11** | `gpt-6-luna`（OpenAI）† | 14.3% (2/14) | 27.0% | 17.2% (5/29) | 62.5% | 0.0% (0/15) | 50.0% (2/4) | 57.1% |
 
-> **关键发现与透明披露**：① 双旗舰在封堵 `--param` 声呐旁路后，无图 `G1` 纯视觉召回均精确归零（**`0/15`**），开放 `view` + `diff` 后双双跃升 **`+86.7 pp`**（`13/15`）；② `52ff331` 修复自定义图层接触表叠加后，`gpt-6.2-astra G2` 阻焊桥检出从试跑的 `0/4` 跃升至 `3/4`（整板全对 `57.1% → 71.4%`，两块 5 缺陷高压板 `X-09`/`X-10` 均获 `5/5` 满分）；③ `X-02` 底层 `GBO` 被动件 `C12` 丝印偏移成为全员 `0/10` 未通关的「Boss 缺陷」，为后续模型演进保留了清晰上限空间；④ \*`gpt-6-luna` 在 `X-01` 触发 1 次误拒答按 0 重试原则保留为空提交。完整 7 大缺陷族明细、14 块分板矩阵与全员代理轨迹审计见 [`benchmarks/REPORT_V3.md`](benchmarks/REPORT_V3.md) 与 [`benchmarks/results_v3/leaderboard_v3.md`](benchmarks/results_v3/leaderboard_v3.md)。
+> **关键发现与透明披露**：① 三大厂商在封堵 `--param` 声呐旁路后（`neon G1` 7 次与 `deepseek-v4.1-flash G1` 11 次 `--param` 试探均 100% 拦截），开放 `view` + `diff` 均带来大幅纯视觉增益：`gemini-4-neon` 与 `gpt-6.2-astra` 均从 `0.0%` 跃升至 **`86.7%`（`+86.7 pp`）**，`deepseek-v4.1-flash` 从 `6.7%` 跃升至 **`46.7%`（`+40.0 pp`**，其中 1 脚丝印错位从 `1/9 +3fp` 跃升至 **`7/9 0fp`**；\*其 `G1` 唯一 1 处命中系通过 `slice --rev a/b` 对比双版本丝印包围盒合法推断，单版本板为 `0/13`）；② `deepseek-v4.1-flash` 在视觉 1 脚识别（`7/9 0fp`）与钢网锡膏（`4/4 0fp`）表现稳健并完整拿下 `X-04`/`X-06`/`X-11`，但受限于 4 层板物理过报（`12/15` 处 `G2` 误报来自 `ir_drop`/`return_path`，推高干净板误报至 `75.0%`）以及 `0/4` 阻焊桥与隐藏角度后 `1/7` CPL 极性上限，总榜位列 `#9`（高于 `gpt-6-sol` 与 `gpt-6-luna`）；③ `X-02` 底层 `GBO` 被动件 `C12` 丝印偏移成为全员 **`0/11`** 未通关的「Boss 缺陷」，为后续模型演进保留清晰上限空间；④ †`gpt-6-luna` 在 `X-01` 触发 1 次误拒答按 0 重试原则保留为空提交；`deepseek-v4.1-flash G1` 有 5 场因 OpenCode Go 上游短时 HTTP `TIMEOUT`/`TRANSPORT` 通过 `--session-id` 无损续接原会话完成，全部 14 场 `G2` 均为一次自然通过。完整 7 大缺陷族明细、14 块分板矩阵与全员代理轨迹审计见 [`benchmarks/REPORT_V3.md`](benchmarks/REPORT_V3.md) 与 [`benchmarks/results_v3/leaderboard_v3.md`](benchmarks/results_v3/leaderboard_v3.md)。
 
 ---
 
@@ -353,7 +355,7 @@ pytest -v
 | **3. 可扩展规则框架（类 ESLint / pytest）** | ✅ 已完成 | `eprj3-lens check --list-rules`<br>`eprj3-lens check <proj> --profile <name> --rules examples/custom_rules_demo.py` | 17 条内置规则 + 4 套 YAML Profile（`universal` / `jlc-2l-std` / `jlc-4l-std` / `jlc-fpc`）+ `@rule` 外部插件机制，覆盖过孔咬盘、`GBS` 底层阻焊、`GTO` 矢量丝印与 `RULE.SOLDER` 零扩窗继承 |
 | **4. CLI / MCP / Python SDK 与独立 Skill** | ✅ 已完成 | `eprj3-lens --help`<br>`eprj3-lens --mcp stdio` | 完整 CLI（含接触表与跨版本 `diff`）、7 工具纯只读 stdio MCP、可复用 Python 模块，配套审板指南与反早停清单 [`skills/eprj3-lens/SKILL.md`](skills/eprj3-lens/SKILL.md) |
 | **5. 公开可复现案例与自动化测试** | ✅ 已完成 | `pytest -v`<br>`lceda-pro format validate --file examples/.../*.epcb2` | 4 组开源示例共 10/10 个 `.epcb2`/`.esch2` 文件全部通过 `lceda-pro format validate`；`pytest -v` 31/31 PASS |
-| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade_v3 --scan-results benchmarks/results_v3 --blind-map benchmarks/results_v3/blind_maps --leaderboard benchmarks/results_v3/leaderboard_v3.md` | 三套基准累计覆盖 **Anthropic / Google / OpenAI / DeepSeek 四大厂商**：**`v1.0`** 11 模型 3 厂商 408 份提交（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`** 11 模型 3 厂商 112 组统一零提示盲审（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)）；**`v3-Extreme`** 10 模型 `G2` + 双旗舰 `G1` 共 168 场加固保险库盲审，打破 100% 饱和（`14.3%–85.7%`），双旗舰纯视觉召回 `0.0% → 86.7%` (`+86.7 pp`)（[`REPORT_V3.md`](benchmarks/REPORT_V3.md)） |
+| **6. 多模型真实电路板 Benchmark** | ✅ 已完成 | `python -m benchmarks.grade_v3 --scan-results benchmarks/results_v3 --blind-map benchmarks/results_v3/blind_maps --leaderboard benchmarks/results_v3/leaderboard_v3.md` | 三套基准累计覆盖 **Anthropic / Google / OpenAI / DeepSeek 四大厂商**：**`v1.0`** 11 模型 3 厂商 408 份提交（[`REPORT.md`](benchmarks/REPORT.md)）；**`v2-Hard`** 11 模型 3 厂商 112 组统一零提示盲审（[`REPORT_V2.md`](benchmarks/REPORT_V2.md)）；**`v3-Extreme`** 3 大厂商 11 模型 `G2` + 三厂商 `G1` 共 196 场加固保险库盲审，打破 100% 饱和（`14.3%–85.7%`），三厂商纯视觉召回均大幅跃升（`neon` / `astra` `+86.7 pp`，`deepseek-v4.1-flash` `+40.0 pp`）（[`REPORT_V3.md`](benchmarks/REPORT_V3.md)） |
 
 ---
 

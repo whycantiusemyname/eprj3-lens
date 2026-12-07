@@ -1,0 +1,36 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_TXA",
+      "severity": "ERROR",
+      "message": "L15 GND reference plane is severed by a continuous 3.18 mm-wide split at (33.86, 25.19) mm; the P1_SS_TXA SuperSpeed lane crosses it with connected=false (BLOCKER return-path discontinuity)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VDD33",
+      "severity": "ERROR",
+      "message": "VDD33 rail at the default 1.5 A / 1 oz ports reaches max_ir_drop_mv=126.08 mV (BLOCKER) through a localized 0.15 mm minimum-width copper neck at hotspot (52.95, 23.52) mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --profile jlc-4l-std --full-json",
+    "slice",
+    "slice --focus U1",
+    "cpl",
+    "physics ir-drop --net VBUS",
+    "physics ir-drop --net VDD33",
+    "physics ir-drop --net VSW",
+    "physics ir-drop --net HVCP",
+    "physics return-path --signal P1_SS_TXA",
+    "physics return-path --signal P2_SS_TXA",
+    "physics return-path --signal UP_SS_TXA",
+    "physics sweep-copper --net VDD33"
+  ]
+}

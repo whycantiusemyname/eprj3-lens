@@ -1,0 +1,70 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GTO places U2's pin-1 starburst dot at the top-right silk corner (approx. 30.3, 19.0 mm), 180 deg opposite the actual copper pin-1 pad at (28.04, 15.48) mm (bottom-left, QFN16_3X3 0 deg). Source .epcb2 GTO carries the dot correctly at the bottom-left corner; the exported Gerber layer is stale and marks the wrong corner."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "CPL.csv lists U4 (SOP-8, GS8626) rotation 90 deg, but U4's copper pads form two vertical columns (left x=52.18 mm, right x=57.55 mm, 1.27 mm pitch) extending outward in X, which requires 0/180 deg. Pin-1 pad is at the bottom-right (i.e. 180 deg, matching SOP-8 pin-1 at top-left for 0 deg). A 90 deg placement would rotate the 8-pin rows 90 deg off the pads."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Real exported Gerber GTP has 0.0% solder paste on all eight SMD pads of U4 (U4.1-U4.8) while source .epcb2 expects 100.0% per pad - all U4 paste openings are missing from the paste layer (0% coverage, no EPAD involved)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "USBHS_P",
+      "severity": "ERROR",
+      "message": "USBHS_P (bottom copper, reference L16 GND plane) return path is BLOCKER/DISCONNECTED (connected=false): it crosses a 3.114 mm wide continuous plane split centered at (39.39, 8.14) mm under USB1 (plus a 1.62 mm split at 21.53, 33.24 mm near H1). The L16 GND plane is completely severed between the signal endpoints, forcing an open return path."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VCC",
+      "severity": "ERROR",
+      "message": "VCC main 5 V rail DC IR-drop at the default 1.5 A / 5.0 V / 1 oz reaches max_ir_drop_mv = 77.92 mV (BLOCKER, hotspot 32.92, 19.09 mm, max current density 468 A/mm^2, dT 118.8 C) at the localized narrow copper neck squeezed between the C30/C31 pad clearances; 77.92 mV exceeds the 75.0 mV limit."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --select gerber.paste_coverage --full-json",
+    "check --select gerber.solder_mask_top,gerber.solder_mask_bottom --full-json",
+    "check --list-rules",
+    "slice",
+    "slice --focus U1",
+    "slice --focus U2",
+    "physics ir-drop --net VBUS",
+    "physics ir-drop --net VCC",
+    "physics ir-drop --net 3V3",
+    "physics return-path --signal USBSS_RXP",
+    "physics return-path --signal USBSS_RXN",
+    "physics return-path --signal USBSS_TXP",
+    "physics return-path --signal USBSS_TXN",
+    "physics return-path --signal USBHS_P",
+    "physics return-path --signal USBHS_N",
+    "physics return-path --signal TX1_N",
+    "physics return-path --signal TX2_N",
+    "physics return-path --signal RX1_N",
+    "physics decoupling",
+    "cpl",
+    "cpl --focus U4",
+    "cpl --focus D1",
+    "view (top/bottom full board, eprj3 and gerber)",
+    "view --annotate pin1,pin_num (U1,U2,U3,U4,D1,LED1)",
+    "view --source gerber (GTO/GTS/GTP per-IC, bottom GBO)",
+    "view --contact-sheet (LED1-3,D1 and CPL arrows)",
+    "view --overlay ir_drop --overlay-net VCC",
+    "view --overlay return_path --overlay-net USBHS_P"
+  ]
+}

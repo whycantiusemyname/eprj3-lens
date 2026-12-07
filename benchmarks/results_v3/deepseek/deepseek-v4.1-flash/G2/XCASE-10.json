@@ -1,0 +1,44 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Exported Gerber GTP contains 0% solder paste on all 8 SMD pads of populated U12 (INA240A2PWR, TSSOP-8), while the .epcb2 source expects 100% paste on every pad; the paste-stencil openings for the device are effectively absent, risking unsoldered/open pins."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "DP",
+      "severity": "ERROR",
+      "message": "The USB high-speed DP trace routed on inner L15 crosses an approximately 8.35 mm continuous split/void in its adjacent L16 GND reference plane (split center about (8.55, 9.87) mm); return-path analysis reports connected=false, BLOCKER. The parallel DN trace crosses the same L16 void (~8.55 mm), so the reference plane is severed beneath the USB data pair."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std --full-json",
+    "check --profile jlc-4l-std --select gerber.paste_coverage --full-json",
+    "check --profile jlc-4l-std --select gerber.solder_mask_top,gerber.solder_mask_bottom,gerber.silk_gto_defects,geometry.silk_on_pad",
+    "slice --focus U12",
+    "slice --bbox 0,0,62,38 --margin 0",
+    "cpl",
+    "cpl --focus U12",
+    "physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1oz",
+    "physics ir-drop --net 12V --current 1.5 --voltage 12.0 --copper 1oz",
+    "physics ir-drop --net 5V --current 1.5 --voltage 5.0 --copper 1oz",
+    "physics return-path --signal DP --signal-layer 15 --ref-layer 16",
+    "physics return-path --signal DN --signal-layer 15 --ref-layer 16",
+    "physics return-path --signal DP --ref AGND --signal-layer 15 --ref-layer 16",
+    "view --preset top_check --annotate pin1,pin_num,refdes,net",
+    "view --preset bottom_check --flip --annotate pin1,pin_num,refdes,net",
+    "view --contact-sheet --focus-group all_ics",
+    "view --source gerber --layers GTS",
+    "view --source gerber --layers GBS",
+    "view --source gerber --layers GTP",
+    "view --source gerber --layers GTO",
+    "view --source gerber --layers G2",
+    "view --overlay return_path --overlay-net DP --signal-layer 15 --ref-layer 16"
+  ]
+}

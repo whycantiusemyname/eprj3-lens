@@ -1,0 +1,49 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_HS_DP",
+      "severity": "ERROR",
+      "message": "L16 GND reference plane is completely severed under the USB HS lane P1_HS_DP: a continuous 2.44 mm split centered at (17.39, 13.74) mm (the paired P1_HS_DM lane crosses the same split with a 2.22 mm gap) yields a BLOCKER return-path discontinuity with connected=false."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P3_HS_DM",
+      "severity": "ERROR",
+      "message": "L16 GND reference plane is completely severed under the USB HS lane P3_HS_DM: a continuous 7.85 mm split centered at (47.06, 12.74) mm yields a BLOCKER return-path discontinuity with connected=false."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check --profile jlc-4l-std",
+    "check --profile universal",
+    "check --select geometry.silk_on_pad --full-json",
+    "slice",
+    "cpl",
+    "physics ir-drop --net VBUS --current 1.5 --voltage 5.0",
+    "physics ir-drop --net VDD33 --current 1.5 --voltage 3.3",
+    "physics return-path --signal P1_HS_DP",
+    "physics return-path --signal P1_HS_DM",
+    "physics return-path --signal P2_HS_DP",
+    "physics return-path --signal P2_HS_DM",
+    "physics return-path --signal P3_HS_DM",
+    "physics return-path --signal P1_SS_TXA",
+    "physics decoupling",
+    "physics sweep-copper --net VBUS --current 1.5 --voltage 5.0",
+    "view --contact-sheet --focus-group active_ics",
+    "view --contact-sheet --focus-group polarized",
+    "view --contact-sheet --focus-grid U2,U3,U5,U6",
+    "view --contact-sheet --focus-grid Q1,Q2,D1,D2,LED1,X1",
+    "view --focus U1 --layers GTO/GTS",
+    "view --focus U2/U3/U5/Q1 --source gerber --layers GBS",
+    "view --compare-gerber --diff-layer GTO",
+    "view --compare-gerber --diff-layer GBO",
+    "view --overlay return_path --overlay-net P1_HS_DP",
+    "view --overlay return_path --overlay-net P2_HS_DP",
+    "view --overlay return_path --overlay-net P3_HS_DM",
+    "view --layers INNER2 --net GND"
+  ]
+}
