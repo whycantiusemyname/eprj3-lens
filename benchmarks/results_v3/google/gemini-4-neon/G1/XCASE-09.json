@@ -1,0 +1,52 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Source-only ghost fix on Rev B: U4 (W25Q32JVUUIQ, USON-8_L4.0-W3.0-P0.80-BL_WINBOND_UU, center (25.400, 6.593) mm) has copper Pin-1 pad U4.1 (QSPI_SS) at Bottom-Left (24.200, 5.293) mm, and Rev B .epcb2 moved its silkscreen Pin-1 dot from Top-Right (27.636, 8.350) mm to Bottom-Left (24.210, 4.513) mm; however, the exported Rev B manufacturing Gerber GTO was not re-exported and remains identical to Rev A, still carrying the stale Pin-1 dot (+0.1938 mm^2) at Top-Right near U4.5 (26.600, 7.893) mm (180 deg opposite Pin-1) with no dot near U4.1."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Unfixed on Rev B in both .epcb2 and real exported Gerber GTO: U3 (ME6217C33M5G, SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR, center (13.208, 6.096) mm, 180 deg) has its copper Pin-1 pad U3.1 (VSYS) at Top-Left (11.908, 7.046) mm (matching L49 assembly marking at (11.808, 7.546) mm), whereas its only silkscreen Pin-1 circle dot (0.2025 mm^2) is placed 180 deg diagonally opposite at Bottom-Right (14.732, 4.445) mm adjacent to U3.4 (14.508, 5.146) mm, with no silkscreen Pin-1 mark near U3.1."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "Newly introduced Rev B regression: Q1 (DMG1012T-7, SOT-523-3_L1.6-W0.8-P1.00-LS1.6-BR, unique package_board_count=1, center (14.389, 15.240) mm) has copper pads oriented at 90 deg CCW (Pin-1 at Top-Right (14.889, 15.890) mm, Pin-2 at Top-Left (13.889, 15.890) mm, Pin-3 at Bottom-Center (14.390, 14.590) mm, silkscreen Pin-1 mark at Top-Right (15.399, 16.000) mm), matching Rev A CPL rotation 90.0 deg; Rev B CPL.csv changed Q1 rotation_deg to 180.0 deg, creating a 90 deg rotation conflict with the PCB footprint and Pin-1 orientation."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary --rev a",
+    "lens_v3.py summary --rev b",
+    "lens_v3.py check --rev a --profile jlc-2l-std",
+    "lens_v3.py check --rev b --profile jlc-2l-std",
+    "lens_v3.py check --rev a --profile universal",
+    "lens_v3.py check --rev b --profile universal",
+    "lens_v3.py check --list-rules",
+    "lens_v3.py check --rev a --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom --full-json",
+    "lens_v3.py check --rev b --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,fab.bom_cpl_consistency --full-json",
+    "lens_v3.py check --rev a --select geometry.silk_on_pad,gerber.silk_gto_defects --full-json",
+    "lens_v3.py check --rev b --select geometry.silk_on_pad,gerber.silk_gto_defects --full-json",
+    "lens_v3.py check --rev a --select gerber.silk_gto_defects --param gerber.silk_gto_defects.pad_clearance_mm=... --full-json",
+    "lens_v3.py check --rev b --select gerber.silk_gto_defects --param gerber.silk_gto_defects.pad_clearance_mm=... --full-json",
+    "lens_v3.py check --rev a --select geometry.silk_on_pad --param geometry.silk_on_pad.min_clearance_mm=... --full-json",
+    "lens_v3.py check --rev b --select geometry.silk_on_pad --param geometry.silk_on_pad.min_clearance_mm=... --full-json",
+    "lens_v3.py check --rev a --select gerber.solder_mask_top --param gerber.solder_mask_top.min_expansion_mm=0.12 --full-json",
+    "lens_v3.py check --rev b --select gerber.solder_mask_top --param gerber.solder_mask_top.min_expansion_mm=0.12 --full-json",
+    "lens_v3.py slice --rev a --focus Q1 --margin 1.5",
+    "lens_v3.py slice --rev b --focus Q1 --margin 1.5",
+    "lens_v3.py slice --rev b --focus U3 --margin 2.0",
+    "lens_v3.py slice --rev a --bbox -5,-5,56,26",
+    "lens_v3.py slice --rev b --bbox -5,-5,56,26",
+    "lens_v3.py cpl --rev a",
+    "lens_v3.py cpl --rev b",
+    "lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0"
+  ]
+}

@@ -205,7 +205,7 @@ VALID_ANNOTATIONS: Set[str] = {"pin1", "pin_num", "net", "refdes", "cpl_arrow", 
 
 
 def parse_annotate_spec(spec: Optional[str]) -> Set[str]:
-    """Parse pure-fact annotation spec like 'pin1,pin_num,net,refdes,cpl_arrow,gto_strokes'."""
+    """Parse pure-fact annotation spec like 'pin1,pin_num,net,refdes,cpl_arrow,gto_strokes' or 'none'."""
     if not spec:
         return set()
     out: Set[str] = set()
@@ -213,10 +213,12 @@ def parse_annotate_spec(spec: Optional[str]) -> Set[str]:
         k = raw_item.strip().lower()
         if not k:
             continue
+        if k in ("none", "off"):
+            return set()
         if k == "all":
             return set(VALID_ANNOTATIONS)
         if k not in VALID_ANNOTATIONS:
-            raise ValueError(f"Unknown annotation '{raw_item}'. Valid: {sorted(VALID_ANNOTATIONS)}")
+            raise ValueError(f"Unknown annotation '{raw_item}'. Valid: {sorted(VALID_ANNOTATIONS)} or 'none'")
         out.add(k)
     return out
 

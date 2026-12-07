@@ -1,0 +1,20 @@
+{
+  "task_id": "XCASE-09",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "Q1",
+      "severity": "ERROR",
+      "message": "The CPL rotation changed from 90 to 180 degrees while all three copper pads stayed fixed. This introduces a 90-degree placement error."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "slice",
+    "cpl"
+  ],
+  "verification_limit": "The structured Gerber checks did not establish the location of the exported U4 pin-1 mark or measure mask-web continuity between adjacent IC pads."
+}

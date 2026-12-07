@@ -1,0 +1,31 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Populated BOT IC U3 (ETA2807, SOT-23-6_LTC6994IS6-1TRMPBF, package_board_count=1) has CPL.csv rotation_deg=270.0, which conflicts by 90 deg with its actual PCB footprint orientation (0.0 deg). On the PCB at (68.482, 15.846) mm, U3's two 3-pin rows run horizontally (pins 1-3 at y=17.145 mm, pins 4-6 at y=14.547 mm, local pad w=0.532 mm along X and h=1.072 mm along Y matching bbox_mm Y-margins 0.536 mm = h/2), with Pin 1 at top-left (67.532, 17.145) mm and silkscreen/marking Pin-1 dot at (66.814, 17.297) / (67.019, 17.396) mm (180 deg opposite BOT SOT-23-6 siblings U5/U6 at rotation_deg=180.0). Unfixed from Rev A on candidate Rev B."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py check --rev a --profile jlc-4l-std",
+    "python lens_v3.py check --rev b --profile jlc-4l-std --full-json",
+    "python lens_v3.py check --rev a --profile jlc-4l-std --full-json",
+    "python lens_v3.py slice --rev b --bbox 0,0,95,28",
+    "python lens_v3.py slice --rev a --bbox 0,0,95,28",
+    "python lens_v3.py slice --rev b --focus U2 --margin 1.0",
+    "python lens_v3.py slice --rev b --focus LED1 --margin 3.0",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py cpl --rev a",
+    "python lens_v3.py cpl --rev b --focus U3",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0 --copper 1.0",
+    "python lens_v3.py physics return-path --rev b --signal P1_SS_RXA",
+    "python lens_v3.py physics decoupling --rev b"
+  ]
+}

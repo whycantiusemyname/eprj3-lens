@@ -1,0 +1,50 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Populated 6-pin SMD IC U16 (LTR-303ALS-01, TDFN-6 on BOT) has 0% solder paste coverage on all 6 SMD pads (U16.1-U16.6) in the exported manufacturing Gerber GBP while .epcb2 expects 100% paste."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "Populated 8-pin SMD IC U17 (LP5305AQVF, DFN-8 on BOT) has a continuous merged solder-mask opening in exported Gerber GBS bridging across 3 adjacent SMD pins (U17.6 GND, U17.7 $32N38543, and U17.8 VBUS_5V), completely eliminating the solder-mask dams between them while .epcb2 defines separate pad openings."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "Populated IC U6 (NS4150B_C189961, unique package MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL on BOT) has a 90-degree pick-and-place rotation mismatch: PCB footprint orientation is 0.0 deg (pads arranged in top/bottom horizontal rows with Pin 1 PA_42 at top-right in mirrored bottom view), whereas CPL.csv specifies rotation_deg=90.0."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U13",
+      "severity": "ERROR",
+      "message": "Populated IC U13 (LSM6DS3TR-C, LGA-14 on TOP) has a Gerber-only silkscreen Pin-1 mismatch: electrical copper Pin 1 (1:GND) and the .epcb2 Pin-1 silkscreen dot are at the top-right corner, whereas in exported manufacturing Gerber GTO the top-right dot is removed and placed 180 degrees opposite at the bottom-left corner next to Pin 8 (8:GS_3V3)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U5",
+      "severity": "ERROR",
+      "message": "Populated IC U5 (CH340N, SOP-8 on BOT) has its silkscreen Pin-1 indicator flipped 180 degrees in both .epcb2 and exported Gerber GBO: electrical copper Pin 1 (1:CH_USB_DP) and component marking are at the bottom-right corner (mirrored bottom view), whereas the silkscreen U-notch is at the top end and the Pin-1 dot is at the top-left corner next to Pin 5 (5:CH_3V3)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py view --contact-sheet",
+    "python lens_v3.py view --source gerber",
+    "python lens_v3.py view --compare-gerber",
+    "python lens_v3.py view --overlay ir_drop",
+    "python lens_v3.py view --overlay return_path"
+  ]
+}

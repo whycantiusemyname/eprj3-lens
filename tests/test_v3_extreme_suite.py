@@ -576,3 +576,61 @@ def test_grade_v3_deterministic_matching_aliases_and_net_gain(tmp_path: Path):
     assert _fmt_delta_pp(None) == "—"
     assert _fmt_delta_pp(0.0) == "**+0.0 pp**"
     assert _fmt_delta_pp(0.25) == "**+25.0 pp**"
+
+
+def test_v3_post_audit_hardening_param_block_angle_redact_and_clean_layers(tmp_path: Path):
+    """Regression tests for v3-Extreme 4-way forensic audit findings:
+    1) parse_annotate_spec('none') disables overlays cleanly;
+    2) lens_v3.py blocks `check --param` DRC sonar probing in BOTH G1 and G2;
+    3) lens_v3.py redacts `tiles[].pcb_angle_deg` from `view --contact-sheet` JSON stdout;
+    4) lens_v3.py scrubs Path.home() (even with spaces!) from `v3_proxy_log.jsonl`.
+    """
+    from eprj3_lens.renderer.presets import parse_annotate_spec
+
+    assert parse_annotate_spec("none") == set()
+    assert parse_annotate_spec("off") == set()
+
+    sb_root = tmp_path / "sb"
+    maps_dir = tmp_path / "maps"
+    vault_dir = tmp_path / "vault"
+    info = prepare_v3_sandboxes(
+        run_id="audit_harden_test",
+        sandbox_root=sb_root,
+        maps_dir=maps_dir,
+        vault_dir=vault_dir,
+        seed=20261207,
+    )
+    bmap_g1 = json.loads(Path(info["G1"]["blind_map"]).read_text(encoding="utf-8"))
+    bmap_g2 = json.loads(Path(info["G2"]["blind_map"]).read_text(encoding="utf-8"))
+    c_g1 = sb_root / "G1" / bmap_g1["real_to_blind"]["X-01"]
+    c_g2 = sb_root / "G2" / bmap_g2["real_to_blind"]["X-05"]
+    reg_g1 = Path(info["G1"]["vault_registry"])
+    reg_g2 = Path(info["G2"]["vault_registry"])
+
+    # 1. check --param MUST be blocked in both G1 and G2
+    r_param = _run_proxy(
+        c_g1,
+        ["check", "--param", "gerber.solder_mask_top.min_expansion_mm=0.20"],
+        registry_path=reg_g1,
+    )
+    assert r_param.returncode == 2
+
+    # 2. G2 contact-sheet JSON stdout MUST NOT leak tiles[].pcb_angle_deg
+    r_cs = _run_proxy(
+        c_g2,
+        ["view", "-o", "work/cs.png", "--contact-sheet", "--focus-grid", "U4", "--layers", "GTL,GTS"],
+        registry_path=reg_g2,
+    )
+    assert r_cs.returncode == 0, r_cs.stderr
+    cs_json = json.loads(r_cs.stdout)
+    assert cs_json.get("tiles"), cs_json
+    for tile in cs_json["tiles"]:
+        assert "pcb_angle_deg" not in tile, f"Contact sheet leaked pcb_angle_deg: {tile}"
+
+    # 3. Rejected path containing Path.home() MUST be scrubbed inside v3_proxy_log.jsonl
+    fake_home_path = str(Path.home() / "secret_dir" / "leak.json")
+    r_leak = _run_proxy(c_g1, ["slice", "--bbox", "0,0,10,10", "-o", fake_home_path], registry_path=reg_g1)
+    assert r_leak.returncode == 2
+    log_txt = Path(info["proxy_log"]).read_text(encoding="utf-8")
+    assert str(Path.home()) not in log_txt
+    assert Path.home().name not in log_txt

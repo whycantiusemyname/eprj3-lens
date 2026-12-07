@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "Populated 6-pad bottom-side IC U16 (LTR-303ALS-01, TDFN-6_L2.0-W2.0-P0.65-BL) has 0.0% solder paste coverage on all 6 SMD pads (U16.1-U16.6) in exported Gerber GBP while .epcb2 expects 100.0% paste (GERBER_PASTE_ZERO)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "Populated bottom-side IC U6 (NS4150B_C189961, MSOP-8_L3.0-W3.0-P0.65-LS5.0-BL, unique package on board) has CPL.csv rotation_deg=90.0, conflicting by 90 degrees with its PCB copper pads and Pin-1 marking dot: pins 1-4 run along the top edge (y=+2.146 mm) with Pin 1 at top-left (-0.975, +2.146) mm and marking at (-1.500, +2.450) mm, corresponding to 0.0 deg on BOT (matching U16 TDFN-6-BL at 0.0 deg, whereas U5/U17 at 90.0 deg have pins 1-4 along the left edge)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "summary",
+    "check",
+    "cpl",
+    "slice",
+    "physics ir-drop",
+    "physics return-path",
+    "physics decoupling"
+  ]
+}

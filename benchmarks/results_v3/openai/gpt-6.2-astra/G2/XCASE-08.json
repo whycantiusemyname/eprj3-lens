@@ -1,0 +1,33 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py view --source gerber --focus-group active_ics --tile-size 320 --cols 4 --margin 0.65 --annotate pin1,cpl_arrow --no-grid -o work/ics.png",
+    "python lens_v3.py view --source eprj3 --focus-group active_ics --tile-size 320 --cols 4 --margin 0.65 --annotate pin1,cpl_arrow --no-grid -o work/source.png",
+    "python lens_v3.py view --source gerber --layers G1,G2 --scale 22 -o work/planes.png",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP",
+    "python lens_v3.py physics return-path --signal CH_USB_DP",
+    "python lens_v3.py view --source gerber --focus-group active_ics --tile-size 320 --cols 4 --margin 0.65 --annotate pin1,cpl_arrow --no-grid --page 2 -o work/ics2.png",
+    "python lens_v3.py view --source eprj3 --focus-group active_ics --tile-size 320 --cols 4 --margin 0.65 --annotate pin1,cpl_arrow --no-grid --page 2 -o work/source2.png",
+    "python lens_v3.py slice --net VBUS_5V",
+    "python lens_v3.py physics return-path --signal CH_USB_DM",
+    "python lens_v3.py view --source gerber --layers GBO,GTO --no-grid --no-labels --scale 32 -o work/silk.png",
+    "python lens_v3.py view --net VBUS_5V --highlight-nets VBUS_5V --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --scale 28 --no-labels -o work/rail.png",
+    "python lens_v3.py view --overlay return_path --overlay-net CH_USB_DP --scale 24 --no-labels -o work/return.png",
+    "python lens_v3.py view --source gerber --focus-group bottom_ics --layers GBS --tile-size 220 --cols 4 --margin 0.3 --no-grid -o work/maskb.png",
+    "python lens_v3.py view --source gerber --focus-group top_ics --layers GTS --tile-size 220 --cols 3 --margin 0.3 --no-grid -o work/maskt.png",
+    "python lens_v3.py view --source gerber --focus-group bottom_ics --layers GBP --tile-size 220 --cols 4 --margin 0.3 --no-grid -o work/pasteb.png",
+    "python lens_v3.py view --source gerber --focus-group top_ics --layers GTP --tile-size 220 --cols 3 --margin 0.3 --no-grid -o work/pastet.png"
+  ]
+}

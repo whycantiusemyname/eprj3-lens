@@ -1,0 +1,29 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 12,0,66.1,58.1",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py view --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber --annotate pin1,pin_num,refdes,gto_strokes --tile-size 400 -o work/active.png",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_TXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBHS_P --ref GND --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py view --source gerber --layers G1,G2 --scale 18 -o work/planes.png",
+    "python lens_v3.py view --source eprj3 --focus-group active_ics --annotate pin1 --tile-size 380 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers GTO,GTS --scale 30 --no-labels -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBO,GBS --flip --scale 30 --no-labels -o work/bot.png",
+    "python lens_v3.py physics return-path --signal USBHS_N --ref GND --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py view --overlay return_path --overlay-net USBHS_P --signal-layer 2 --ref-layer 16 --scale 18 -o work/return.png",
+    "python lens_v3.py view --source gerber --layers GTP,GBP --scale 16 --no-labels -o work/paste.png"
+  ]
+}

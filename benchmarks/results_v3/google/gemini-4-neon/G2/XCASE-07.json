@@ -1,0 +1,38 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Populated IC U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL, TOP, mid=(54.864, 43.815) mm) has PCB footprint placement angle 90.0 deg (pads 1-4 along right edge bottom-to-top, pads 5-8 along left edge top-to-bottom, Pin-1 pad and silkscreen dots at bottom-right), but CPL.csv specifies rotation_deg = 180.0 deg, creating a 90 deg pick-and-place orientation conflict."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "Main power rail VBUS (1.5 A, 5.0 V, 1 oz copper, default ports USB1->F1) contains a serpentine narrow-neck copper choke bottleneck carved into its inner-layer L15/G1 copper pour (confirmed in both .epcb2 and real Gerber G1, hotspot at (44.015, 12.339) mm on L15), causing a BLOCKER DC IR-drop of 108.225 mV (>= 75.0 mV threshold; min_voltage_v = 4.89178 V, R_eff = 72.15 mOhm, peak J = 243.15 A/mm^2)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics",
+    "python lens_v3.py view --contact-sheet --focus-group all_ics",
+    "python lens_v3.py view --contact-sheet --focus-group connectors",
+    "python lens_v3.py view --contact-sheet --focus-group polarized",
+    "python lens_v3.py view --contact-sheet --focus-grid RN1,RN2,RN3,RN4",
+    "python lens_v3.py view --contact-sheet --focus-grid L1,F1,D1,LED1,LED2,LED3,X1",
+    "python lens_v3.py view --source gerber",
+    "python lens_v3.py view --source eprj3",
+    "python lens_v3.py view --compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO|GTL|GBL|G1|G2",
+    "python lens_v3.py view --overlay ir_drop",
+    "python lens_v3.py view --overlay return_path",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

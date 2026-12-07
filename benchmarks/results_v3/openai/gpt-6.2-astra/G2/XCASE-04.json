@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-04",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Rev B corrected the source dot, but the exported GBO retains the Rev A dot at (78.136, 11.021) mm, diagonally opposite copper pad 1 at (74.731, 8.950) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The Rev B CPL rotates U3 to 0 degrees while its bottom-side footprint remains at 270 degrees, a 90-degree placement error."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "The exported G1 plane has a 3.158 mm gap under UP_SS_TXA at (65.761, 24.638) mm. The L15 GND return-path solver reports connected=false and BLOCKER."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py diff",
+    "python lens_v3.py check",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

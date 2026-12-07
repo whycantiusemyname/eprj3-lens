@@ -99,7 +99,7 @@ _SUBCOMMAND_ALLOWLISTS: Dict[str, Dict[str, Set[str]]] = {{
         "proxy_bool": set(),
     }},
     "check": {{
-        "value": {{"--profile", "--select", "--ignore", "--param", "--max-snapshots"}},
+        "value": {{"--profile", "--select", "--ignore", "--max-snapshots"}},
         "bool": {{"--no-format-validate", "--full-json", "--list-rules", "-h", "--help"}},
         "output": set(),
         "proxy_value": {{"--rev"}},
@@ -270,18 +270,24 @@ def _log_event(
     rc: int,
     rejected: bool = False,
     reason: str = "",
+    vault_dir: str = "",
+    scrub_tokens: Sequence[str] = (),
 ) -> None:
     if log_path is None:
         return
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        safe_args = [
+            _scrub_text(str(a), vault_dir, scrub_tokens) if (vault_dir or scrub_tokens) else str(a)
+            for a in args
+        ]
         rec = {{
             "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "group": GROUP,
             "case_id": CASE_ID,
             "cmd": cmd,
             "rev": rev,
-            "args": args,
+            "args": safe_args,
             "rc": rc,
             "rejected": rejected,
         }}
@@ -323,13 +329,13 @@ def _scrub_text(text: str, vault_dir: str, scrub_tokens: Sequence[str]) -> str:
 
 
 def _redact_structured_angles(cmd_name: str, text: str) -> str:
-    """Symmetrically redact .epcb2 rotation angles from slice/summary in BOTH G1 and G2.
+    """Symmetrically redact .epcb2 rotation angles from slice/summary/view(contact-sheet) in BOTH G1 and G2.
 
     `cpl` remains the sole structured source of rotation angles across both groups, closing
-    the trivial 1-line `slice.angle != cpl.rotation` text side-channel while preserving 100%
-    G1/G2 structured parity.
+    both `slice.angle != cpl.rotation` and `view --contact-sheet tiles[].pcb_angle_deg != cpl_angle_deg`
+    side-channels while preserving 100% G1/G2 structured parity.
     """
-    if cmd_name not in ("slice", "summary") or not text.strip():
+    if cmd_name not in ("slice", "summary", "view") or not text.strip():
         return text
     try:
         obj = json.loads(text)
@@ -348,6 +354,10 @@ def _redact_structured_angles(cmd_name: str, text: str) -> str:
         for comp in obj.get("key_components") or []:
             if isinstance(comp, dict):
                 comp.pop("angle", None)
+    elif cmd_name == "view":
+        for tile in obj.get("tiles") or []:
+            if isinstance(tile, dict):
+                tile.pop("pcb_angle_deg", None)
     return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -358,9 +368,21 @@ def _err(
     rev: str,
     args: List[str],
     reason: str = "",
+    vault_dir: str = "",
+    scrub_tokens: Sequence[str] = (),
 ) -> int:
     sys.stderr.write(json.dumps({{"error": msg}}, ensure_ascii=False) + "\n")
-    _log_event(log_path, cmd, rev, args, rc=2, rejected=True, reason=reason or msg)
+    _log_event(
+        log_path,
+        cmd,
+        rev,
+        args,
+        rc=2,
+        rejected=True,
+        reason=reason or msg,
+        vault_dir=vault_dir,
+        scrub_tokens=scrub_tokens,
+    )
     return 2
 
 
@@ -713,7 +735,7 @@ def main() -> int:
     parsed, parse_err = _parse_strict_args(spec_key, tokens_to_parse, init_rev=init_rev)
     if parse_err is not None or parsed is None:
         emsg, ereason = parse_err or ("Invalid arguments", "invalid_args")
-        return _err(emsg, log_path, cmd, init_rev, raw_rest, reason=ereason)
+        return _err(emsg, log_path, cmd, init_rev, raw_rest, reason=ereason, scrub_tokens=scrub_tokens)
 
     rev = parsed["rev"]
     compare_rev = parsed["compare_rev"]
@@ -836,13 +858,13 @@ def main() -> int:
         rc = 2
 
     out_text = out_buf.getvalue()
-    if rc == 0 and cmd in ("slice", "summary"):
+    if rc == 0 and cmd in ("slice", "summary", "view"):
         out_text = _redact_structured_angles(cmd, out_text)
 
     sys.stdout.write(_scrub_text(out_text, vault_dir, scrub_tokens))
     sys.stderr.write(_scrub_text(err_buf.getvalue(), vault_dir, scrub_tokens))
     logged_args = ([str(physics_sub)] + filtered) if cmd == "physics" else filtered
-    _log_event(log_path, cmd, rev, logged_args, rc=rc)
+    _log_event(log_path, cmd, rev, logged_args, rc=rc, vault_dir=vault_dir, scrub_tokens=scrub_tokens)
     return rc
 
 
@@ -951,11 +973,16 @@ def prepare_v3_sandboxes(
         d.mkdir(parents=True, exist_ok=True)
 
     log_path = mp_dir / "v3_proxy_log.jsonl"
+    home_dir = Path.home().resolve()
     scrub_tokens = [
         str(REPO_ROOT.resolve()),
         str(BENCH_ROOT.resolve()),
+        str(sb_root),
         str(vl_dir),
         str(mp_dir),
+        str(DEFAULT_TEMP_ROOT.resolve()),
+        str(home_dir),
+        *( [home_dir.name] if len(home_dir.name) >= 3 else [] ),
         *_REAL_BOARD_SLUGS,
     ]
 

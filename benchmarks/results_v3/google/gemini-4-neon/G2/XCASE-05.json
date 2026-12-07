@@ -1,0 +1,18 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-2l-std",
+    "lens_v3.py check --profile universal",
+    "lens_v3.py check --profile jlc-2l-std --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom --full-json",
+    "lens_v3.py check --select gerber.paste_coverage --full-json",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py view --compare-gerber --diff-layer GTP|GTS|GTO|GTL|GBP|GBS|GBO",
+    "lens_v3.py view --contact-sheet --focus-grid/--focus-group",
+    "lens_v3.py view --source gerber --focus U1|U3|U4|Q1|D1|LED1|PWR_LED|X1"
+  ]
+}

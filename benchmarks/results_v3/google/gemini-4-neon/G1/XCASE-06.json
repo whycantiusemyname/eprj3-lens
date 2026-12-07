@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U1",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTS, U1 (RP2350A QFN-60, 0.40 mm pitch) has a continuous merged solder-mask opening bridging 3 adjacent SMD pins (U1.2 GPIO0, U1.3 GPIO1, U1.4 GPIO2) that completely removes the solder-mask dams between pins 2-3 and 3-4: probing gerber.solder_mask_top at min_expansion_mm=0.10 mm leaves U1.3 unflagged (fully open on both lateral sides) and elevates U1.2/U1.4 expansion-ring coverage to 68.8%/66.3% vs 46.4% on all 57 other perimeter pins (at 0.15 mm: U1.2=54.8%, U1.3=76.9%, U1.4=53.3% vs 28.9%-29.2% on all other pins)."
+    },
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "In exported Gerber GTO, U3 (ME6217C33M5G SOT-23-5, center 13.208, 6.096 mm) has its silkscreen Pin-1 dot flipped 180 deg to the opposite corner: copper Pin-1 (VSYS) is at Top-Left (11.908, 7.046 mm) where .epcb2 places the 0.2019 mm^2 Pin-1 dot at (11.684, 7.747 mm), whereas real Gerber GTO removes the Top-Left dot (U3.1 bbox stops at y=7.773 mm on the top body line) and places the 0.2025 mm^2 Pin-1 dot at Bottom-Right (14.737, 4.422 mm) adjacent to Pin 4 (14.508, 5.146 mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py slice",
+    "lens_v3.py cpl",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path",
+    "lens_v3.py physics decoupling"
+  ]
+}

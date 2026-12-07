@@ -1,0 +1,40 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U2",
+      "severity": "ERROR",
+      "message": "Electrical pad 1 and the source pin-1 dot are at the lower left. The exported GTO dot is at the upper right, touching the U2 lettering."
+    },
+    {
+      "rule_id": "visual.silk_attribution_ambiguity",
+      "component": "C10",
+      "severity": "ERROR",
+      "message": "The exported GTO label C10 is clear of the pads but sits directly to the right of C9, one row below its own footprint."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The CPL specifies 0 degrees for U3. Its top-side SOT-23-6 footprint is at 270 degrees, giving a 90-degree placement error."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "All eight SOP-8 pads have 0% coverage on the exported GTP layer. The source expects 100% coverage on each pad."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice --bbox 12,0,67,59",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1"
+  ]
+}

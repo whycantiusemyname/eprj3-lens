@@ -1,0 +1,35 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "Rev B regression: inner GND plane L15 is completely severed by a ~3.16-3.19 mm continuous vertical split at x=64.18-67.44 mm under L1 USB 3.0 SuperSpeed lanes UP_SS_TXA (gap=3.158 mm at y=24.638 mm), UP_SS_TXB (gap=3.169 mm at y=24.28-24.36 mm), UP_SS_RXA (gap=3.177 mm at y=26.365 mm), and UP_SS_RXB (gap=3.194 mm at y=26.032 mm), producing a BLOCKER return-path discontinuity (connected=false; Rev A was connected=true with detour_ratio=0.801-0.882x)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary --rev a",
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev a --profile jlc-4l-std --full-json",
+    "python lens_v3.py check --rev b --profile jlc-4l-std --full-json",
+    "python lens_v3.py check --rev b --list-rules",
+    "python lens_v3.py check --rev a --select gerber.solder_mask_top,gerber.solder_mask_bottom --param gerber.solder_mask_top.min_expansion_mm=0.10 --param gerber.solder_mask_bottom.min_expansion_mm=0.10 --full-json",
+    "python lens_v3.py check --rev b --select gerber.solder_mask_top,gerber.solder_mask_bottom --param gerber.solder_mask_top.min_expansion_mm=0.10 --param gerber.solder_mask_bottom.min_expansion_mm=0.10 --full-json",
+    "python lens_v3.py check --rev a --select geometry.silk_on_pad --param geometry.silk_on_pad.min_clearance_mm=0.6 --full-json",
+    "python lens_v3.py check --rev b --select geometry.silk_on_pad --param geometry.silk_on_pad.min_clearance_mm=0.6 --full-json",
+    "python lens_v3.py check --rev a --select gerber.silk_gto_defects --param gerber.silk_gto_defects.pad_clearance_mm=0.8 --full-json",
+    "python lens_v3.py check --rev b --select gerber.silk_gto_defects --param gerber.silk_gto_defects.pad_clearance_mm=0.8 --full-json",
+    "python lens_v3.py slice --rev a --bbox 0,0,95,28 --margin 0",
+    "python lens_v3.py slice --rev b --bbox 0,0,95,28 --margin 0",
+    "python lens_v3.py slice --rev b --focus U1..P5 --margin 1.0",
+    "python lens_v3.py cpl --rev a",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py physics return-path --rev a --signal UP_SS_TXA",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA",
+    "python lens_v3.py physics ir-drop --rev a --net VBUS --current 1.5 --voltage 5.0 --copper 1.0",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5.0 --copper 1.0"
+  ]
+}

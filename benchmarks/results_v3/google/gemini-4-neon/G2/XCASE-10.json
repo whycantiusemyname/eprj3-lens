@@ -1,0 +1,41 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U12",
+      "severity": "ERROR",
+      "message": "Populated 8-pin TSSOP-8 IC U12 (INA240A2PWR, TOP) has 0.0% solder paste coverage on all 8 SMD pads (U12.1-U12.8) in exported Gerber GTP while .epcb2 expects 100.0% (confirmed by check gerber.paste_coverage and GTP Source-vs-Gerber XOR diff showing 3.97 mm^2 missing paste across all 8 pins)."
+    },
+    {
+      "rule_id": "gerber.solder_mask_bridge",
+      "component": "U8",
+      "severity": "ERROR",
+      "message": "Populated 10-pin ESSOP-10 IC U8 (CH224K, TOP) has a continuous merged solder-mask opening in exported Gerber GTS bridging across 3 adjacent SMD pins (U8.3 AGND, U8.4 DP, and U8.5 DN), completely removing the solder-mask dams between pins 3-4 and 4-5 (confirmed in Gerber microscope render and GTS Source-vs-Gerber XOR diff)."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U10",
+      "severity": "ERROR",
+      "message": "Populated SOIC-8 IC U10 (TPS54560DDAR, SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL-EP2.0, TOP, unique package on board) has PCB footprint/pad/Pin-1 orientation 180.0 deg (pins 1-4 top row with Pin-1 pad and silkscreen dot at top-right, pins 5-8 bottom row), but CPL.csv specifies rotation_deg=270.0 deg, creating a 90 deg pick-and-place rotation mismatch."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,fab.bom_cpl_consistency --full-json",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 0,0,62,38",
+    "python lens_v3.py slice --focus U16",
+    "python lens_v3.py slice --focus U10",
+    "python lens_v3.py slice --focus U8",
+    "python lens_v3.py slice --focus U12",
+    "python lens_v3.py view --compare-gerber --diff-layer GTP|GBP|GTS|GBS|GTO|GBO",
+    "python lens_v3.py view --source gerber (full-board, zoomed IC views, pure GTO/GBO, and contact sheets)",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics|polarized|connectors|top_all|bottom_all",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path"
+  ]
+}

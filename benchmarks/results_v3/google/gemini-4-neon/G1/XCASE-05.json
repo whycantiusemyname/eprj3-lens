@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "Populated 8-pin SOP-8 IC U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL) has 0.0% solder paste coverage on all 8 SMD pads (U4.1-U4.8) in exported Gerber GTP (GERBER_PASTE_ZERO), whereas .epcb2 expects 100.0% paste coverage on each pad."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "Populated unique-package SOT-23-6 IC U3 (CH2003K, SOT-23-6_L2.9-W1.6-P0.95-LS2.9-BL, package_board_count=1) is placed at 270 deg CCW on the PCB (vertical pin columns at dx=+/-1.149 mm, Pin 1 at top-left (-1.149, +0.950) mm, L49 Pin-1 mark at (-1.450, +1.450) mm, horizontal 1.072 mm pad axis spanning bbox width 3.370 mm), but CPL.csv specifies rotation_deg=0.0 instead of 270.0 (90/270 deg rotation conflict)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path"
+  ]
+}

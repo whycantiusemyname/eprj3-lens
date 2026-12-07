@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ETA2807, unique package SOT-23-6_LTC6994IS6-1TRMPBF on BOT, package_board_count=1) has horizontal copper pad rows (Pins 1-3 at y=17.145 mm from x=67.532 to 69.432 mm; Pins 4-6 at y=14.547 mm; Pin 1 at top-left (-0.950, +1.299) mm with Pin 1->2->3 along +X / 0 deg, exact 180 deg opposite of BOT SOT-23-6 siblings U5/U6 at 180.0 deg, and pad height 1.072 mm aligned with Y matching bbox extent 1.835 mm), yet CPL.csv specifies rotation_deg=270.0 (90 deg rotation mismatch)."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "USB 3.0 SuperSpeed differential lane P1_SS_RXA (TOP_COPPER L1) and 7 co-routed lanes (P1_SS_RXB, P1_SS_TXA, P1_SS_TXB, P2_SS_RXA, P2_SS_RXB, P2_SS_TXA, P2_SS_TXB) cross a continuous ~3.20 mm wide vertical split/slot at x≈32.1-35.4 mm that completely severs the adjacent inner GND reference plane L15 (connected=false, severity=BLOCKER; P1_SS_RXA gap=3.20 mm centered at (33.74, 22.29) mm)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check",
+    "lens_v3.py cpl",
+    "lens_v3.py slice",
+    "lens_v3.py physics ir-drop",
+    "lens_v3.py physics return-path",
+    "lens_v3.py physics decoupling"
+  ]
+}

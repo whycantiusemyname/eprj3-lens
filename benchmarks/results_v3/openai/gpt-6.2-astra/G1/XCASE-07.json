@@ -1,0 +1,39 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U16",
+      "severity": "ERROR",
+      "message": "All six U16 pads have 0% paste coverage in the exported GBP bottom stencil. The source expects 100% on each pad."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "The bottom-side CPL specifies 90 degrees. Copper pins 1 through 4 run left to right along the upper row, placing pin 1 at (27.219, 12.052) mm in the mirrored BL footprint's 0-degree orientation."
+    },
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "Both bottom-layer USB traces cross the same L16 GND discontinuity near (10.5, 20.2) mm. The solver reports disconnected returns and continuous gaps of 4.388 mm on DP and 4.508 mm on DM."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py slice --help",
+    "python lens_v3.py slice --focus U5",
+    "python lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal CH_USB_DM --signal-layer 2 --ref-layer 16"
+  ]
+}

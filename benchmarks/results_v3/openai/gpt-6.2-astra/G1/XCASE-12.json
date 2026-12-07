@@ -1,0 +1,50 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "The bottom-side CPL specifies 270 degrees. U3's copper pins 1 through 3 form a horizontal row on the positive-Y side, with pin 1 at (67.532, 17.145) mm. The CPL orientation would turn this row by a quarter turn."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --focus U1",
+    "python lens_v3.py slice --bbox 0,0,95,28",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics return-path --signal P4_SS_RXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_RXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_TXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_TXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXB --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal UP_SS_RXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_RXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_RXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_RXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_RXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_TXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_TXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_RXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_TXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_TXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_TXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_TXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_TXA --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_TXB --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --signal-layer 2 --ref-layer 16 --pitch 0.05",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py check --help",
+    "python lens_v3.py slice --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help"
+  ],
+  "verification_limit": "The proxy did not expose a direct overlay of exported GBO, G1 or G2. Gerber-only marker shifts and plane changes on those layers could not be independently ruled out."
+}

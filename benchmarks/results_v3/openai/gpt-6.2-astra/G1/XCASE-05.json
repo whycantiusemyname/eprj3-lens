@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-05",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "The exported top paste layer (GTP) has 0% coverage on all eight U4 pads. The PCB source specifies 100% coverage on pins 1 through 8."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_TXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py check --help",
+    "python lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage --full-json"
+  ]
+}

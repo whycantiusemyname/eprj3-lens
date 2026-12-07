@@ -1,0 +1,32 @@
+{
+  "task_id": "XCASE-14",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "The exported GBP has no paste on any of U17's nine DFN lands, including the exposed pad. The source footprint enables paste."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "The bottom-side CPL specifies 90 degrees. The MSOP copper matches 0 degrees: pins 1 through 4 run horizontally at y=12.052 mm, with pin 1 at x=27.219 mm. The placement is a quarter-turn off."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --signal-layer 1 --ref-layer 15"
+  ]
+}

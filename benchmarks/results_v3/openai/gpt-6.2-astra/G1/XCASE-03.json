@@ -1,0 +1,38 @@
+{
+  "task_id": "XCASE-03",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "UP_SS_TXA",
+      "severity": "ERROR",
+      "message": "UP_SS_TXA crosses a 3.158 mm gap in its L15 GND reference from x=67.340 to 64.183 mm at y=24.638 mm. The return-path solver reports connected=false and BLOCKER."
+    }
+  ],
+  "answers": {},
+  "verification_limits": "U3's CPL rotation changed from 270 to 0 degrees with unchanged copper. The proxy did not expose the package zero-angle datum needed to determine which rotation is correct. It also did not independently resolve the exported GBO pin-1 mark at U2 or provide direct G1/G2 artwork geometry.",
+  "tools_used": [
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py slice --rev b",
+    "python lens_v3.py slice --rev a",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py cpl --rev a",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py check --rev a --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --rev b --signal P1_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py slice --help",
+    "python lens_v3.py check --help",
+    "python lens_v3.py check --rev b --list-rules",
+    "python lens_v3.py check --rev b --profile jlc-4l-std --full-json",
+    "python lens_v3.py check --rev a --profile jlc-4l-std --full-json",
+    "python lens_v3.py physics return-path --rev b --signal P2_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal P3_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXA --ref GND --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py slice --rev b --focus U3 --margin 0"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "task_id": "XCASE-12",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 (ETA2807, SOT-23-6_LTC6994IS6-1TRMPBF, BOT, unique package_board_count=1) has CPL.csv rotation_deg=270.0, which conflicts by 90 degrees with its actual 0.0-degree PCB footprint orientation (two horizontal 3-pin rows at y=+/-1.299 mm, pads oriented 0.532 mm (X) x 1.072 mm (Y) matching world bbox Y=[14.011, 17.681] mm, Pin 1 at top-left (-0.950, +1.299) mm with Pin-1 mark at (-1.463, +1.550) mm, 180 degrees opposite BOT SOT-23-6 siblings U5/U6 at 180.0 degrees)."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "lens_v3.py summary",
+    "lens_v3.py check --profile jlc-4l-std",
+    "lens_v3.py check --list-rules",
+    "lens_v3.py check --profile jlc-4l-std --select gerber.paste_coverage,gerber.solder_mask_top,gerber.solder_mask_bottom,geometry.gnd_islands,fab.bom_cpl_consistency --full-json",
+    "lens_v3.py check --profile jlc-4l-std --select geometry.silk_on_pad,gerber.silk_gto_defects --full-json",
+    "lens_v3.py cpl",
+    "lens_v3.py slice --focus U1",
+    "lens_v3.py slice --focus LED1 --margin 4.0",
+    "lens_v3.py slice --bbox -5,-5,100,35",
+    "lens_v3.py slice --net VBUS_OUT",
+    "lens_v3.py slice --net VDD5",
+    "lens_v3.py slice --net VDD33",
+    "lens_v3.py slice --net GND",
+    "lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1.0",
+    "lens_v3.py physics ir-drop --net VDD5",
+    "lens_v3.py physics ir-drop --net VDD33",
+    "lens_v3.py physics ir-drop --net VBUS_OUT",
+    "lens_v3.py physics ir-drop --net VIN",
+    "lens_v3.py physics ir-drop --net VHV",
+    "lens_v3.py physics ir-drop --net DVDD12",
+    "lens_v3.py physics return-path --signal P1_SS_RXA..UP_SS_TXB",
+    "lens_v3.py physics return-path --signal P1_HS_DP..UP_HS_DM",
+    "lens_v3.py physics decoupling"
+  ]
+}

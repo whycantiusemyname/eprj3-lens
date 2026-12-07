@@ -1,0 +1,36 @@
+{
+  "task_id": "XCASE-01",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "P1_SS_RXA",
+      "severity": "ERROR",
+      "message": "P1_SS_RXA crosses a 3.200 mm gap in the L15 GND plane at (33.741, 22.293) mm. The return path is disconnected (BLOCKER). P1_SS_TXA and both tested P2 lanes cross the same split."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py slice",
+    "python lens_v3.py slice --focus U3",
+    "python lens_v3.py cpl",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5.0 --copper 1",
+    "python lens_v3.py physics return-path --signal P1_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --ref GND --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal P2_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P1_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P2_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P3_SS_RXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal P4_SS_TXA --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal UP_SS_RXB --ref GND --signal-layer 2 --ref-layer 16"
+  ],
+  "verification_limit": "The G1 proxy did not expose independent GBO artwork or G1/G2 Gerber geometry for direct comparison with the source."
+}

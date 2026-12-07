@@ -1,0 +1,28 @@
+{
+  "task_id": "XCASE-02",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "verification_limits": "The G1 proxy did not independently resolve exported pin-1 marks, designator placement, inter-pin mask webs, or G1/G2 artwork. PASS records zero confirmed taxonomy findings. The largest reported L16 gap beneath TX2_P and TX2_N was 0.751 mm, below the 2.0 mm criterion.",
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py slice",
+    "python lens_v3.py slice --focus U2",
+    "python lens_v3.py cpl",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile jlc-4l-std --full-json",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py check --help",
+    "python lens_v3.py slice --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal TX1_P --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal RX2_P --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal RX1_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal TX2_P --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal TX2_N --signal-layer 2 --ref-layer 16"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "benchmark": "eprj3-lens-bench-v3-extreme",
+  "version": "3.0-extreme",
+  "group": "G2",
+  "sandbox_dir": "<sandbox>/G2",
+  "blind_to_real": {
+    "XCASE-01": "X-12",
+    "XCASE-02": "X-02",
+    "XCASE-03": "X-06",
+    "XCASE-04": "X-07",
+    "XCASE-05": "X-11",
+    "XCASE-06": "X-01",
+    "XCASE-07": "X-05",
+    "XCASE-08": "X-13",
+    "XCASE-09": "X-04",
+    "XCASE-10": "X-08",
+    "XCASE-11": "X-14",
+    "XCASE-12": "X-10",
+    "XCASE-13": "X-03",
+    "XCASE-14": "X-09"
+  },
+  "real_to_blind": {
+    "X-12": "XCASE-01",
+    "X-02": "XCASE-02",
+    "X-06": "XCASE-03",
+    "X-07": "XCASE-04",
+    "X-11": "XCASE-05",
+    "X-01": "XCASE-06",
+    "X-05": "XCASE-07",
+    "X-13": "XCASE-08",
+    "X-04": "XCASE-09",
+    "X-08": "XCASE-10",
+    "X-14": "XCASE-11",
+    "X-10": "XCASE-12",
+    "X-03": "XCASE-13",
+    "X-09": "XCASE-14"
+  }
+}

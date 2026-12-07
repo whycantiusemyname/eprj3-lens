@@ -452,11 +452,14 @@ def render_contact_sheet(
         sdraw.text((cx_r + 14, 12), lbl, fill=(236, 244, 252, 255), font=chip_font)
         cx_r -= 6
 
-    effective_annotate = (
-        options.annotate_spec
-        if options.annotate_spec is not None
-        else "pin1,pin_num,cpl_arrow,gto_strokes"
-    )
+    if options.annotate_spec is not None:
+        effective_annotate = options.annotate_spec
+    elif options.layers_spec:
+        # When caller explicitly asks for custom --layers (e.g. pure mask GBS:1 / GTL,GTS),
+        # keep the view unobstructed unless --annotate is explicitly requested.
+        effective_annotate = "none"
+    else:
+        effective_annotate = "pin1,pin_num,cpl_arrow,gto_strokes"
 
     tiles_meta: List[Dict[str, Any]] = []
     if n_render == 0:

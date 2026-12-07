@@ -1,0 +1,43 @@
+{
+  "task_id": "XCASE-07",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "The serpentine VBUS copper neck on L15 causes a simulated 108.225 mV drop from USB1 to F1 at 1.5 A with 1 oz copper, exceeding the 75.0 mV limit. The hotspot is at (44.015, 12.339) mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 12,0,67,59",
+    "python lens_v3.py slice --focus USB1",
+    "python lens_v3.py slice --net VBUS",
+    "python lens_v3.py view -o work/src.png --contact-sheet --focus-grid U1,U2,U3,U4,D1,LED1,LED2,LED3,X1 --layers GTL,GTO --annotate pin1 --cols 3 --tile-size 340",
+    "python lens_v3.py view -o work/ic.png --contact-sheet --focus-grid U1,U2,U3,U4,D1,LED1,LED2,LED3,X1 --source gerber --layers GTL,GTO --annotate pin1,cpl_arrow --cols 3 --tile-size 340",
+    "python lens_v3.py view -o work/bot.png --source gerber --layers GBL,GBS,GBP,GBO --flip --no-labels --scale 22",
+    "python lens_v3.py view -o work/top.png --source gerber --layers GTS,GTP,GTO --no-labels --scale 22",
+    "python lens_v3.py view -o work/inner.png --source gerber --layers G1:0.5,G2:0.5 --scale 12",
+    "python lens_v3.py physics return-path --signal RX1_P",
+    "python lens_v3.py physics return-path --signal RX1_N",
+    "python lens_v3.py physics return-path --signal RX2_P",
+    "python lens_v3.py physics return-path --signal RX2_N",
+    "python lens_v3.py physics return-path --signal TX1_P",
+    "python lens_v3.py physics return-path --signal TX1_N",
+    "python lens_v3.py physics return-path --signal TX2_P",
+    "python lens_v3.py physics return-path --signal TX2_N",
+    "python lens_v3.py physics return-path --signal USBSS_RXP",
+    "python lens_v3.py physics return-path --signal USBSS_RXN",
+    "python lens_v3.py physics return-path --signal USBSS_TXP",
+    "python lens_v3.py physics return-path --signal USBSS_TXN",
+    "python lens_v3.py physics return-path --signal USBHS_P",
+    "python lens_v3.py physics return-path --signal USBHS_N",
+    "python lens_v3.py view -o work/ref.png --layers G2 --overlay return_path --overlay-net USBHS_P --signal-layer 2 --ref-layer 16 --scale 19 --no-labels",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py view -o work/vbus.png --net VBUS --layers G1 --overlay ir_drop --overlay-net VBUS --current 1.5 --voltage 5 --copper 1 --scale 40 --no-labels"
+  ]
+}

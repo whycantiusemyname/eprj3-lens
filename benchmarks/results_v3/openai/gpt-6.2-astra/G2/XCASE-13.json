@@ -1,0 +1,38 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U6",
+      "severity": "ERROR",
+      "message": "The bottom-side MSOP-8 footprint is at 0 degrees. The CPL specifies 90 degrees, rotating U6 by a quarter turn relative to its pads."
+    },
+    {
+      "rule_id": "gerber.paste_coverage",
+      "component": "U17",
+      "severity": "ERROR",
+      "message": "The exported bottom stencil (GBP) has no paste openings on any of U17's nine pads, although the PCB source specifies paste."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice --bbox 0,0,35.11,41.47",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber --annotate pin1,gto_strokes --tile-size 320 --cols 4 -o work/ics.png",
+    "python lens_v3.py view --contact-sheet --focus-group active_ics --source gerber --annotate pin1,gto_strokes --tile-size 320 --cols 4 --page 2 -o work/others.png",
+    "python lens_v3.py view --focus-grid U6,U9,U13,U14,U5,U3 --source eprj3 --annotate pin1 --margin 0.7 --cols 3 --tile-size 320 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers GTL,GTS,GTP,GTO --scale 25 -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBL,GBS,GBP,GBO --flip --scale 25 -o work/bottom.png",
+    "python lens_v3.py view --source gerber --focus U17 --layers GBL,GBP --compare-gerber --diff-layer GBP -o work/paste.png",
+    "python lens_v3.py view --source gerber --layers G1,G2 --scale 20 -o work/inner.png",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP",
+    "python lens_v3.py physics return-path --signal CH_USB_DP",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5",
+    "python lens_v3.py view --net VBUS_5V --overlay ir_drop --overlay-net VBUS_5V --current 1.5 --voltage 5 --no-labels --scale 24 -o work/drop.png",
+    "python lens_v3.py view --layers G2 --overlay return_path --overlay-net CH_USB_DP --signal-layer 2 --ref-layer 16 --no-labels --scale 24 -o work/return.png"
+  ]
+}

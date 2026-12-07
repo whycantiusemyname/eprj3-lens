@@ -1,0 +1,33 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "At 1.5 A from USB1 to F1 on 1 oz copper, the VBUS drop is 108.225 mV, exceeding the 75 mV limit. The solver locates the hotspot on L15 at (44.015, 12.339) mm."
+    },
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4's SOP-8 footprint has a bottom-left pin 1 at zero rotation. Copper pad 1 and the footprint marker are at the lower right, corresponding to 90 degrees, while the top-side CPL specifies 180 degrees."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics ir-drop --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal USBSS_TXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_TXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXP --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal USBSS_RXN --ref GND --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py slice --focus U4"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "task_id": "XCASE-11",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py diff",
+    "python lens_v3.py check --rev b --profile jlc-4l-std",
+    "python lens_v3.py summary --rev b",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics ir-drop --rev b --net VBUS --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py slice --rev b --focus U1",
+    "python lens_v3.py cpl --rev b",
+    "python lens_v3.py view --help",
+    "python lens_v3.py slice --rev b --focus U2",
+    "python lens_v3.py slice --rev b --focus R2",
+    "python lens_v3.py physics return-path --rev b --signal P1_SS_TXA",
+    "python lens_v3.py view --rev b --source gerber --layers G1,G2 -o work/planes.png",
+    "python lens_v3.py view --rev b --source gerber --contact-sheet --focus-group active_ics --annotate pin1,cpl_arrow,gto_strokes --tile-size 330 -o work/ics.png",
+    "python lens_v3.py view --rev b --source gerber --bbox 60,12,69,20 --preset top_check --scale 100 -o work/labels.png",
+    "python lens_v3.py view --rev b --source gerber --preset bottom_check --flip --scale 22 --no-labels -o work/bottom.png",
+    "python lens_v3.py view --rev b --source gerber --preset top_check --scale 22 --no-labels -o work/top.png",
+    "python lens_v3.py physics return-path --rev b --signal UP_SS_RXA",
+    "python lens_v3.py physics return-path --rev b --signal P4_SS_RXA"
+  ]
+}

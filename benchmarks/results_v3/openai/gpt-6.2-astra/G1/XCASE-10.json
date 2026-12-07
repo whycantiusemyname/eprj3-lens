@@ -1,0 +1,17 @@
+{
+  "task_id": "XCASE-10",
+  "board_verdict": "PASS",
+  "findings": [],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py check --help",
+    "python lens_v3.py slice --help",
+    "python lens_v3.py check --select gerber,fab --full-json",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py check --select gerber.solder_mask_top --param gerber.solder_mask_top.min_expansion_mm=0.25 --full-json"
+  ]
+}

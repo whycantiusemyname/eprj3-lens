@@ -1,0 +1,25 @@
+{
+  "task_id": "XCASE-06",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.silk_pin1_mismatch",
+      "component": "U3",
+      "severity": "ERROR",
+      "message": "U3 pad 1 is at the upper left (11.908, 7.046 mm), where the source silkscreen places its dot. The exported GTO places the dot at the lower right beside pad 4, marking the opposite corner."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-2l-std",
+    "python lens_v3.py cpl",
+    "python lens_v3.py view --help",
+    "python lens_v3.py slice",
+    "python lens_v3.py view --source gerber --layers GTS,GTO --focus-grid U1,U3,U4,Q1,X1,D1 --annotate pin1 --margin 0.65 --cols 3 --tile-size 400 -o work/parts.png",
+    "python lens_v3.py view --source eprj3 --layers GTS,GTO --focus-grid U1,U3,U4,Q1,X1,D1 --annotate pin1 --margin 0.65 --cols 3 --tile-size 400 -o work/source.png",
+    "python lens_v3.py view --source gerber --layers GTO --scale 35 --no-grid --no-labels --no-legend -o work/top.png",
+    "python lens_v3.py view --source gerber --layers GBO,GBS,GBP,G1,G2 --scale 22 --no-grid --no-labels --no-legend -o work/bottom.png",
+    "python lens_v3.py view --source gerber --layers GTP,GTO --focus-grid U1,U3,U4,Q1,X1,D1,D2,D3,LED1,PWR_LED,BOOT1,SW1 --cols 4 --tile-size 280 --annotate pin1,cpl_arrow -o work/placement.png"
+  ]
+}

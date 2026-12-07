@@ -1,0 +1,34 @@
+{
+  "task_id": "XCASE-13",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "physics.return_path_split",
+      "component": "CH_USB_DP",
+      "severity": "ERROR",
+      "message": "The bottom USB pair crosses a discontinuity in the L16 GND reference near (10.57, 20.03) mm. Lens reports a 4.388 mm crossing on DP and a 4.508 mm crossing on DM, with disconnected return paths for both."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS_5V",
+      "severity": "ERROR",
+      "message": "With the default U18 source and R6 sink, the 5 V rail drops 102.769 mV at 1.5 A on 1 oz copper. Lens identifies 0.203 mm traces on the current path and a top-layer hotspot at (1.05, 12.60) mm."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py slice",
+    "python lens_v3.py cpl",
+    "python lens_v3.py physics ir-drop --help",
+    "python lens_v3.py physics return-path --help",
+    "python lens_v3.py physics ir-drop --net VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics ir-drop --net USB_VBUS_5V --current 1.5 --voltage 5 --copper 1",
+    "python lens_v3.py physics return-path --signal PA_35_USB_DP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal PA_04_LCD_QSPI_CLK --signal-layer 1 --ref-layer 15",
+    "python lens_v3.py physics return-path --signal CH_USB_DP --signal-layer 2 --ref-layer 16",
+    "python lens_v3.py physics return-path --signal CH_USB_DM --signal-layer 2 --ref-layer 16"
+  ]
+}

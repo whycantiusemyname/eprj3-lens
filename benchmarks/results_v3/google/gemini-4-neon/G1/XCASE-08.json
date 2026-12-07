@@ -1,0 +1,32 @@
+{
+  "task_id": "XCASE-08",
+  "board_verdict": "FAIL",
+  "findings": [
+    {
+      "rule_id": "visual.polarity_cpl_mismatch",
+      "component": "U4",
+      "severity": "ERROR",
+      "message": "U4 (GS8626-SR, SOP-8_L4.9-W3.9-P1.27-LS6.0-BL, package_board_count=1) has CPL rotation_deg=180.0 (horizontal body, Pin-1 at Top-Right), which conflicts by 90 deg with its actual PCB copper pads and Pin-1 orientation (two vertical pad columns at x=52.182 mm and x=57.546 mm, Pin-1 pad at Bottom-Right (57.546, 41.910) mm matching its GTO/epcb2 Pin-1 silkscreen mark, corresponding to 90.0 deg CCW rotation)."
+    },
+    {
+      "rule_id": "physics.ir_drop_thermal",
+      "component": "VBUS",
+      "severity": "ERROR",
+      "message": "VBUS power rail (1.5 A, 5.0 V, 1 oz / 35 um copper, default ports USB1 -> F1) exhibits a BLOCKER DC IR-drop of 108.225 mV (>= 75.0 mV threshold; min_voltage_v=4.89178 V, effective_resistance_mohm=72.15 mOhm, max_current_density_a_mm2=243.15 A/mm^2) localized at a narrow copper choke hotspot at (44.015, 12.339) mm on inner layer L15 inside the VBUS power pour."
+    }
+  ],
+  "answers": {},
+  "tools_used": [
+    "python lens_v3.py summary",
+    "python lens_v3.py check --profile jlc-4l-std",
+    "python lens_v3.py check --profile universal",
+    "python lens_v3.py check --list-rules",
+    "python lens_v3.py check --select ... --full-json",
+    "python lens_v3.py cpl",
+    "python lens_v3.py slice",
+    "python lens_v3.py physics ir-drop",
+    "python lens_v3.py physics return-path",
+    "python lens_v3.py physics decoupling",
+    "python lens_v3.py physics sweep-copper"
+  ]
+}

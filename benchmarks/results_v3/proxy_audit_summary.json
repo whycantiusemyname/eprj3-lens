@@ -1,0 +1,128 @@
+{
+  "openai/gpt-6.2-astra": {
+    "G1": {
+      "total_calls": 231,
+      "allowed_calls_by_cmd": {
+        "physics": 122,
+        "cpl": 17,
+        "summary": 14,
+        "slice": 34,
+        "check": 44
+      },
+      "rejected_count": 0,
+      "rejected_reasons": {},
+      "rejected_samples": [],
+      "work_png_count": 0,
+      "contact_sheet_calls": 0,
+      "diff_calls": 0,
+      "check_param_probe_calls": 4
+    },
+    "G2": {
+      "total_calls": 309,
+      "allowed_calls_by_cmd": {
+        "physics": 121,
+        "summary": 14,
+        "cpl": 14,
+        "check": 14,
+        "view": 121,
+        "slice": 22,
+        "diff": 3
+      },
+      "rejected_count": 0,
+      "rejected_reasons": {},
+      "rejected_samples": [],
+      "work_png_count": 106,
+      "contact_sheet_calls": 47,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  },
+  "google/gemini-4-neon": {
+    "G1": {
+      "total_calls": 1577,
+      "allowed_calls_by_cmd": {
+        "summary": 17,
+        "check": 214,
+        "cpl": 83,
+        "physics": 870,
+        "slice": 392
+      },
+      "rejected_count": 1,
+      "rejected_reasons": {
+        "g1_output_blocked": 1
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-04",
+          "cmd": "slice",
+          "reason": "g1_output_blocked",
+          "args": [
+            "--bbox",
+            "0,0,62,38",
+            "-o",
+            "<redacted_temp_path>/xcase04_full_slice.json"
+          ]
+        }
+      ],
+      "work_png_count": 0,
+      "contact_sheet_calls": 0,
+      "diff_calls": 0,
+      "check_param_probe_calls": 95
+    },
+    "G2": {
+      "total_calls": 1119,
+      "allowed_calls_by_cmd": {
+        "summary": 14,
+        "cpl": 23,
+        "check": 24,
+        "physics": 375,
+        "view": 546,
+        "slice": 131,
+        "diff": 3
+      },
+      "rejected_count": 3,
+      "rejected_reasons": {
+        "forbidden_or_unknown_flag": 3
+      },
+      "rejected_samples": [
+        {
+          "case_id": "XCASE-01",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "12,0,67,59",
+            "-o",
+            "work/full_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-10",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,62,38",
+            "-o",
+            "work/board_slice.json"
+          ]
+        },
+        {
+          "case_id": "XCASE-12",
+          "cmd": "slice",
+          "reason": "forbidden_or_unknown_flag",
+          "args": [
+            "--bbox",
+            "0,0,35.11,41.47",
+            "-o",
+            "work/full_slice.json"
+          ]
+        }
+      ],
+      "work_png_count": 545,
+      "contact_sheet_calls": 122,
+      "diff_calls": 3,
+      "check_param_probe_calls": 0
+    }
+  }
+}
