@@ -671,6 +671,169 @@ def _extract_footprints(
     return footprints
 
 
+def _clean_semantic_str(val: Any) -> str:
+    """Normalize a schematic/device attribute value, discarding null/blank or EasyEDA '={...}' templates."""
+    if val is None or isinstance(val, bool):
+        return ""
+    s = str(val).strip()
+    if not s:
+        return ""
+    if s.startswith("={") and s.endswith("}"):
+        return ""
+    return s
+
+
+def _pick_first_semantic(
+    sources: Sequence[Dict[str, Any]],
+    keys: Sequence[str],
+) -> str:
+    for src in sources:
+        if not isinstance(src, dict):
+            continue
+        for key in keys:
+            if key in src:
+                cleaned = _clean_semantic_str(src.get(key))
+                if cleaned:
+                    return cleaned
+    return ""
+
+
+def _extract_symbol_pin_names(sec: Dict[str, Any]) -> Dict[str, str]:
+    """Extract ``pin_num -> pin_name`` mapping from a single SYMBOL DOCHEAD section."""
+    by_type = sec.get("by_type") or {}
+    pin_recs = by_type.get("PIN", [])
+    if not pin_recs:
+        return {}
+
+    pin_ids: set[str] = set()
+    inline_pins: Dict[str, Dict[str, str]] = {}
+    for head, body in pin_recs:
+        pid = str(head.get("id", ""))
+        if not pid:
+            continue
+        pin_ids.add(pid)
+        if isinstance(body, dict):
+            pnum = _clean_semantic_str(body.get("pinNumber") or body.get("Pin Number") or body.get("num"))
+            pname = _clean_semantic_str(body.get("pinName") or body.get("Pin Name") or body.get("name"))
+            if pnum or pname:
+                inline_pins[pid] = {"num": pnum, "name": pname}
+
+    attr_by_pin: Dict[str, Dict[str, str]] = {}
+    for _head, body in by_type.get("ATTR", []):
+        if not isinstance(body, dict):
+            continue
+        parent_id = str(body.get("parentId", "") or "")
+        if parent_id not in pin_ids:
+            continue
+        key = str(body.get("key", "") or "").strip()
+        val = _clean_semantic_str(body.get("value"))
+        if key and val:
+            attr_by_pin.setdefault(parent_id, {})[key] = val
+
+    pin_map: Dict[str, str] = {}
+    for pid in pin_ids:
+        pa = attr_by_pin.get(pid, {})
+        in_p = inline_pins.get(pid, {})
+        pin_num = (
+            pa.get("Pin Number")
+            or pa.get("PinNumber")
+            or pa.get("Number")
+            or in_p.get("num", "")
+        )
+        pin_name = (
+            pa.get("Pin Name")
+            or pa.get("PinName")
+            or pa.get("Name")
+            or in_p.get("name", "")
+        )
+        if pin_num and pin_name:
+            pin_map[pin_num] = pin_name
+    return pin_map
+
+
+def _extract_esch_component_semantics(
+    esch_sections_all: Sequence[Dict[str, Any]],
+    epcb_device_attrs: Dict[str, Dict[str, Any]],
+) -> Dict[str, Dict[str, Any]]:
+    """Lightweight read-only extractor for component ``value``, ``mpn``, and ``pin_names`` from ``.esch2``."""
+    if not esch_sections_all:
+        return {}
+
+    esch_device_attrs: Dict[str, Dict[str, Any]] = {}
+    symbol_pins: Dict[str, Dict[str, str]] = {}
+
+    for sec in esch_sections_all:
+        dt = sec.get("doc_type")
+        uuid = sec.get("uuid", "")
+        if not uuid:
+            continue
+        if dt == "DEVICE":
+            meta = sec.get("meta") or {}
+            attrs = meta.get("attributes") if isinstance(meta.get("attributes"), dict) else {}
+            if attrs:
+                esch_device_attrs[uuid] = attrs
+        elif dt == "SYMBOL":
+            pmap = _extract_symbol_pin_names(sec)
+            if pmap:
+                existing = symbol_pins.setdefault(uuid, {})
+                existing.update(pmap)
+
+    semantics: Dict[str, Dict[str, Any]] = {}
+    for sec in esch_sections_all:
+        if sec.get("doc_type") not in ("SCH_PAGE", "SCHEMATIC_PAGE", "SCH"):
+            continue
+        by_type = sec.get("by_type") or {}
+        attrs_by_parent: Dict[str, Dict[str, Any]] = {}
+        for _head, body in by_type.get("ATTR", []):
+            if not isinstance(body, dict):
+                continue
+            parent_id = str(body.get("parentId", "") or "")
+            key = str(body.get("key", "") or "").strip()
+            val = body.get("value")
+            if parent_id and key and val is not None:
+                sval = str(val).strip()
+                if sval:
+                    attrs_by_parent.setdefault(parent_id, {})[key] = sval
+
+        for head, body in by_type.get("COMPONENT", []):
+            if not isinstance(body, dict):
+                continue
+            comp_id = str(head.get("id", ""))
+            inline_attrs = body.get("attrs") if isinstance(body.get("attrs"), dict) else {}
+            linked_attrs = attrs_by_parent.get(comp_id, {})
+            desig = _pick_first_semantic((linked_attrs, inline_attrs), ("Designator",))
+            if not desig or desig.startswith("#"):
+                continue
+
+            dev_uuid = _pick_first_semantic((linked_attrs, inline_attrs), ("Device",))
+            sym_uuid = _pick_first_semantic((linked_attrs, inline_attrs), ("Symbol",))
+            dev_attrs = esch_device_attrs.get(dev_uuid) or epcb_device_attrs.get(dev_uuid) or {}
+            if not sym_uuid and isinstance(dev_attrs, dict):
+                sym_uuid = _clean_semantic_str(dev_attrs.get("Symbol"))
+
+            sources = (linked_attrs, inline_attrs, dev_attrs)
+            val = _pick_first_semantic(sources, ("Value", "value"))
+            mpn = _pick_first_semantic(
+                sources,
+                ("Manufacturer Part", "MPN", "Part Number", "Supplier Part"),
+            )
+            pins = symbol_pins.get(sym_uuid, {}) if sym_uuid else {}
+
+            key = desig.upper()
+            entry = semantics.setdefault(
+                key,
+                {"designator": desig, "value": "", "mpn": "", "pin_names": {}},
+            )
+            if val and not entry["value"]:
+                entry["value"] = val
+            if mpn and not entry["mpn"]:
+                entry["mpn"] = mpn
+            if pins:
+                entry["pin_names"].update(pins)
+
+    return semantics
+
+
 # ---------------------------------------------------------------------------
 # Pad & Component expansion
 # ---------------------------------------------------------------------------
@@ -851,21 +1014,30 @@ def parse_eprj3(
     epcb_sections = parse_doc_sections(epcb_path)
     epcb_footprints = _extract_footprints(epcb_sections, source_file="epcb2")
 
-    # Map DEVICE uuid -> META title as fallback for component device_name
+    # Map DEVICE uuid -> META title and META attributes from .epcb2
     device_titles: Dict[str, str] = {}
+    epcb_device_attrs: Dict[str, Dict[str, Any]] = {}
     for sec in epcb_sections:
         if sec.get("doc_type") == "DEVICE" and sec.get("uuid"):
-            title = str((sec.get("meta") or {}).get("title", "") or "")
+            meta = sec.get("meta") or {}
+            title = str(meta.get("title", "") or "")
             if title:
                 device_titles[sec["uuid"]] = title
+            attrs = meta.get("attributes") if isinstance(meta.get("attributes"), dict) else {}
+            if attrs:
+                epcb_device_attrs[sec["uuid"]] = attrs
 
-    # Extract embedded FOOTPRINT definitions from all sibling .esch2 files
+    # Extract embedded FOOTPRINT definitions and lightweight component semantics from sibling .esch2 files
     esch_footprints: Dict[str, FootprintDef] = {}
+    esch_sections_all: List[Dict[str, Any]] = []
     for esch_file in resolved_esch:
         if not esch_file.exists():
             continue
         esch_sections = parse_doc_sections(esch_file)
         esch_footprints.update(_extract_footprints(esch_sections, source_file="esch2"))
+        esch_sections_all.extend(esch_sections)
+
+    esch_comp_semantics = _extract_esch_component_semantics(esch_sections_all, epcb_device_attrs)
 
     # Locate the PCB DOCHEAD section
     pcb_section: Optional[Dict[str, Any]] = None
@@ -1164,6 +1336,23 @@ def parse_eprj3(
 
         add_into_bom, is_dnp = _parse_bom_and_dnp_flags(inline_attrs, linked_attrs, device_name)
 
+        sch_sem = esch_comp_semantics.get(designator.upper()) or {}
+        pcb_dev_attrs = epcb_device_attrs.get(device_uuid, {}) if device_uuid else {}
+        comp_value = str(sch_sem.get("value") or "") or _pick_first_semantic(
+            (linked_attrs, inline_attrs, pcb_dev_attrs),
+            ("Value", "value"),
+        )
+        comp_mpn = str(sch_sem.get("mpn") or "") or _pick_first_semantic(
+            (linked_attrs, inline_attrs, pcb_dev_attrs),
+            ("Manufacturer Part", "MPN", "Part Number", "Supplier Part"),
+        )
+        comp_pin_names: Dict[str, str] = dict(sch_sem.get("pin_names") or {})
+        if comp_pin_names:
+            for pad in comp_pads:
+                pname = comp_pin_names.get(pad.pin_num, "")
+                if pname:
+                    pad.pin_name = pname
+
         board.components[comp_key] = Component(
             comp_id=comp_id,
             designator=comp_key,
@@ -1178,6 +1367,9 @@ def parse_eprj3(
             bbox=comp_bbox,
             add_into_bom=add_into_bom,
             dnp=is_dnp,
+            value=comp_value,
+            mpn=comp_mpn,
+            pin_names=comp_pin_names,
         )
 
     # 6. Standalone board-level PADs (if present)

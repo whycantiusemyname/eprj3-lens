@@ -546,22 +546,33 @@ def render_contact_sheet(
 
             sheet.paste(tile_img, (tx, ty))
 
-            tiles_meta.append(
-                {
-                    "designator": comp.designator,
-                    "side": "BOT" if is_bot else "TOP",
-                    "flipped": eff_flip,
-                    "preset_used": tile_layers if tile_layers else tile_preset,
-                    "device": comp.device_name,
-                    "footprint": comp.footprint_name,
-                    "x_mm": round(comp.x, 3),
-                    "y_mm": round(comp.y, 3),
-                    "pcb_angle_deg": round(float(comp.angle) % 360.0, 2),
-                    "cpl_angle_deg": round(float(cpl_ang) % 360.0, 2) if cpl_ang is not None else None,
-                    "scale_px_per_mm": round(float(vp.scale), 2),
-                    "window_bbox_mm": [round(v, 3) for v in vp.bbox],
-                }
+            p1_pad = next((p for p in comp.pads if p.pin_num.upper() in ("1", "A1")), None)
+            pin1_name = (
+                (p1_pad.pin_name if p1_pad is not None and p1_pad.pin_name else "")
+                or comp.pin_names.get("1", "")
+                or comp.pin_names.get("A1", "")
             )
+            tile_entry: Dict[str, Any] = {
+                "designator": comp.designator,
+                "side": "BOT" if is_bot else "TOP",
+                "flipped": eff_flip,
+                "preset_used": tile_layers if tile_layers else tile_preset,
+                "device": comp.device_name,
+                "footprint": comp.footprint_name,
+                "x_mm": round(comp.x, 3),
+                "y_mm": round(comp.y, 3),
+                "pcb_angle_deg": round(float(comp.angle) % 360.0, 2),
+                "cpl_angle_deg": round(float(cpl_ang) % 360.0, 2) if cpl_ang is not None else None,
+                "scale_px_per_mm": round(float(vp.scale), 2),
+                "window_bbox_mm": [round(v, 3) for v in vp.bbox],
+            }
+            if comp.value:
+                tile_entry["value"] = comp.value
+            if comp.mpn:
+                tile_entry["mpn"] = comp.mpn
+            if pin1_name:
+                tile_entry["pin1_name"] = pin1_name
+            tiles_meta.append(tile_entry)
 
     out_str: Optional[str] = None
     if output_path is not None:

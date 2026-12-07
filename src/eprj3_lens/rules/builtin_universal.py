@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.ops import polygonize, unary_union
 
-from ..analysis import analyze_net_islands
+from ..analysis import analyze_net_3d_stitching, analyze_net_islands
 from ..models import BBox, BoardModel, Component, FootprintDef, GerberLayer, Pad, TextItem
 from ..parsers.excellon import detect_duplicate_drill_files
 from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox, text_bbox_and_center
@@ -668,8 +668,8 @@ def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
     tags=["universal", "geometry", "gnd"],
     default_params={"net": "GND", "neck_threshold_mm": 0.30, "min_island_area_mm2": 0.30},
     default_severity="ERROR",
-    description="Detect disconnected copper islands and hair-thin pseudo-connection necks on the reference net.",
-    measurement_basis="Morphological union (0.005 mm tolerance) of net pours/fills/tracks/pads/vias per layer; iterative inward erosion (-r) with terminal attribution separating current-carrying necks from dead-end slivers.",
+    description="Detect disconnected copper islands, 3D via-stitched auxiliary pours, island-slicing blockers, and hair-thin pseudo-connection necks on the reference net.",
+    measurement_basis="Morphological union (0.005 mm tolerance) of net pours/fills/tracks/pads/vias per layer; 3D via/PTH stitching across copper layers distinguishes benign via-stitched auxiliary pours (INFO) from dead copper or split primary planes (ERROR/WARNING); iterative inward erosion (-r) with terminal attribution separates current-carrying necks from dead-end slivers.",
 )
 def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
@@ -677,55 +677,132 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
     neck_thresh = float(ctx.param("neck_threshold_mm", 0.30))
     min_island_area = float(ctx.param("min_island_area_mm2", 0.30))
 
-    findings: List[Finding] = []
-    for lid, lname in ((2, f"BOT_{net_name}"), (1, f"TOP_{net_name}")):
-        has_pour = any(p.layer_id == lid and p.net == net_name for p in board.pours)
-        if not has_pour and lid == 1:
-            continue
-        isl = analyze_net_islands(
+    # Determine copper layers to analyze (L2 always; L1 and inner copper layers when they have pours/copper)
+    copper_lids: List[int] = [2]
+    if any(p.layer_id == 1 and p.net == net_name for p in board.pours):
+        copper_lids.append(1)
+    for pour in board.pours:
+        if pour.net == net_name and pour.layer_id not in copper_lids and pour.layer_id not in (3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14):
+            copper_lids.append(pour.layer_id)
+
+    layer_results: Dict[int, Any] = {}
+    for lid in copper_lids:
+        res = analyze_net_islands(
             board, net_name=net_name, layer_id=lid, neck_threshold_mm=neck_thresh
         )
-        if isl.island_count == 0:
+        if res.island_count > 0:
+            layer_results[lid] = res
+
+    if not layer_results:
+        return []
+
+    stitch_info = analyze_net_3d_stitching(
+        board,
+        layer_results,
+        net_name=net_name,
+        min_island_area_mm2=min_island_area,
+    )
+
+    findings: List[Finding] = []
+    for lid, lname in ((2, f"BOT_{net_name}"), (1, f"TOP_{net_name}")):
+        isl = layer_results.get(lid)
+        if isl is None or isl.island_count == 0:
             continue
 
         if isl.island_count > 1:
             big_islands = [i for i in isl.islands if i.area_mm2 >= min_island_area]
             if len(big_islands) > 1:
-                findings.append(
-                    Finding(
-                        rule_id="geometry.gnd_islands",
-                        severity="WARNING" if lid == 1 else "ERROR",
-                        message=(
-                            f"{net_name} plane on {lname} is split into {len(big_islands)} disconnected "
-                            f"copper islands ({', '.join(f'#{i.island_id}:{i.area_pct:.0f}%' for i in big_islands)})!"
-                        ),
-                        location_mm=big_islands[1].centroid,
-                        bbox_mm=tuple(board.bbox),
-                        metrics={
-                            "code": "GND_FRAGMENTED_ISLANDS",
-                            "net": net_name,
-                            "layer_id": lid,
-                            "island_count": len(big_islands),
-                            "islands": [
-                                {
-                                    "id": i.island_id,
-                                    "area_mm2": round(i.area_mm2, 2),
-                                    "pct": round(i.area_pct, 1),
-                                    "min_bridge_mm": round(i.min_bridge_width_mm, 2),
-                                }
-                                for i in big_islands
-                            ],
-                        },
-                        suggested_view={
-                            "color_by_island": net_name,
-                            "island_layer": lid,
-                            "full_board": True,
-                        },
+                st = stitch_info.get(lid, {})
+                is_stitched = bool(st.get("stitched_to_primary_plane", False))
+                via_stitched_count = int(st.get("via_stitched_count", 0))
+                primary_lid = st.get("primary_plane_layer_id")
+                dead_ids = list(st.get("dead_copper_island_ids") or [])
+                disconn_3d = list(st.get("disconnected_3d_island_ids") or [])
+                bridge_blockers = [
+                    b for b in isl.island_blockers if str(b.get("context", "")).startswith("islands:")
+                ] or list(isl.island_blockers)
+
+                island_rows = [
+                    {
+                        "id": i.island_id,
+                        "area_mm2": round(i.area_mm2, 2),
+                        "pct": round(i.area_pct, 1),
+                        "min_bridge_mm": round(i.min_bridge_width_mm, 2),
+                        "via_count": i.via_count,
+                        "pad_count": i.pad_count,
+                    }
+                    for i in big_islands
+                ]
+
+                if is_stitched:
+                    findings.append(
+                        Finding(
+                            rule_id="geometry.gnd_islands",
+                            severity="INFO",
+                            message=(
+                                f"Auxiliary {net_name} pour on {lname} has {len(big_islands)} sub-islands "
+                                f"({', '.join(f'#{i.island_id}:{i.area_pct:.0f}%' for i in big_islands)}), "
+                                f"all via-stitched ({via_stitched_count} via(s)) to unbroken primary {net_name} plane on L{primary_lid}."
+                            ),
+                            location_mm=big_islands[1].centroid,
+                            bbox_mm=tuple(board.bbox),
+                            metrics={
+                                "code": "GND_AUXILIARY_STITCHED_ISLANDS",
+                                "net": net_name,
+                                "layer_id": lid,
+                                "island_count": len(big_islands),
+                                "stitched_to_primary_plane": True,
+                                "primary_plane_layer_id": primary_lid,
+                                "via_stitched_count": via_stitched_count,
+                                "dead_copper_island_ids": dead_ids,
+                                "disconnected_3d_island_ids": disconn_3d,
+                                "islands": island_rows,
+                                "island_blockers": bridge_blockers,
+                            },
+                            suggested_view={
+                                "color_by_island": net_name,
+                                "island_layer": lid,
+                                "full_board": True,
+                            },
+                        )
                     )
-                )
+                else:
+                    findings.append(
+                        Finding(
+                            rule_id="geometry.gnd_islands",
+                            severity="WARNING" if lid == 1 else "ERROR",
+                            message=(
+                                f"{net_name} plane on {lname} is split into {len(big_islands)} disconnected "
+                                f"copper islands ({', '.join(f'#{i.island_id}:{i.area_pct:.0f}%' for i in big_islands)})!"
+                            ),
+                            location_mm=big_islands[1].centroid,
+                            bbox_mm=tuple(board.bbox),
+                            metrics={
+                                "code": "GND_FRAGMENTED_ISLANDS",
+                                "net": net_name,
+                                "layer_id": lid,
+                                "island_count": len(big_islands),
+                                "stitched_to_primary_plane": False,
+                                "primary_plane_layer_id": primary_lid,
+                                "via_stitched_count": via_stitched_count,
+                                "dead_copper_island_ids": dead_ids,
+                                "disconnected_3d_island_ids": disconn_3d,
+                                "islands": island_rows,
+                                "island_blockers": bridge_blockers,
+                            },
+                            suggested_view={
+                                "color_by_island": net_name,
+                                "island_layer": lid,
+                                "full_board": True,
+                            },
+                        )
+                    )
 
         for i in isl.islands:
             if i.pseudo_connected and i.bottleneck_xy is not None:
+                bn_blockers = [
+                    b for b in isl.island_blockers if b.get("context") == f"bottleneck:#{i.island_id}"
+                ]
                 findings.append(
                     Finding(
                         rule_id="geometry.gnd_islands",
@@ -751,6 +828,7 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
                             else None,
                             "minor_subisland_vias": i.minor_subisland_vias,
                             "minor_subisland_pads": i.minor_subisland_pads,
+                            "island_blockers": bn_blockers,
                         },
                         suggested_view={
                             "color_by_island": net_name,
@@ -1433,6 +1511,79 @@ def _check_solder_mask_side(
                     suggested_view={"component": p.designator, "preset": preset},
                 )
             )
+    # Deterministic via-tenting statistics & unexpected opening check on explicitly tented vias
+    if board.vias:
+        same_side_pad_geoms = [
+            pad_to_polygon(p, expansion_mm=max(0.0, _effective_solder_expansion_mm(board, p, side)))
+            for p in board.pads
+            if p.layer_id in (side, 12)
+        ]
+        pad_mask_union = unary_union(same_side_pad_geoms) if same_side_pad_geoms else None
+        rule_via_exp = (
+            board.design_rules.solder_via_top_expan_mm
+            if side == 1
+            else board.design_rules.solder_via_bot_expan_mm
+        )
+
+        tented_vias = 0
+        untented_vias = 0
+        unexpected_openings: List[Tuple[Any, float, float]] = []
+
+        for v in board.vias:
+            v_probe = Point(v.cx, v.cy).buffer(max(0.05, v.hole_diameter / 2.0), quad_segs=8)
+            inter_area = float(mask_geom.intersection(v_probe).area) if mask_geom.intersects(v_probe) else 0.0
+            has_opening = inter_area > 0.002
+            if has_opening:
+                untented_vias += 1
+            else:
+                tented_vias += 1
+
+            raw_via_exp = v.top_solder_expansion if side == 1 else v.bot_solder_expansion
+            eff_via_exp = raw_via_exp if raw_via_exp is not None else rule_via_exp
+            explicitly_tented = (
+                eff_via_exp is not None
+                and eff_via_exp < -1e-3
+                and ((v.outer_diameter / 2.0) + eff_via_exp <= 1e-6)
+            )
+            if explicitly_tented and has_opening:
+                inside_pad = bool(pad_mask_union is not None and pad_mask_union.intersects(v_probe))
+                if not inside_pad:
+                    unexpected_openings.append((v, float(eff_via_exp), inter_area))
+
+        via_tented_pct = round(100.0 * tented_vias / len(board.vias), 1)
+        ctx.record_stat("tented_vias", tented_vias)
+        ctx.record_stat("untented_vias", untented_vias)
+        ctx.record_stat("via_tented_pct", via_tented_pct)
+
+        for v, eff_via_exp, inter_area in unexpected_openings:
+            vr = max(0.3, v.outer_diameter / 2.0)
+            findings.append(
+                Finding(
+                    rule_id=rule_id,
+                    severity="WARNING",
+                    message=(
+                        f"Real Gerber {role} has unexpected solder mask opening ({inter_area:.4f} mm²) "
+                        f"on {side_label} tented via {v.via_id} ({v.net or '<no_net>'}) at "
+                        f"({v.cx:.2f}, {v.cy:.2f}) mm (.epcb2 via expansion={eff_via_exp:.3f} mm)"
+                    ),
+                    location_mm=(v.cx, v.cy),
+                    bbox_mm=(v.cx - vr, v.cy - vr, v.cx + vr, v.cy + vr),
+                    metrics={
+                        "code": "GERBER_TENTED_VIA_UNEXPECTED_OPENING",
+                        "side": side_label,
+                        "gerber_role": role,
+                        "via_id": v.via_id,
+                        "via_net": v.net,
+                        "expected_expansion_mm": round(eff_via_exp, 4),
+                        "opening_area_mm2": round(inter_area, 4),
+                        "tented_vias": tented_vias,
+                        "untented_vias": untented_vias,
+                        "via_tented_pct": via_tented_pct,
+                    },
+                    suggested_view={"preset": preset},
+                )
+            )
+
     return findings
 
 
@@ -1442,8 +1593,8 @@ def _check_solder_mask_side(
     tags=["universal", "gerber", "solder_mask"],
     default_params={"min_expansion_mm": 0.015},
     default_severity="ERROR",
-    description="Verify real Gerber GTS top solder mask opening coverage and expansion on top SMD and PTH pads.",
-    measurement_basis="Shapely area ratio of real Gerber GTS openings over top SMD/PTH copper pads (>= 96%) and over the outer min_expansion_mm ring (>= 80%).",
+    description="Verify real Gerber GTS top solder mask opening coverage, pad expansion, and via-tenting consistency.",
+    measurement_basis="Shapely area ratio of real Gerber GTS openings over top SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), plus deterministic via-tenting stats and unexpected-opening check on explicitly tented vias.",
 )
 def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(
@@ -1463,8 +1614,8 @@ def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     tags=["universal", "gerber", "solder_mask"],
     default_params={"min_expansion_mm": 0.015},
     default_severity="ERROR",
-    description="Verify real Gerber GBS bottom solder mask opening coverage and expansion on all bottom SMD and PTH pads.",
-    measurement_basis="Shapely area ratio of real Gerber GBS openings over bottom SMD/PTH copper pads (>= 96%) and over the outer min_expansion_mm ring (>= 80%).",
+    description="Verify real Gerber GBS bottom solder mask opening coverage, pad expansion, and via-tenting consistency.",
+    measurement_basis="Shapely area ratio of real Gerber GBS openings over bottom SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), plus deterministic via-tenting stats and unexpected-opening check on explicitly tented vias.",
 )
 def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(
@@ -1484,158 +1635,173 @@ def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
     tags=["universal", "gerber", "silk"],
     default_params={"pad_clearance_mm": 0.02, "outline_margin_mm": 0.05},
     default_severity="WARNING",
-    description="Inspect real Gerber GTO silkscreen vector primitives for GTS solder-opening overlap and GKO board-outline protrusion.",
-    measurement_basis="Shapely intersection of real Gerber GTO ink with GTS openings (+pad_clearance_mm) and difference outside GKO/board_outline (+outline_margin_mm).",
+    description="Inspect real Gerber GTO (top) and GBO (bottom) silkscreen vector primitives for GTS/GBS solder-opening overlap and GKO board-outline protrusion.",
+    measurement_basis="Shapely intersection of real Gerber GTO/GBO ink with GTS/GBS openings (+pad_clearance_mm) and difference outside GKO/board_outline (+outline_margin_mm), tagged by gerber_role (GTO | GBO).",
 )
 def rule_gerber_silk_gto_defects(ctx: CheckContext) -> List[Finding]:
     if ctx.fab is None:
         ctx.mark_skipped("No FabPack provided")
         return []
 
-    gto_geom = ctx.fab_geom("GTO")
-    if gto_geom is None or gto_geom.is_empty:
-        ctx.mark_skipped("Gerber GTO layer not present or empty in FabPack")
+    side_specs = [
+        ("GTO", "GTS", (1, 12), "silk_check", "GERBER_GTO_ON_GTS_OPENING", "GERBER_GTO_OUTSIDE_OUTLINE"),
+        ("GBO", "GBS", (2, 12), "bottom_check", "GERBER_GBO_ON_GBS_OPENING", "GERBER_GBO_OUTSIDE_OUTLINE"),
+    ]
+    active_sides = []
+    for silk_role, mask_role, pad_layers, preset, overlap_code, outline_code in side_specs:
+        s_geom = ctx.fab_geom(silk_role)
+        if s_geom is not None and not s_geom.is_empty:
+            active_sides.append((silk_role, mask_role, pad_layers, preset, overlap_code, outline_code, s_geom))
+
+    if not active_sides:
+        ctx.mark_skipped("Neither GTO nor GBO silkscreen layer present or non-empty in FabPack")
         return []
 
     pad_clearance_mm = float(ctx.param("pad_clearance_mm", 0.02))
     outline_margin_mm = float(ctx.param("outline_margin_mm", 0.05))
-    findings: List[Finding] = []
-
-    # 1. Real GTO silkscreen ink overlapping real GTS solder mask openings
-    gts_geom = ctx.fab_geom("GTS")
-    if gts_geom is not None and not gts_geom.is_empty:
-        gts_check = (
-            gts_geom.buffer(pad_clearance_mm, quad_segs=6)
-            if pad_clearance_mm > 1e-6
-            else gts_geom
-        )
-        overlap = gto_geom.intersection(gts_check)
-        overlap_polys = [p for p in _extract_polygons(overlap) if p.area > 0.001]
-
-        # Group overlapping ink regions by nearest affected top/PTH pad so multi-stroke characters emit clean localized findings
-        grouped_by_pad: Dict[str, List[Tuple[Polygon, Optional[Pad]]]] = {}
-        unattributed: List[Polygon] = []
-
-        for op in overlap_polys:
-            ob = op.bounds
-            search_bb = (ob[0] - 0.5, ob[1] - 0.5, ob[2] + 0.5, ob[3] + 0.5)
-            cand_pads = [
-                p for p in ctx.spatial.query_pads(search_bb) if p.layer_id in (1, 12)
-            ]
-            best_pad: Optional[Pad] = None
-            best_dist = 1e9
-            for p in cand_pads:
-                d = pad_to_polygon(p).distance(op)
-                if d < best_dist:
-                    best_dist = d
-                    best_pad = p
-            if best_pad is not None and best_dist <= 0.35:
-                key = f"{best_pad.designator}.{best_pad.pin_num}"
-                grouped_by_pad.setdefault(key, []).append((op, best_pad))
-            else:
-                unattributed.append(op)
-
-        for pad_key, entries in sorted(grouped_by_pad.items()):
-            merged_op = unary_union([e[0] for e in entries])
-            ref_pad = entries[0][1]
-            assert ref_pad is not None
-            direct_area = merged_op.intersection(gts_geom).area
-            c = merged_op.centroid
-            bb = tuple(merged_op.union(pad_to_polygon(ref_pad)).bounds)
-            findings.append(
-                Finding(
-                    rule_id="gerber.silk_gto_defects",
-                    severity="WARNING",
-                    message=(
-                        f"Real Gerber GTO silkscreen overlaps GTS solder mask opening at {pad_key} "
-                        f"(overlap={merged_op.area:.4f} mm², direct_on_opening={direct_area:.4f} mm²)"
-                    ),
-                    location_mm=(c.x, c.y),
-                    bbox_mm=bb,
-                    metrics={
-                        "code": "GERBER_GTO_ON_GTS_OPENING",
-                        "component": ref_pad.designator,
-                        "pin": ref_pad.pin_num,
-                        "pad": pad_key,
-                        "overlap_area_mm2": round(merged_op.area, 4),
-                        "direct_overlap_area_mm2": round(direct_area, 4),
-                        "pad_clearance_mm": pad_clearance_mm,
-                    },
-                    suggested_view={"component": ref_pad.designator, "preset": "silk_check"},
-                )
-            )
-
-        for op in unattributed:
-            direct_area = op.intersection(gts_geom).area
-            c = op.centroid
-            findings.append(
-                Finding(
-                    rule_id="gerber.silk_gto_defects",
-                    severity="WARNING",
-                    message=(
-                        f"Real Gerber GTO silkscreen overlaps GTS solder mask opening at "
-                        f"({c.x:.2f}, {c.y:.2f}) mm (overlap={op.area:.4f} mm²)"
-                    ),
-                    location_mm=(c.x, c.y),
-                    bbox_mm=tuple(op.bounds),
-                    metrics={
-                        "code": "GERBER_GTO_ON_GTS_OPENING",
-                        "overlap_area_mm2": round(op.area, 4),
-                        "direct_overlap_area_mm2": round(direct_area, 4),
-                        "pad_clearance_mm": pad_clearance_mm,
-                    },
-                    suggested_view={"preset": "silk_check"},
-                )
-            )
-
-    # 2. Real GTO silkscreen ink protruding outside real GKO board outline (or board.board_outline fallback)
     outline_poly, outline_src = _extract_board_outline_polygon(ctx)
+    allowed_region = None
     if outline_poly is not None and not outline_poly.is_empty:
         allowed_region = (
             outline_poly.buffer(outline_margin_mm, join_style=2)
             if outline_margin_mm > 1e-6
             else outline_poly
         )
-        protruding = gto_geom.difference(allowed_region)
-        prot_polys = [p for p in _extract_polygons(protruding) if p.area > 0.002]
 
-        if prot_polys:
-            # Cluster adjacent protruding strokes (within 0.6mm) so one protruding text label = one clean finding
-            cluster_halo = unary_union([p.buffer(0.3, quad_segs=4) for p in prot_polys])
-            clusters = _extract_polygons(cluster_halo)
-            for cl in clusters:
-                member_polys = [p for p in prot_polys if cl.intersects(p)]
-                if not member_polys:
-                    continue
-                merged_prot = unary_union(member_polys)
-                c = merged_prot.centroid
-                # Estimate max protrusion beyond the actual outline boundary
-                max_prot = 0.0
-                for mp in member_polys:
-                    for vx, vy in mp.exterior.coords:
-                        d = outline_poly.distance(Point(vx, vy))
-                        if d > max_prot:
-                            max_prot = d
+    findings: List[Finding] = []
+
+    for silk_role, mask_role, pad_layers, preset, overlap_code, outline_code, silk_geom in active_sides:
+        # 1. Real GTO/GBO silkscreen ink overlapping real GTS/GBS solder mask openings
+        mask_geom = ctx.fab_geom(mask_role)
+        if mask_geom is not None and not mask_geom.is_empty:
+            mask_check = (
+                mask_geom.buffer(pad_clearance_mm, quad_segs=6)
+                if pad_clearance_mm > 1e-6
+                else mask_geom
+            )
+            overlap = silk_geom.intersection(mask_check)
+            overlap_polys = [p for p in _extract_polygons(overlap) if p.area > 0.001]
+
+            grouped_by_pad: Dict[str, List[Tuple[Polygon, Optional[Pad]]]] = {}
+            unattributed: List[Polygon] = []
+
+            for op in overlap_polys:
+                ob = op.bounds
+                search_bb = (ob[0] - 0.5, ob[1] - 0.5, ob[2] + 0.5, ob[3] + 0.5)
+                cand_pads = [
+                    p for p in ctx.spatial.query_pads(search_bb) if p.layer_id in pad_layers
+                ]
+                best_pad: Optional[Pad] = None
+                best_dist = 1e9
+                for p in cand_pads:
+                    d = pad_to_polygon(p).distance(op)
+                    if d < best_dist:
+                        best_dist = d
+                        best_pad = p
+                if best_pad is not None and best_dist <= 0.35:
+                    key = f"{best_pad.designator}.{best_pad.pin_num}"
+                    grouped_by_pad.setdefault(key, []).append((op, best_pad))
+                else:
+                    unattributed.append(op)
+
+            for pad_key, entries in sorted(grouped_by_pad.items()):
+                merged_op = unary_union([e[0] for e in entries])
+                ref_pad = entries[0][1]
+                assert ref_pad is not None
+                direct_area = merged_op.intersection(mask_geom).area
+                c = merged_op.centroid
+                bb = tuple(merged_op.union(pad_to_polygon(ref_pad)).bounds)
                 findings.append(
                     Finding(
                         rule_id="gerber.silk_gto_defects",
                         severity="WARNING",
                         message=(
-                            f"Real Gerber GTO silkscreen protrudes {max_prot:.3f} mm outside {outline_src} "
-                            f"board outline at ({c.x:.2f}, {c.y:.2f}) mm (area={merged_prot.area:.4f} mm²)"
+                            f"Real Gerber {silk_role} silkscreen overlaps {mask_role} solder mask opening at {pad_key} "
+                            f"(overlap={merged_op.area:.4f} mm², direct_on_opening={direct_area:.4f} mm²)"
                         ),
                         location_mm=(c.x, c.y),
-                        bbox_mm=tuple(merged_prot.bounds),
+                        bbox_mm=bb,
                         metrics={
-                            "code": "GERBER_GTO_OUTSIDE_OUTLINE",
-                            "protruding_area_mm2": round(merged_prot.area, 4),
-                            "max_protrusion_mm": round(max_prot, 4),
-                            "outline_margin_mm": outline_margin_mm,
-                            "outline_source": outline_src,
+                            "code": overlap_code,
+                            "gerber_role": silk_role,
+                            "mask_role": mask_role,
+                            "component": ref_pad.designator,
+                            "pin": ref_pad.pin_num,
+                            "pad": pad_key,
+                            "overlap_area_mm2": round(merged_op.area, 4),
+                            "direct_overlap_area_mm2": round(direct_area, 4),
+                            "pad_clearance_mm": pad_clearance_mm,
                         },
-                        suggested_view={"preset": "silk_check"},
+                        suggested_view={"component": ref_pad.designator, "preset": preset},
                     )
                 )
+
+            for op in unattributed:
+                direct_area = op.intersection(mask_geom).area
+                c = op.centroid
+                findings.append(
+                    Finding(
+                        rule_id="gerber.silk_gto_defects",
+                        severity="WARNING",
+                        message=(
+                            f"Real Gerber {silk_role} silkscreen overlaps {mask_role} solder mask opening at "
+                            f"({c.x:.2f}, {c.y:.2f}) mm (overlap={op.area:.4f} mm²)"
+                        ),
+                        location_mm=(c.x, c.y),
+                        bbox_mm=tuple(op.bounds),
+                        metrics={
+                            "code": overlap_code,
+                            "gerber_role": silk_role,
+                            "mask_role": mask_role,
+                            "overlap_area_mm2": round(op.area, 4),
+                            "direct_overlap_area_mm2": round(direct_area, 4),
+                            "pad_clearance_mm": pad_clearance_mm,
+                        },
+                        suggested_view={"preset": preset},
+                    )
+                )
+
+        # 2. Real GTO/GBO silkscreen ink protruding outside real GKO board outline (or board.board_outline fallback)
+        if outline_poly is not None and allowed_region is not None:
+            protruding = silk_geom.difference(allowed_region)
+            prot_polys = [p for p in _extract_polygons(protruding) if p.area > 0.002]
+
+            if prot_polys:
+                cluster_halo = unary_union([p.buffer(0.3, quad_segs=4) for p in prot_polys])
+                clusters = _extract_polygons(cluster_halo)
+                for cl in clusters:
+                    member_polys = [p for p in prot_polys if cl.intersects(p)]
+                    if not member_polys:
+                        continue
+                    merged_prot = unary_union(member_polys)
+                    c = merged_prot.centroid
+                    max_prot = 0.0
+                    for mp in member_polys:
+                        for vx, vy in mp.exterior.coords:
+                            d = outline_poly.distance(Point(vx, vy))
+                            if d > max_prot:
+                                max_prot = d
+                    findings.append(
+                        Finding(
+                            rule_id="gerber.silk_gto_defects",
+                            severity="WARNING",
+                            message=(
+                                f"Real Gerber {silk_role} silkscreen protrudes {max_prot:.3f} mm outside {outline_src} "
+                                f"board outline at ({c.x:.2f}, {c.y:.2f}) mm (area={merged_prot.area:.4f} mm²)"
+                            ),
+                            location_mm=(c.x, c.y),
+                            bbox_mm=tuple(merged_prot.bounds),
+                            metrics={
+                                "code": outline_code,
+                                "gerber_role": silk_role,
+                                "protruding_area_mm2": round(merged_prot.area, 4),
+                                "max_protrusion_mm": round(max_prot, 4),
+                                "outline_margin_mm": outline_margin_mm,
+                                "outline_source": outline_src,
+                            },
+                            suggested_view={"preset": preset},
+                        )
+                    )
 
     return findings
 

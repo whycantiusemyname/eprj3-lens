@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Read-Only](https://img.shields.io/badge/Design-Pure%20Read--Only-0969DA)](#核心能力)
-[![Pytest](https://img.shields.io/badge/pytest-38%2F38%20PASS-2EA043)](tests/test_eprj3_lens.py)
+[![Pytest](https://img.shields.io/badge/pytest-54%2F54%20PASS-2EA043)](tests/test_eprj3_lens.py)
 [![MCP stdio](https://img.shields.io/badge/MCP-7%20Tools-8A2BE2)](src/eprj3_lens/mcp_server.py)
 
 `eprj3-lens` 帮助硬件工程师和多模态 AI Agent 在**不打开桌面 GUI、不修改工程源文件**的前提下，快速“看清”并验证一块电路板：
@@ -96,7 +96,7 @@ eprj3-lens workbench examples/case2_high_density_visual_inspection \
 - **纯事实几何叠加**：按需开启刻度网格（`--grid`）、全板位置小地图（`--minimap`）、焊盘/板框安全参考环（`--halo`）、1 脚标记/位号/CPL 旋转箭头/真光绘 `GTO` 丝印矢量（`--annotate`）。
 - **单网高亮与地平面连通域**：高亮指定网络并压暗其余铜皮，或按连通孤岛为 `GND` 铜皮自动分色并标出过窄颈宽。
 - **批量显微接触表（`view --contact-sheet`）**：通过 `--focus-group active_ics|all_ics|polarized|top_ics|bottom_ics|connectors|passives` 或 `--focus-grid U1,U2,...` 一键拼接高清多器件网格大图，按所在面自动切换正向/`BOT (MIRRORED)` 镜像、标注 CPL 角度箭头与 1 脚标记并带统一毫米比例尺，将 15–20 次串行看图压缩为 1–2 次调用。
-- **跨版本只读对比（`eprj3-lens diff <rev_a> <rev_b>`）**：确定性列出器件、焊盘、过孔、丝印、铜皮走线、CPL、BOM 与逐层 Gerber 变更，直接揪出 `GERBER_ONLY_CHANGE` 与 `SOURCE_CHANGED_WITHOUT_GERBER_UPDATE`（幽灵修复/滞后光绘），并自动按面镜像渲染热点 `side_by_side` / `onion_diff` 图。
+- **跨版本只读对比与回归门禁（`eprj3-lens diff <rev_a> <rev_b> [--gate]`）**：确定性列出器件、焊盘、过孔、丝印、铜皮走线、CPL、BOM 与逐层 Gerber 变更，直接揪出 `GERBER_ONLY_CHANGE` 与 `SOURCE_CHANGED_WITHOUT_GERBER_UPDATE`（幽灵修复/滞后光绘），自动按面镜像渲染热点 `side_by_side` / `onion_diff` 图，并支持 `--gate`（及 `--check-a` / `--check-b`）按 `resolved`/`persisted`/`regressed` 判定新增 `ERROR` 回归（失败返回退出码 `1`）。
 
 > **原生批量显微接触表实板样张**（4 层 USB3.0 PDHUB 板 `active_ics` 11 颗正反混合器件 683 ms 一键渲染，顶面自动正向 `TOP`、底面自动水平镜像 `BOT (MIRRORED)` + 右向 `GBO` 丝印 + `CPL` 箭头与比例尺）：
 >
@@ -133,10 +133,10 @@ eprj3-lens workbench examples/case2_high_density_visual_inspection \
 
 解析器将 `.epcb2`、`.esch2`（含 `.epcb2` 内的 `RULE` 设计规则块）、Gerber 与 Excellon 统一换算到右手毫米（mm）坐标系，构建 Shapely 空间索引：
 
-- **按需空间查询**：`summary` 输出全板概览（板框、器件、网络与设计规则）；`slice` 按器件、网络或矩形框提取紧凑 JSON，避免将上万行原始文件直接塞进模型上下文。
+- **按需空间查询与原理图语义融合**：`summary` 输出全板概览；`slice` 支持单器件（`--focus`）、批量位号（`--refs`）、坐标半径邻域（`--at X,Y --radius R`）、按层过滤（`--layer`）及旋转后焊盘精确 `bbox_mm`，并自动从同级 `.esch2` 只读提取器件 `value`、`mpn` 与引脚 `pin_name`（同步馈送至 `slice`、`ir-drop` 高阻感知与接触表元数据）。
 - **2D 直流压降与温升（`physics ir-drop` / `sweep-copper`）**：将真实铜皮与过孔孔壁离散为稀疏电阻网络求解，结合 IPC-2152 估算走线与过孔温升，支持一键对比 `1/3oz`、`1/2oz`、`1oz`、`2oz` 与 `FR4` / `FPC_PI` 基材。
 - **高速回流路径（`physics return-path`）**：检测信号线是否跨越底层参考地分割槽，并用 8 邻域 Dijkstra 计算实际回流绕行路径与绕行比。
-- **去耦回路评估（`physics decoupling`）**：计算 IC 电源引脚到去耦电容再到参考地的 3D 物理回路长度与寄生电感估算。
+- **去耦回路评估与可视化（`physics decoupling [-o <png>]`）**：计算 IC 电源引脚到去耦电容再到参考地的 3D 物理回路长度与寄生电感估算，并支持 `-o <png>` 直接将供电/回流 3D 铜皮路径叠加渲染到板图上。
 
 | 电源轨 2D 压降与温升（改版前：细颈与单过孔过载，75.0 mV / ΔT 82.4°C） | 电源轨 2D 压降与温升（改版后：宽母线与 3 联过孔，21.5 mV / ΔT 4.0°C） |
 |---|---|
@@ -151,11 +151,13 @@ eprj3-lens workbench examples/case2_high_density_visual_inspection \
 ```bash
 eprj3-lens summary <project>
 eprj3-lens slice <project> --focus U1 --margin 2.0
+eprj3-lens slice <project> --refs U1,U3,C27 --layer 2
+eprj3-lens slice <project> --at 15.0,12.5 --radius 1.5 --layer 2
 
 eprj3-lens physics ir-drop <project> --net VBUS --current 2.0 --copper 1oz --substrate FR4 -o ir.png
 eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3oz,1/2oz,1oz,2oz
 eprj3-lens physics return-path <project> --signal CLK_100M --ref GND -o rp.png
-eprj3-lens physics decoupling <project>
+eprj3-lens physics decoupling <project> -o decoupling.png
 ```
 
 ---
@@ -166,7 +168,7 @@ eprj3-lens physics decoupling <project>
 
 | Profile | 规则数 | 适用场景 |
 |---|---|---|
-| `universal`（默认） | 14 | 通用刚性板与日常审查（格式、原理图/PCB 封装一致性、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、过孔侵入/咬盘、GND 孤岛细颈、丝印压盘与位号归属歧义、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账） |
+| `universal`（默认） | 14 | 通用刚性板与日常审查（格式、原理图/PCB 封装一致性、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、过孔侵入/咬盘、GND 孤岛细颈含 3D 缝合孔识别与 `island_blockers`、丝印压盘与位号归属歧义、真光绘 `GTP/GBP/GTS/GBS/GTO/GBO/DRL` 含过孔盖油统计与 BOM/CPL 对账） |
 | `jlc-2l-std` | 16 | 继承 `universal` + 嘉立创 2 层常规工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
 | `jlc-4l-std` | 16 | 继承 `universal` + 嘉立创 4 层高密工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
 | `jlc-fpc` | 18 | 继承 `universal` + 柔性板工艺下限 + 14 层 `GME` 补强硬边器件/过孔净空 |

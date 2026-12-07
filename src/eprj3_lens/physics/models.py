@@ -331,6 +331,10 @@ class DecouplingLoopResult:
     cap_pwr_mm: Tuple[float, float]
     recommendation: str = ""
     assigned_ic: Optional[str] = None
+    ic_gnd_mm: Optional[Tuple[float, float]] = None
+    cap_gnd_mm: Optional[Tuple[float, float]] = None
+    power_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
+    gnd_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
 
     def to_summary_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {

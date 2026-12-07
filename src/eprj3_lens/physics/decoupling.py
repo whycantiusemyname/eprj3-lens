@@ -119,6 +119,7 @@ class _NetCopperGraph:
     node_y_mm: np.ndarray  # float64 (n_total,)
     board_thickness_mm: float
     _dist_cache: Dict[Any, np.ndarray] = field(default_factory=dict)
+    _pred_cache: Dict[Any, np.ndarray] = field(default_factory=dict)
     _pad_nodes_cache: Dict[str, List[int]] = field(default_factory=dict)
 
     @property
@@ -190,7 +191,41 @@ class _NetCopperGraph:
         self._pad_nodes_cache[cache_key] = found
         return found
 
-    def shortest_distance(
+    def _reconstruct_pts(
+        self,
+        pred_arr: np.ndarray,
+        target_node: int,
+        start_pt: Point2D,
+        end_pt: Point2D,
+        *,
+        reverse_path: bool = False,
+    ) -> List[Point2D]:
+        """Reconstruct 2D board-space path polyline from a Dijkstra predecessor array."""
+        raw_nodes: List[int] = []
+        cur = int(target_node)
+        n_limit = self.n_nodes + 1
+        steps = 0
+        while cur >= 0 and steps < n_limit:
+            raw_nodes.append(cur)
+            nxt = int(pred_arr[cur])
+            if nxt == cur or nxt < 0:
+                break
+            cur = nxt
+            steps += 1
+        if not reverse_path:
+            raw_nodes.reverse()
+
+        pts: List[Point2D] = [start_pt]
+        for nid in raw_nodes:
+            px = float(self.node_x_mm[nid])
+            py = float(self.node_y_mm[nid])
+            if math.hypot(px - pts[-1][0], py - pts[-1][1]) > 1e-4:
+                pts.append((px, py))
+        if math.hypot(end_pt[0] - pts[-1][0], end_pt[1] - pts[-1][1]) > 1e-4:
+            pts.append(end_pt)
+        return pts
+
+    def shortest_distance_with_path(
         self,
         p1_mm: Point2D,
         p2_mm: Point2D,
@@ -199,15 +234,10 @@ class _NetCopperGraph:
         *,
         p1_pad: Optional[Pad] = None,
         p2_pad: Optional[Pad] = None,
-    ) -> float:
-        """Compute shortest 3D physical copper path (mm) between ``p1_mm`` and ``p2_mm``.
-
-        For large pads / EPADs (``is_epad`` or ``max(w, h) >= 1.5 mm``), performs
-        multi-target Dijkstra to all active copper nodes within the pad's footprint
-        polygon rather than forcing measurement to its geometric center.
-        """
+    ) -> Tuple[float, List[Point2D]]:
+        """Compute shortest 3D physical copper path (mm) and its 2D polyline between ``p1_mm`` and ``p2_mm``."""
         if self.n_nodes == 0:
-            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1])
+            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]), [p1_mm, p2_mm]
 
         if _is_large_pad(p1_pad):
             assert p1_pad is not None
@@ -224,43 +254,80 @@ class _NetCopperGraph:
             s2 = [n2] if n2 is not None else []
 
         if not s1 or not s2:
-            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm
+            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm, [p1_mm, p2_mm]
         if set(s1) & set(s2):
-            return 0.0
+            return 0.0, [p1_mm, p2_mm]
 
-        # Single-source fast path (existing behavior + full symmetry reuse)
+        pts: List[Point2D] = [p1_mm, p2_mm]
         if len(s1) == 1 and len(s2) == 1:
             n1_i, n2_i = s1[0], s2[0]
-            if n1_i in self._dist_cache:
+            if n1_i in self._dist_cache and n1_i in self._pred_cache:
                 d = float(self._dist_cache[n1_i][n2_i])
-            elif n2_i in self._dist_cache:
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(self._pred_cache[n1_i], n2_i, p1_mm, p2_mm)
+            elif n2_i in self._dist_cache and n2_i in self._pred_cache:
                 d = float(self._dist_cache[n2_i][n1_i])
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(self._pred_cache[n2_i], n1_i, p1_mm, p2_mm, reverse_path=True)
             else:
-                dist_arr = dijkstra(self.graph, directed=False, indices=n1_i)
+                dist_arr, pred_arr = dijkstra(self.graph, directed=False, indices=n1_i, return_predecessors=True)
                 self._dist_cache[n1_i] = dist_arr
+                self._pred_cache[n1_i] = pred_arr
                 d = float(dist_arr[n2_i])
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(pred_arr, n2_i, p1_mm, p2_mm)
         else:
-            # Multi-source / multi-target Dijkstra cached by the source node set
             k1 = s1[0] if len(s1) == 1 else tuple(s1)
             k2 = s2[0] if len(s2) == 1 else tuple(s2)
-            if k1 in self._dist_cache:
+            if k1 in self._dist_cache and k1 in self._pred_cache:
                 dist_arr = self._dist_cache[k1]
-                d = float(np.min(dist_arr[s2]))
-            elif k2 in self._dist_cache:
+                pred_arr = self._pred_cache[k1]
+                best_t = min(s2, key=lambda idx: float(dist_arr[idx]))
+                d = float(dist_arr[best_t])
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(pred_arr, best_t, p1_mm, p2_mm)
+            elif k2 in self._dist_cache and k2 in self._pred_cache:
                 dist_arr = self._dist_cache[k2]
-                d = float(np.min(dist_arr[s1]))
+                pred_arr = self._pred_cache[k2]
+                best_t = min(s1, key=lambda idx: float(dist_arr[idx]))
+                d = float(dist_arr[best_t])
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(pred_arr, best_t, p1_mm, p2_mm, reverse_path=True)
             else:
-                dist_arr = dijkstra(self.graph, directed=False, indices=s1, min_only=True)
+                res_d = dijkstra(
+                    self.graph, directed=False, indices=s1, min_only=True, return_predecessors=True
+                )
+                dist_arr, pred_arr = res_d[0], res_d[1]
                 self._dist_cache[k1] = dist_arr
-                d = float(np.min(dist_arr[s2]))
+                self._pred_cache[k1] = pred_arr
+                best_t = min(s2, key=lambda idx: float(dist_arr[idx]))
+                d = float(dist_arr[best_t])
+                if math.isfinite(d):
+                    pts = self._reconstruct_pts(pred_arr, best_t, p1_mm, p2_mm)
 
         if math.isfinite(d):
-            return d
+            return d, pts
         if _is_large_pad(p1_pad) or _is_large_pad(p2_pad):
             g1 = pad_to_polygon(p1_pad) if p1_pad is not None else Point(p1_mm)
             g2 = pad_to_polygon(p2_pad) if p2_pad is not None else Point(p2_mm)
-            return float(g1.distance(g2)) + self.board_thickness_mm
-        return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm
+            return float(g1.distance(g2)) + self.board_thickness_mm, [p1_mm, p2_mm]
+        return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm, [p1_mm, p2_mm]
+
+    def shortest_distance(
+        self,
+        p1_mm: Point2D,
+        p2_mm: Point2D,
+        p1_layer: Optional[int] = None,
+        p2_layer: Optional[int] = None,
+        *,
+        p1_pad: Optional[Pad] = None,
+        p2_pad: Optional[Pad] = None,
+    ) -> float:
+        """Compute shortest 3D physical copper path (mm) between ``p1_mm`` and ``p2_mm``."""
+        d, _ = self.shortest_distance_with_path(
+            p1_mm, p2_mm, p1_layer=p1_layer, p2_layer=p2_layer, p1_pad=p1_pad, p2_pad=p2_pad
+        )
+        return d
 
 
 def _build_net_copper_graph(
@@ -654,10 +721,10 @@ def evaluate_decoupling_loop(
     gnd_graph = _get_graph(spec.gnd_net)
 
     # Pass IC pad first so multiple caps sharing an IC pin/EPAD reuse the same cached Dijkstra tree
-    pwr_len = pwr_graph.shortest_distance(
+    pwr_len, pwr_pts = pwr_graph.shortest_distance_with_path(
         ic_pwr, cap_pwr, p1_layer=ic_pwr_layer, p2_layer=cap_pwr_layer, p1_pad=ic_pwr_pad, p2_pad=cap_pwr_pad
     )
-    gnd_len = gnd_graph.shortest_distance(
+    gnd_len, gnd_pts = gnd_graph.shortest_distance_with_path(
         ic_gnd, cap_gnd, p1_layer=ic_gnd_layer, p2_layer=cap_gnd_layer, p1_pad=ic_gnd_pad, p2_pad=cap_gnd_pad
     )
 
@@ -697,6 +764,10 @@ def evaluate_decoupling_loop(
         cap_pwr_mm=cap_pwr,
         recommendation=rec,
         assigned_ic=spec.assigned_ic,
+        ic_gnd_mm=ic_gnd,
+        cap_gnd_mm=cap_gnd,
+        power_path_pts_mm=pwr_pts,
+        gnd_path_pts_mm=gnd_pts,
     )
 
 

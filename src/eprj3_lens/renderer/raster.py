@@ -84,7 +84,7 @@ class RenderOptions:
     color_by_island: Optional[str] = None
     island_layer: int = 2  # default bottom GND plane
     diff_gerber_layer: Optional[str] = None  # e.g. "GTP", "GTS", "GTL", "GBL"
-    overlay: Optional[str] = None  # "ir_drop" or "return_path"
+    overlay: Optional[str] = None  # "ir_drop", "return_path", or "decoupling"
     overlay_net: Optional[str] = None  # rail net for ir_drop or signal net for return_path
     overlay_current_a: float = 1.5
     overlay_voltage_v: float = 5.0
@@ -1337,6 +1337,7 @@ def _render_single_panel(
     annotations: Optional[Sequence[Annotation]] = None,
     ir_result: Optional[Any] = None,
     return_path_result: Optional[Any] = None,
+    decoupling_results: Optional[Sequence[Any]] = None,
     compare_board: Optional[BoardModel] = None,
     compare_fab: Optional[FabPack] = None,
     forced_win: Optional[BBox] = None,
@@ -1789,6 +1790,112 @@ def _render_single_panel(
             if return_path_result.connected
             else f"Board: {board.title} | Reference plane '{return_path_result.reference_net}' completely split!"
         )
+
+    # =========================================================================
+    # PHYSICS OVERLAY C: Decoupling Capacitor 3D Copper Loop Overlay
+    # =========================================================================
+    elif options.overlay == "decoupling" or decoupling_results is not None:
+        from ..physics import StackupConfig, evaluate_all_decoupling_loops
+
+        if decoupling_results is None:
+            stackup = StackupConfig.from_copper(
+                copper=options.overlay_copper,
+                substrate=options.overlay_substrate,  # type: ignore[arg-type]
+            )
+            decoupling_results = evaluate_all_decoupling_loops(board, stackup)
+
+        loops_list = list(decoupling_results)
+        loops_sorted = sorted(loops_list, key=lambda r: float(r.total_loop_mm), reverse=True)
+        physics_report = {
+            "count": len(loops_sorted),
+            "decoupling_loops": [r.to_summary_dict() for r in loops_sorted[:12]],
+        }
+
+        # Dimmed real PCB geometry context underneath
+        ctx = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(ctx, "RGBA")
+        for ring in board.board_outline:
+            _draw_polyline(cd, vp, ring, max(0.15, 2.0 / vp.scale), (220, 72, 220, 195))
+        for pour in board.pours:
+            if pour.net.upper() in ("GND", "PGND", "AGND", "DGND"):
+                for g in pour_to_polygons(pour):
+                    if bbox_intersects(g.bounds, win):
+                        _draw_shapely_polygon(cd, vp, g, fill=(28, 84, 72, 48))
+        for tr in board.tracks:
+            tb = (min(tr.x1, tr.x2) - tr.width, min(tr.y1, tr.y2) - tr.width, max(tr.x1, tr.x2) + tr.width, max(tr.y1, tr.y2) + tr.width)
+            if bbox_intersects(tb, win):
+                _draw_thick_segment(cd, vp, tr.x1, tr.y1, tr.x2, tr.y2, tr.width, (92, 108, 128, 52))
+        for p in board.pads:
+            pg = pad_to_polygon(p)
+            if bbox_intersects(pg.bounds, win):
+                _draw_shapely_polygon(cd, vp, pg, fill=(105, 122, 145, 72), outline=(145, 165, 190, 108), outline_width=1)
+        canvas = Image.alpha_composite(canvas, ctx)
+
+        ov = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+
+        top_loops = loops_sorted[:8]
+        for loop in top_loops:
+            is_blocker = loop.severity == "BLOCKER"
+            pwr_glow: RGBA = (255, 52, 72, 120) if is_blocker else (255, 126, 36, 115)
+            pwr_core: RGBA = (255, 74, 88, 255) if is_blocker else (255, 152, 42, 255)
+            gnd_glow: RGBA = (0, 210, 255, 115)
+            gnd_core: RGBA = (255, 226, 68, 255)
+
+            pwr_pts = list(getattr(loop, "power_path_pts_mm", []) or [])
+            if len(pwr_pts) < 2:
+                pwr_pts = [loop.ic_pwr_mm, loop.cap_pwr_mm]
+            _draw_polyline(od, vp, pwr_pts, max(0.28, 5.0 / vp.scale), pwr_glow)
+            _draw_polyline(od, vp, pwr_pts, max(0.16, 3.0 / vp.scale), pwr_core)
+
+            gnd_pts = list(getattr(loop, "gnd_path_pts_mm", []) or [])
+            if len(gnd_pts) < 2 and getattr(loop, "ic_gnd_mm", None) and getattr(loop, "cap_gnd_mm", None):
+                gnd_pts = [loop.ic_gnd_mm, loop.cap_gnd_mm]
+            if len(gnd_pts) >= 2:
+                _draw_dashed_polyline(od, vp, gnd_pts, width_px=5, color=gnd_glow, dash_px=12, gap_px=6)
+                _draw_dashed_polyline(od, vp, gnd_pts, width_px=3, color=gnd_core, dash_px=12, gap_px=6)
+
+            # Highlight IC pad (coral diamond) and Cap pad (cyan square)
+            ix, iy = vp.to_px(*loop.ic_pwr_mm)
+            od.polygon([(ix, iy - 7), (ix + 7, iy), (ix, iy + 7), (ix - 7, iy)], fill=pwr_core, outline=(255, 255, 255, 255))
+            cx, cy = vp.to_px(*loop.cap_pwr_mm)
+            od.rectangle([cx - 6, cy - 6, cx + 6, cy + 6], fill=(0, 215, 255, 240), outline=(255, 255, 255, 255), width=2)
+
+            if getattr(loop, "ic_gnd_mm", None):
+                igx, igy = vp.to_px(*loop.ic_gnd_mm)
+                od.ellipse([igx - 5, igy - 5, igx + 5, igy + 5], fill=gnd_core, outline=(0, 215, 255, 255), width=2)
+            if getattr(loop, "cap_gnd_mm", None):
+                cgx, cgy = vp.to_px(*loop.cap_gnd_mm)
+                od.ellipse([cgx - 5, cgy - 5, cgx + 5, cgy + 5], fill=gnd_core, outline=(0, 215, 255, 255), width=2)
+
+            mid_x = 0.5 * (loop.ic_pwr_mm[0] + loop.cap_pwr_mm[0])
+            mid_y = 0.5 * (loop.ic_pwr_mm[1] + loop.cap_pwr_mm[1])
+            ann_sev = "ERROR" if is_blocker else ("WARNING" if loop.severity == "WARN" else "INFO")
+            extra_annotations.append(
+                Annotation(
+                    mid_x,
+                    mid_y,
+                    f"{loop.ic_ref}<->{loop.cap_ref} ({loop.power_net}): {loop.total_loop_mm:.1f}mm / {loop.estimated_inductance_nh:.1f}nH",
+                    ann_sev,
+                )
+            )
+
+        canvas = Image.alpha_composite(canvas, ov)
+
+        worst_str = (
+            f"Worst={loops_sorted[0].ic_ref}<->{loops_sorted[0].cap_ref} "
+            f"({loops_sorted[0].total_loop_mm:.1f}mm / {loops_sorted[0].estimated_inductance_nh:.1f}nH, {loops_sorted[0].severity})"
+            if loops_sorted
+            else "No decoupling loops discovered"
+        )
+        legend_items = [
+            ("Power Path (IC <-> Cap)", (255, 130, 42, 255)),
+            ("GND Return Path", (255, 226, 68, 255)),
+            ("IC Power Pin", (255, 74, 88, 255)),
+            ("Decoupling Cap Pad", (0, 215, 255, 255)),
+        ]
+        title = options.title_override or f"3D Decoupling Loop Analysis — {board.title} [{len(loops_sorted)} loops]"
+        subtitle = f"Top {len(top_loops)} loops overlaid | {worst_str}"
 
     # =========================================================================
     # MODE 5: Source (.epcb2) vs Real Gerber XOR Diff Perspective
@@ -2396,6 +2503,7 @@ def render_board_view(
     annotations: Optional[Sequence[Annotation]] = None,
     ir_result: Optional[Any] = None,
     return_path_result: Optional[Any] = None,
+    decoupling_results: Optional[Sequence[Any]] = None,
     compare_board: Optional[BoardModel] = None,
     compare_fab: Optional[FabPack] = None,
 ) -> RenderResult:
@@ -2408,7 +2516,13 @@ def render_board_view(
         if not opts_a.title_override:
             opts_a.title_override = f"LEFT (Source A): {board.title} [{options.source_mode}]"
         img_a, vp_a, focus_label, preset_name, isl_r, diff_r, phys_r = _render_single_panel(
-            board, opts_a, fab_pack=fab_pack, annotations=annotations, ir_result=ir_result, return_path_result=return_path_result
+            board,
+            opts_a,
+            fab_pack=fab_pack,
+            annotations=annotations,
+            ir_result=ir_result,
+            return_path_result=return_path_result,
+            decoupling_results=decoupling_results,
         )
         opts_b = RenderOptions(**{**options.__dict__, "compare_mode": None})
         if compare_fab is not None and compare_board is None:
@@ -2442,6 +2556,7 @@ def render_board_view(
             annotations=annotations,
             ir_result=ir_result,
             return_path_result=return_path_result,
+            decoupling_results=decoupling_results,
             compare_board=compare_board,
             compare_fab=compare_fab,
         )

@@ -1760,6 +1760,104 @@ def _render_diff_hotspots(
 
 
 # ---------------------------------------------------------------------------
+# Regression Gate Helper (`diff --gate`)
+# ---------------------------------------------------------------------------
+
+def _finding_gate_key(finding: Dict[str, Any]) -> Tuple[str, str, str, Optional[Tuple[float, float]]]:
+    """Deterministic key matching check findings across Rev A and Rev B."""
+    rule_id = str(finding.get("rule_id") or "")
+    metrics = finding.get("metrics") if isinstance(finding.get("metrics"), dict) else {}
+    code = str(metrics.get("code") or "")
+    comp = str(finding.get("component") or metrics.get("component") or "").strip()
+    loc_raw = finding.get("location_mm")
+    loc_key: Optional[Tuple[float, float]] = None
+    if isinstance(loc_raw, (list, tuple)) and len(loc_raw) >= 2:
+        try:
+            loc_key = (round(float(loc_raw[0]), 1), round(float(loc_raw[1]), 1))
+        except (TypeError, ValueError):
+            loc_key = None
+    return (rule_id, code, comp, loc_key)
+
+
+def _compact_gate_finding(finding: Dict[str, Any]) -> Dict[str, Any]:
+    metrics = finding.get("metrics") if isinstance(finding.get("metrics"), dict) else {}
+    comp = str(finding.get("component") or metrics.get("component") or "").strip() or None
+    return {
+        "rule_id": str(finding.get("rule_id") or ""),
+        "severity": str(finding.get("severity") or "ERROR").upper(),
+        "code": str(metrics.get("code") or ""),
+        "component": comp,
+        "location_mm": finding.get("location_mm"),
+        "message": str(finding.get("message") or ""),
+    }
+
+
+def _evaluate_diff_gate(
+    board_a: BoardModel,
+    board_b: BoardModel,
+    *,
+    fab_a: Optional[FabPack] = None,
+    fab_b: Optional[FabPack] = None,
+    check_a: Optional[str | Path | Dict[str, Any]] = None,
+    check_b: Optional[str | Path | Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Compare Rev A vs Rev B deterministic check findings and classify resolved/persisted/regressed."""
+    from .rules import run_checks
+
+    def _load_or_run(
+        src: Optional[str | Path | Dict[str, Any]],
+        board: BoardModel,
+        fab: Optional[FabPack],
+    ) -> List[Dict[str, Any]]:
+        if isinstance(src, dict):
+            data = src
+        elif src is not None:
+            data = json.loads(Path(src).read_text(encoding="utf-8-sig"))
+        else:
+            data = run_checks(board=board, fab=fab, run_format_validate=False)
+        raw_findings = data.get("findings") if isinstance(data, dict) else []
+        return [f for f in (raw_findings or []) if isinstance(f, dict)]
+
+    findings_a = _load_or_run(check_a, board_a, fab_a)
+    findings_b = _load_or_run(check_b, board_b, fab_b)
+
+    # Multiset matching by deterministic key (rule_id, code, component, rounded_location_mm)
+    buckets_a: Dict[Tuple[str, str, str, Optional[Tuple[float, float]]], List[Dict[str, Any]]] = {}
+    for fa in findings_a:
+        buckets_a.setdefault(_finding_gate_key(fa), []).append(fa)
+
+    persisted: List[Dict[str, Any]] = []
+    regressed: List[Dict[str, Any]] = []
+    for fb in findings_b:
+        k = _finding_gate_key(fb)
+        bucket = buckets_a.get(k)
+        if bucket:
+            bucket.pop(0)
+            persisted.append(_compact_gate_finding(fb))
+        else:
+            regressed.append(_compact_gate_finding(fb))
+
+    resolved: List[Dict[str, Any]] = []
+    for rem in buckets_a.values():
+        for fa in rem:
+            resolved.append(_compact_gate_finding(fa))
+
+    regressed_errors = sum(1 for item in regressed if item["severity"] == "ERROR")
+    return {
+        "passed": regressed_errors == 0,
+        "resolved": resolved,
+        "persisted": persisted,
+        "regressed": regressed,
+        "counts": {
+            "resolved": len(resolved),
+            "persisted": len(persisted),
+            "regressed": len(regressed),
+            "regressed_errors": regressed_errors,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
 # Public Entry Points
 # ---------------------------------------------------------------------------
 
@@ -1773,6 +1871,9 @@ def diff_boards(
     render: bool = False,
     render_mode: Optional[str] = None,
     max_hotspots: int = 8,
+    gate: bool = False,
+    check_a: Optional[str | Path | Dict[str, Any]] = None,
+    check_b: Optional[str | Path | Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Compute a 100% read-only deterministic cross-revision diff report."""
     comp_diff, comp_events = _diff_components(board_a, board_b)
@@ -1895,6 +1996,16 @@ def diff_boards(
         "report_path": None,
     }
 
+    if gate or check_a is not None or check_b is not None:
+        report["gate"] = _evaluate_diff_gate(
+            board_a,
+            board_b,
+            fab_a=fab_a,
+            fab_b=fab_b,
+            check_a=check_a,
+            check_b=check_b,
+        )
+
     if out_dir is not None:
         out_p = Path(out_dir)
         out_p.mkdir(parents=True, exist_ok=True)
@@ -1919,6 +2030,9 @@ def diff_revisions(
     render: bool = False,
     render_mode: Optional[str] = None,
     max_hotspots: int = 8,
+    gate: bool = False,
+    check_a: Optional[str | Path] = None,
+    check_b: Optional[str | Path] = None,
 ) -> Dict[str, Any]:
     """Load Revision A & Revision B (`.eprj3`/`.epcb2` + optional fab packs) and run `diff_boards`."""
     board_a = parse_eprj3(rev_a)
@@ -1934,6 +2048,9 @@ def diff_revisions(
         render=render,
         render_mode=render_mode,
         max_hotspots=max_hotspots,
+        gate=gate,
+        check_a=check_a,
+        check_b=check_b,
     )
 
 
@@ -1958,7 +2075,7 @@ def summarize_diff_report(report: Dict[str, Any], *, max_items: int = 10) -> Dic
             if info.get("changed") or info.get("source_changed")
         }
 
-    return {
+    out: Dict[str, Any] = {
         "schema_version": report.get("schema_version", "1.0"),
         "rev_a": report.get("rev_a"),
         "rev_b": report.get("rev_b"),
@@ -1992,3 +2109,6 @@ def summarize_diff_report(report: Dict[str, Any], *, max_items: int = 10) -> Dic
         "hotspots": _clip(report.get("hotspots") or []),
         "generated_images": report.get("generated_images") or [],
     }
+    if "gate" in report:
+        out["gate"] = report["gate"]
+    return out

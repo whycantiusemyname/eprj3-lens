@@ -49,6 +49,7 @@ class IslandAnalysisResult:
     island_count: int
     islands: List[CopperIsland] = field(default_factory=list)
     pseudo_connection_count: int = 0
+    island_blockers: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -57,6 +58,7 @@ class IslandAnalysisResult:
             "total_area_mm2": round(self.total_area_mm2, 3),
             "island_count": self.island_count,
             "pseudo_connection_count": self.pseudo_connection_count,
+            "island_blockers": list(self.island_blockers),
             "islands": [
                 {
                     "island_id": isl.island_id,
@@ -208,6 +210,268 @@ def _estimate_min_bridge_width(poly: Polygon, neck_threshold_mm: float = 0.30) -
     return bw, is_p, bn
 
 
+def _find_island_blockers(
+    board: BoardModel,
+    net_name: str,
+    layer_id: int,
+    islands: List[CopperIsland],
+    *,
+    search_radius_mm: float = 1.5,
+    max_blockers: int = 12,
+) -> List[Dict[str, Any]]:
+    """Identify top non-net tracks and vias on ``layer_id`` slicing copper islands or pinching bottlenecks."""
+    from shapely.ops import nearest_points
+
+    probes: List[Tuple[Any, str, bool]] = []  # (geom, context_label, is_bridge)
+
+    if len(islands) >= 2 and islands[0].polygon is not None:
+        primary_poly = islands[0].polygon
+        for sec in islands[1:6]:
+            if sec.polygon is None:
+                continue
+            pt1, pt2 = nearest_points(primary_poly, sec.polygon)
+            gap_d = float(pt1.distance(pt2))
+            if gap_d > 1e-6:
+                bridge_line: Any = LineString([(pt1.x, pt1.y), (pt2.x, pt2.y)])
+                # Build full shared gap corridor between the two islands so parallel-edge splits
+                # are captured along the entire cut, not just one nearest corner vertex.
+                corridor_r = min(2.5, max(0.35, gap_d * 0.65))
+                corridor = primary_poly.buffer(corridor_r).intersection(sec.polygon.buffer(corridor_r))
+                bridge = corridor if (not corridor.is_empty) else bridge_line
+            else:
+                bridge = Point(pt1.x, pt1.y)
+            probes.append((bridge, f"islands:#{islands[0].island_id}-#{sec.island_id}", True))
+
+    for isl in islands:
+        if isl.pseudo_connected and isl.bottleneck_xy is not None:
+            probes.append((Point(isl.bottleneck_xy[0], isl.bottleneck_xy[1]), f"bottleneck:#{isl.island_id}", False))
+
+    if not probes:
+        return []
+
+    candidates: List[Tuple[Tuple[int, float, int, str, str], Dict[str, Any]]] = []
+
+    for tr in board.tracks:
+        if tr.layer_id != layer_id or tr.net == net_name:
+            continue
+        t_poly = track_to_polygon(tr)
+        best_dist = float("inf")
+        best_ctx = ""
+        crosses = False
+        for p_geom, p_ctx, is_bridge in probes:
+            d = float(t_poly.distance(p_geom))
+            is_cross = is_bridge and (d <= 1e-6)
+            if is_cross and not crosses:
+                crosses = True
+                best_dist = 0.0
+                best_ctx = p_ctx
+            elif d < best_dist and (not crosses or is_cross):
+                best_dist = d
+                best_ctx = p_ctx
+        if crosses or best_dist <= search_radius_mm + 1e-6:
+            entry = {
+                "kind": "track",
+                "net": tr.net,
+                "primitive_id": tr.track_id,
+                "layer_id": tr.layer_id,
+                "width_mm": round(tr.width, 3),
+                "endpoints_mm": [
+                    [round(tr.x1, 3), round(tr.y1, 3)],
+                    [round(tr.x2, 3), round(tr.y2, 3)],
+                ],
+                "xy_mm": [round((tr.x1 + tr.x2) / 2.0, 3), round((tr.y1 + tr.y2) / 2.0, 3)],
+                "distance_mm": round(best_dist, 3),
+                "crosses_bridge": crosses,
+                "context": best_ctx,
+            }
+            sort_key = (0 if crosses else 1, round(best_dist, 4), 0, tr.net or "", tr.track_id)
+            candidates.append((sort_key, entry))
+
+    for v in board.vias:
+        if v.net == net_name:
+            continue
+        v_poly = via_to_polygon(v)
+        best_dist = float("inf")
+        best_ctx = ""
+        crosses = False
+        for p_geom, p_ctx, is_bridge in probes:
+            d = float(v_poly.distance(p_geom))
+            is_cross = is_bridge and (d <= 1e-6)
+            if is_cross and not crosses:
+                crosses = True
+                best_dist = 0.0
+                best_ctx = p_ctx
+            elif d < best_dist and (not crosses or is_cross):
+                best_dist = d
+                best_ctx = p_ctx
+        if crosses or best_dist <= search_radius_mm + 1e-6:
+            entry = {
+                "kind": "via",
+                "net": v.net,
+                "primitive_id": v.via_id,
+                "layer_id": layer_id,
+                "od_mm": round(v.outer_diameter, 3),
+                "xy_mm": [round(v.cx, 3), round(v.cy, 3)],
+                "distance_mm": round(best_dist, 3),
+                "crosses_bridge": crosses,
+                "context": best_ctx,
+            }
+            sort_key = (0 if crosses else 1, round(best_dist, 4), 1, v.net or "", v.via_id)
+            candidates.append((sort_key, entry))
+
+    candidates.sort(key=lambda item: item[0])
+    out: List[Dict[str, Any]] = []
+    seen_ids: set[Tuple[str, str]] = set()
+    for _, entry in candidates:
+        dedup = (entry["kind"], entry["primitive_id"])
+        if dedup in seen_ids:
+            continue
+        seen_ids.add(dedup)
+        out.append(entry)
+        if len(out) >= max_blockers:
+            break
+    return out
+
+
+def analyze_net_3d_stitching(
+    board: BoardModel,
+    layer_results: Dict[int, IslandAnalysisResult],
+    net_name: str,
+    *,
+    min_island_area_mm2: float = 0.30,
+    primary_dominant_pct: float = 80.0,
+) -> Dict[int, Dict[str, Any]]:
+    """Analyze 3D multi-layer via/PTH stitching of ``net_name`` across copper layers.
+
+    Determines for each layer whether its multi-island copper pours are benign auxiliary
+    islands all stitched by ``>= 1`` net via to an unbroken primary reference plane on
+    another copper layer, versus 3D-disconnected or floating dead copper islands.
+    """
+    nodes: List[Tuple[int, int]] = []
+    node_polys: Dict[Tuple[int, int], Polygon] = {}
+    node_islands: Dict[Tuple[int, int], CopperIsland] = {}
+
+    for lid, res in layer_results.items():
+        for isl in res.islands:
+            if isl.polygon is not None:
+                key = (lid, isl.island_id)
+                nodes.append(key)
+                node_polys[key] = isl.polygon
+                node_islands[key] = isl
+
+    if not nodes:
+        return {}
+
+    parent: Dict[Tuple[int, int], Tuple[int, int]] = {n: n for n in nodes}
+
+    def _find(x: Tuple[int, int]) -> Tuple[int, int]:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: Tuple[int, int], b: Tuple[int, int]) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    # Track direct via links between island nodes on different layers
+    via_links: Dict[Tuple[Tuple[int, int], Tuple[int, int]], int] = {}
+
+    def _connect_point(pt: Point, *, is_via: bool) -> None:
+        touched: List[Tuple[int, int]] = []
+        for n in nodes:
+            poly = node_polys[n]
+            if poly.covers(pt) or poly.distance(pt) <= 0.05:
+                touched.append(n)
+        if len(touched) < 2:
+            return
+        for i in range(1, len(touched)):
+            _union(touched[0], touched[i])
+        if is_via:
+            for i in range(len(touched)):
+                for j in range(i + 1, len(touched)):
+                    a, b = touched[i], touched[j]
+                    if a[0] != b[0]:
+                        via_links[(a, b)] = via_links.get((a, b), 0) + 1
+                        via_links[(b, a)] = via_links.get((b, a), 0) + 1
+
+    for v in board.vias:
+        if v.net == net_name:
+            _connect_point(Point(v.cx, v.cy), is_via=True)
+
+    for p in board.pads:
+        if p.net == net_name and (p.layer_id == 12 or (p.hole_diameter > 1e-6 and p.plated)):
+            _connect_point(Point(p.cx, p.cy), is_via=False)
+
+    # Identify candidate unbroken dominant primary planes per layer
+    primary_candidates: Dict[int, CopperIsland] = {}
+    for lid, res in layer_results.items():
+        big = [i for i in res.islands if i.area_mm2 >= min_island_area_mm2]
+        if (
+            len(big) == 1
+            and big[0].area_pct >= primary_dominant_pct - 1e-6
+            and not big[0].pseudo_connected
+            and big[0].area_mm2 >= max(min_island_area_mm2, 1.0)
+        ):
+            primary_candidates[lid] = big[0]
+
+    summary_by_layer: Dict[int, Dict[str, Any]] = {}
+    for lid, res in layer_results.items():
+        big = [i for i in res.islands if i.area_mm2 >= min_island_area_mm2]
+        dead_ids = [i.island_id for i in big if i.via_count == 0 and i.pad_count == 0]
+
+        best_primary_lid: Optional[int] = None
+        best_primary_area = -1.0
+        best_stitched_vias = 0
+        best_all_stitched = False
+        best_disconnected_ids: List[int] = []
+
+        for other_lid, primary_isl in primary_candidates.items():
+            if other_lid == lid:
+                continue
+            # Ensure the other layer's plane is genuinely substantial relative to this layer
+            if primary_isl.area_mm2 < max(1.0, res.total_area_mm2 * 0.5):
+                continue
+            p_node = (other_lid, primary_isl.island_id)
+            p_root = _find(p_node)
+            total_vias = 0
+            all_stitched = bool(big)
+            disconn: List[int] = []
+            for isl in big:
+                n = (lid, isl.island_id)
+                direct_v = via_links.get((n, p_node), 0)
+                same_3d = _find(n) == p_root
+                if direct_v >= 1:
+                    total_vias += direct_v
+                else:
+                    all_stitched = False
+                if not same_3d:
+                    disconn.append(isl.island_id)
+            if primary_isl.area_mm2 > best_primary_area:
+                best_primary_area = primary_isl.area_mm2
+                best_primary_lid = other_lid
+                best_stitched_vias = total_vias
+                best_all_stitched = all_stitched and (not dead_ids) and (not disconn)
+                best_disconnected_ids = disconn
+
+        if best_primary_lid is None:
+            # Check 3D components among big islands on this layer alone
+            if big:
+                root0 = _find((lid, big[0].island_id))
+                best_disconnected_ids = [i.island_id for i in big[1:] if _find((lid, i.island_id)) != root0]
+
+        summary_by_layer[lid] = {
+            "stitched_to_primary_plane": best_all_stitched,
+            "primary_plane_layer_id": best_primary_lid,
+            "via_stitched_count": best_stitched_vias,
+            "dead_copper_island_ids": dead_ids,
+            "disconnected_3d_island_ids": best_disconnected_ids,
+        }
+
+    return summary_by_layer
+
+
 def analyze_net_islands(
     board: BoardModel,
     net_name: str = "GND",
@@ -318,6 +582,8 @@ def analyze_net_islands(
             )
         )
 
+    blockers = _find_island_blockers(board, net_name, layer_id, islands)
+
     return IslandAnalysisResult(
         net=net_name,
         layer_id=layer_id,
@@ -325,6 +591,7 @@ def analyze_net_islands(
         island_count=len(islands),
         islands=islands,
         pseudo_connection_count=pseudo_cnt,
+        island_blockers=blockers,
     )
 
 

@@ -17,12 +17,16 @@ description: Read-only, zero-guessing engineering review playbook for multimodal
 
 | 板型 / 场景 | 推荐 Profile | 说明 |
 |---|---|---|
-| 任意刚性板 / 未知板型（默认） | `--profile universal` | **14 条通用零误报规则**：涵盖格式、幽灵回灌、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、盘中孔/孔咬盘、GND 孤岛细颈、丝印压盘与位号归属歧义（`geometry.silk_designator_ownership`）、真光绘 `GTP/GBP/GTS/GBS/GTO/DRL` 与 BOM/CPL 对账（自动识别 `Add into BOM=no` / `DNP`），**绝不混入 FPC 补强规则** |
+| 任意刚性板 / 未知板型（默认） | `--profile universal` | **14 条通用零误报规则**：涵盖格式、幽灵回灌、`RULE.SOLDER` 零扩窗继承、L9/L10 错层锡膏、盘中孔/孔咬盘、GND 孤岛细颈（含 3D 缝合孔识别与 `island_blockers` 切割定位）、丝印压盘与位号归属歧义（`geometry.silk_designator_ownership`）、真光绘 `GTP/GBP/GTS/GBS/GTO/GBO/DRL`（含过孔盖油统计与异常开窗告警）与 BOM/CPL 对账（自动识别 `Add into BOM=no` / `DNP`），**绝不混入 FPC 补强规则** |
 | 嘉立创 2 层常规刚性板 | `--profile jlc-2l-std` | 继承 `universal` + 嘉立创 2 层工艺下限（线宽 `0.127 mm`、过孔 `0.20 / 0.45 mm`） |
 | 嘉立创 4 层高密板 | `--profile jlc-4l-std` | 继承 `universal` + 嘉立创 4 层工艺下限（线宽 `0.09 mm`、过孔 `0.15 / 0.30 mm`） |
 | 嘉立创柔性板（FPC） | `--profile jlc-fpc` | 继承 `universal` + FPC 工艺下限 + **`fpc.stiffener_component_clearance` & `fpc.stiffener_via_clearance`**（支持 L14 `GME` 及原生 L58/L59 补强层，并自动区分内部刚柔折弯过渡边与外板框共形边） |
 
 ```bash
+# 语义真值切片（支持批量位号 --refs、坐标邻域 --at X,Y --radius R、分层过滤 --layer；自动输出旋转后焊盘 bbox_mm 以及从 .esch2 提取的 value/mpn/pin_name）
+eprj3-lens slice <project> --refs U1,U3,C27 --layer 2
+eprj3-lens slice <project> --at 15.0,12.5 --radius 1.5 --layer 2
+
 # 查看全部 18 条内置规则、4 个 Profile 及几何测量定义（measurement_basis）
 eprj3-lens check --list-rules
 
@@ -53,9 +57,9 @@ eprj3-lens check <project> --profile jlc-fpc \
 
 重点盯防四类曾导致「常规 DRC 全绿但实板必翻车」的确定性盲区：
 1. **过孔咬盘（`geometry.via_pad_clearance`）**：同时计算过孔钻孔边缘与外铜环（`outer_diameter/2`）到所有非 EPAD 焊盘边缘的精确距离（`VIA_IN_NON_EPAD_PAD` / `VIA_BITING_PAD`）。
-2. **背面阻焊漏开窗（`gerber.solder_mask_bottom`）**：对真光绘 `GBS` 逐一核验底层 SMD 与 PTH 焊盘开窗覆盖率与扩窗（含空 `GBS` 文件 = 0% 开窗拦截）。
+2. **正背面阻焊漏开窗与过孔盖油一致性（`gerber.solder_mask_top` / `gerber.solder_mask_bottom`）**：对真光绘 `GTS`/`GBS` 逐一核验焊盘开窗覆盖率与扩窗（含空 `GBS` 文件 = 0% 开窗拦截），并自动统计过孔盖油率（`tented_vias`/`untented_vias`/`via_tented_pct`），对 `.epcb2` 显式盖油却在真光绘意外开窗的过孔发出 `WARNING`。
 3. **规则继承零扩窗（`file.rule_solder_mask_inheritance`）**：当焊盘自身 `solderExpansion=null` 且 `.epcb2` `RULE.SOLDER` 为 `0` 时，直接抓出零扩窗焊盘。
-4. **真光绘丝印缺陷与位号归属（`gerber.silk_gto_defects` + `geometry.silk_on_pad` + `geometry.silk_designator_ownership`）**：同时检测封装内 `FILL`/`CIRCLE` 丝印压盘、真光绘 `GTO` 矢量线段压入 `GTS` 焊盘或冲出 `GKO` 板框，以及远离本体且更靠近同面邻居的歧义位号标注。
+4. **真光绘正背面丝印缺陷与位号归属（`gerber.silk_gto_defects` + `geometry.silk_on_pad` + `geometry.silk_designator_ownership`）**：同时检测封装内 `FILL`/`CIRCLE` 丝印压盘、真光绘 `GTO`/`GBO` 矢量线段压入 `GTS`/`GBS` 焊盘或冲出 `GKO` 板框（按 `gerber_role: GTO | GBO` 标记），以及远离本体且更靠近同面邻居的歧义位号标注。
 
 ---
 
@@ -66,7 +70,7 @@ eprj3-lens check <project> --profile jlc-fpc \
 ### 2.1 原生批量显微接触表（`--contact-sheet` / `--focus-group` / `--focus-grid`）
 
 - 传入 `--focus-group` 或 `--focus-grid` 时自动启用 `--contact-sheet`。
-- **自动双面镜像与配色**：TOP 器件自动用 `top_check` 正视图（`flip_x=False`）；BOT 器件自动用 `bottom_check`（`GBL/GBS/GBP/GBO/DRL`）并自动水平镜像（`flip_x=True`，顶部标题条显式标注 `BOT (MIRRORED)`）；默认自动叠加 `pin1,pin_num,cpl_arrow,gto_strokes` 与毫米比例尺，传入 `--cpl` 时标题条右上角直显 `CPL: XXX.X°`。
+- **自动双面镜像与配色**：TOP 器件自动用 `top_check` 正视图（`flip_x=False`）；BOT 器件自动用 `bottom_check`（`GBL/GBS/GBP/GBO/DRL`）并自动水平镜像（`flip_x=True`，顶部标题条显式标注 `BOT (MIRRORED)`）；默认自动叠加 `pin1,pin_num,cpl_arrow,gto_strokes` 与毫米比例尺，传入 `--cpl` 时标题条右上角直显 `CPL: XXX.X°`；JSON 切片元数据自动附带 `.esch2` 提取的 `value` 与 `pin1_name`（如 `K`/`G`/`VIN`）。
 - **零猜测分组（`--focus-group`）**：`active_ics`（`U*/IC*/Q*/D*/LED*` 及 ≥3 焊盘有源/极性器件）、`all_ics`（`U*/IC*`）、`polarized`（全部有源器件 + 连接器 + 极性电容 `CP*`/钽/电解）、`top_ics`、`bottom_ics`、`connectors`、`passives`、`top_all`、`bottom_all`。
 
 ```bash
@@ -146,6 +150,9 @@ eprj3-lens workbench <project> \
 - 自动将变动聚类为排序空间热点（`HS-01..HS-NN`），底面热点自动 `--flip`，纯光绘热点自动切到 `--source gerber` 渲染 `side_by_side` + `onion_diff` PNG。
 
 ```bash
+# 轻量 CI 回归门禁（--gate 自动对比 Rev A/B 规则发现的 resolved/persisted/regressed，若 Rev B 引入新 ERROR 返回退出码 1；可传入已有 --check-a / --check-b 复用体检报告）
+eprj3-lens diff <rev_a_project> <rev_b_project> --gate --json-out out/diff_gate.json
+
 eprj3-lens diff <rev_a_project> <rev_b_project> \
   --gerber-a rev_a/fab/Gerber.zip --gerber-b rev_b/fab/Gerber.zip \
   --cpl-a rev_a/fab/CPL.csv --cpl-b rev_b/fab/CPL.csv \
@@ -181,8 +188,8 @@ eprj3-lens physics sweep-copper <project> --net VBUS --current 2.0 --coppers 1/3
 # 高速信号参考地跨分割 & 8 邻域 Dijkstra 测地回流绕行比
 eprj3-lens physics return-path <project> --signal CLK_100M --ref GND -o ret.png
 
-# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估（默认最近 IC 归属 + 自动跳过晶振/RF/复位/总线信号网 + 大焊盘/EPAD 多点铜锚定；支持 --profile jlc-fpc / --nets / --include-signal-nets / --all-pairs / --json-out）
-eprj3-lens physics decoupling <project> --profile jlc-fpc --nets +3V3,VBUS --json-out out/decoupling.json
+# 全板 IC–去耦电容 3D 物理环路长度与寄生电感评估（默认最近 IC 归属 + 自动跳过晶振/RF/复位/总线信号网 + 大焊盘/EPAD 多点铜锚定；支持 -o <png> 渲染 3D 供电/回流路径叠加图与 --profile / --nets / --include-signal-nets / --all-pairs / --json-out）
+eprj3-lens physics decoupling <project> --profile jlc-fpc --nets +3V3,VBUS -o out/decoupling.png --json-out out/decoupling.json
 ```
 
 ### 5.2 15 行写出项目专属确定性断言（`--rules` 插件）
@@ -226,9 +233,9 @@ eprj3-lens check <project> --profile universal --no-format-validate \
 - 每次修改 `.epcb2` / `.esch2` 后，务必运行 `lceda-pro format validate --file <path>`（Windows PowerShell 管道加 `| Out-String`）确认 `ok=True, err=0`。
 - 接入原生只读 stdio MCP（`eprj3-lens --mcp stdio`）共暴露 **7 个严格只读工具**：
   1. `inspect_board_summary` — 整板摘要与 `RULE` 规则
-  2. `slice_region` — 按器件/网络/坐标框提取语义切片
-  3. `render_view` — 自由组合显微镜、批量接触表（`contact_sheet`/`focus_grid`/`focus_group`）、真光绘、双源对比与物理热像图
+  2. `slice_region` — 按器件/批量位号（`refs`）/网络/坐标框/半径邻域（`at_xy_mm`+`radius_mm`）及分层过滤（`layer_id`）提取语义切片（含旋转后焊盘 `bbox_mm` 与 `.esch2` `value`/`mpn`/`pin_name`）
+  3. `render_view` — 自由组合显微镜、批量接触表（`contact_sheet`/`focus_grid`/`focus_group`）、真光绘、双源对比与物理热像/去耦环路图
   4. `run_checks` — 确定性规则体检（默认精简摘要，支持 `no_format_validate` 与 `full_json`）
   5. `generate_workbench` — 单文件交互式 HTML5 审板工作台
-  6. `analyze_physics` — 只读 2D IR-Drop / 热像 / 铜厚扫描 / 回流路径 / 去耦环路
-  7. `diff_revisions` — 跨版本 Rev A → Rev B 结构/丝印/过孔/CPL/BOM/光绘不同步差分与热点出图
+  6. `analyze_physics` — 只读 2D IR-Drop / 热像 / 铜厚扫描 / 回流路径 / 去耦环路（支持 `output_path` 出图）
+  7. `diff_revisions` — 跨版本 Rev A → Rev B 结构/丝印/过孔/CPL/BOM/光绘不同步差分、热点出图与 `--gate` CI 回归门禁

@@ -297,6 +297,7 @@ class CheckContext:
             else {"spatial": None, "physics": None, "fab_geoms": {}}
         )
         self._skip_reason: Optional[str] = None
+        self._stats: Dict[str, Any] = {}
 
     @property
     def spatial(self) -> SpatialIndex:
@@ -344,6 +345,14 @@ class CheckContext:
     @property
     def skip_reason(self) -> Optional[str]:
         return self._skip_reason
+
+    def record_stat(self, key: str, value: Any) -> None:
+        """Record a deterministic per-rule measurement stat (emitted on check summary)."""
+        self._stats[key] = value
+
+    @property
+    def stats(self) -> Dict[str, Any]:
+        return self._stats
 
     def with_params(self, params: Dict[str, Any]) -> CheckContext:
         """Create a lightweight per-rule context sharing all lazy caches."""
@@ -959,6 +968,8 @@ def run_checks(
         if rule_ctx.skip_reason is not None:
             check_entry["skip_reason"] = rule_ctx.skip_reason
             check_entry["skipped_reason"] = rule_ctx.skip_reason
+        if rule_ctx.stats:
+            check_entry["stats"] = dict(rule_ctx.stats)
         if rule_error is not None:
             check_entry["error"] = rule_error
         checks_summary[spec.id] = check_entry
@@ -1125,6 +1136,9 @@ def summarize_check_report(
         skip_reason = chk.get("skipped_reason") or chk.get("skip_reason")
         if r_status == "SKIPPED" and skip_reason:
             entry["skipped_reason"] = str(skip_reason)
+        chk_stats = chk.get("stats")
+        if isinstance(chk_stats, dict) and chk_stats:
+            entry["stats"] = dict(chk_stats)
         compact_rules.append(entry)
 
     raw_summary = dict(report.get("summary") or {})

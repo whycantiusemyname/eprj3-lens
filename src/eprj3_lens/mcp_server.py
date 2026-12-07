@@ -58,16 +58,25 @@ def create_mcp_server():
         net: Optional[str] = None,
         bbox_mm: Optional[List[float]] = None,
         margin_mm: float = 2.0,
+        refs: Optional[List[str]] = None,
+        at_xy_mm: Optional[List[float]] = None,
+        radius_mm: float = 1.5,
+        layer_id: Optional[int] = None,
     ) -> str:
-        """Extract a compact spatial semantic JSON slice around a component, net, or mm bounding box."""
+        """Extract a compact spatial semantic JSON slice around a component, batch refs, net, mm bounding box, or radial (x, y) neighborhood with optional layer filter."""
         board = parse_eprj3(project_path)
         bb = tuple(bbox_mm) if (bbox_mm and len(bbox_mm) == 4) else None
+        at_xy = (float(at_xy_mm[0]), float(at_xy_mm[1])) if (at_xy_mm and len(at_xy_mm) == 2) else None
         res = slice_board(
             board,
             component=component,
             net=net,
             bbox=bb,  # type: ignore[arg-type]
             margin_mm=margin_mm,
+            refs=refs,
+            at_xy_mm=at_xy,
+            radius_mm=radius_mm,
+            layer_id=layer_id,
         )
         return json.dumps(res, ensure_ascii=False, indent=2)
 
@@ -314,6 +323,7 @@ def create_mcp_server():
         include_signal_nets: bool = False,
         sweep_coppers: bool = False,
         sweep_auto_substrate: bool = False,
+        output_path: Optional[str] = None,
         out_dir: Optional[str] = None,
     ) -> str:
         """Run 100% read-only 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis."""
@@ -370,6 +380,15 @@ def create_mcp_server():
                 include_signal_nets=include_signal_nets,
             )
             out["decoupling_loops"] = [d.to_summary_dict() for d in dcs]
+            dc_png: Optional[Path] = Path(output_path) if output_path else ((out_p / "decoupling_loops.png") if out_p is not None else None)
+            if dc_png is not None:
+                r_dc = render_board_view(
+                    board,
+                    RenderOptions(overlay="decoupling", margin_mm=1.8),
+                    output_path=dc_png,
+                    decoupling_results=dcs,
+                )
+                out["decoupling_overlay_png"] = r_dc.output_path
 
         return json.dumps(out, ensure_ascii=False, indent=2)
 
@@ -387,9 +406,12 @@ def create_mcp_server():
         render: bool = False,
         render_mode: Optional[str] = None,
         max_hotspots: int = 8,
+        gate: bool = False,
+        check_a: Optional[str] = None,
+        check_b: Optional[str] = None,
         full_json: bool = False,
     ) -> str:
-        """Run a 100% read-only deterministic cross-revision diff (Rev A -> Rev B) across .epcb2, silkscreen, vias, CPL/BOM, and Gerber layers with ranked spatial hotspots."""
+        """Run a 100% read-only deterministic cross-revision diff (Rev A -> Rev B) across .epcb2, silkscreen, vias, CPL/BOM, and Gerber layers with ranked spatial hotspots and optional CI regression gate."""
         report = execute_diff_revisions(
             rev_a,
             rev_b,
@@ -403,6 +425,9 @@ def create_mcp_server():
             render=render,
             render_mode=render_mode,
             max_hotspots=max_hotspots,
+            gate=gate,
+            check_a=check_a,
+            check_b=check_b,
         )
         payload = report if full_json else summarize_diff_report(report)
         return json.dumps(payload, ensure_ascii=False, indent=2)

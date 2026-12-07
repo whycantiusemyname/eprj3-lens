@@ -235,13 +235,15 @@ def _parse_resistance_ohm(text: str) -> Optional[float]:
 
 
 def _is_high_ohm_resistor(board: Optional[BoardModel], designator: str) -> bool:
-    """Return True if ``designator`` has device metadata indicating resistance >= 1 kOhm."""
+    """Return True if ``designator`` has schematic value or device metadata indicating resistance >= 1 kOhm."""
     if board is None:
         return False
     comp = board.components.get(designator)
     if comp is None:
         return False
-    ohm = _parse_resistance_ohm(comp.device_name or "")
+    ohm = _parse_resistance_ohm(comp.value or "")
+    if ohm is None:
+        ohm = _parse_resistance_ohm(comp.device_name or "")
     return ohm is not None and ohm >= 1000.0
 
 

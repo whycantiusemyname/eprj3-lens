@@ -52,6 +52,15 @@ def _parse_bbox(raw: Optional[str]) -> Optional[BBox]:
     return (min(parts[0], parts[2]), min(parts[1], parts[3]), max(parts[0], parts[2]), max(parts[1], parts[3]))
 
 
+def _parse_xy(raw: Optional[str]) -> Optional[Tuple[float, float]]:
+    if not raw:
+        return None
+    parts = [float(x.strip()) for x in raw.split(",") if x.strip()]
+    if len(parts) != 2:
+        raise ValueError(f"--at expects 'x,y' in mm, got: {raw}")
+    return (parts[0], parts[1])
+
+
 def _split_csv_args(raw_list: Optional[List[str]]) -> List[str]:
     out: List[str] = []
     for item in raw_list or []:
@@ -98,12 +107,17 @@ def _cmd_summary(args: argparse.Namespace) -> int:
 
 def _cmd_slice(args: argparse.Namespace) -> int:
     board = parse_eprj3(args.project)
+    refs = _split_csv_args(args.refs) or None
     res = slice_board(
         board,
         component=args.focus,
         net=args.net,
         bbox=_parse_bbox(args.bbox),
         margin_mm=args.margin,
+        refs=refs,
+        at_xy_mm=_parse_xy(args.at),
+        radius_mm=args.radius,
+        layer_id=args.layer,
     )
     _write_json_out(getattr(args, "json_out", None), res)
     txt = json.dumps(res, ensure_ascii=False, indent=2)
@@ -334,10 +348,15 @@ def _cmd_diff(args: argparse.Namespace) -> int:
         render=args.render,
         render_mode=args.render_mode,
         max_hotspots=args.max_hotspots,
+        gate=args.gate,
+        check_a=args.check_a,
+        check_b=args.check_b,
     )
     payload = report if args.full_json else summarize_diff_report(report)
     _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
+    if args.gate and not report.get("gate", {}).get("passed", True):
+        return 1
     return 0
 
 
@@ -497,6 +516,15 @@ def _cmd_physics_decoupling(args: argparse.Namespace) -> int:
         payload["profile"] = args.profile
     if nets:
         payload["nets_filter"] = nets
+    if args.output:
+        r = render_board_view(
+            board,
+            RenderOptions(overlay="decoupling", margin_mm=1.8),
+            output_path=args.output,
+            decoupling_results=results,
+        )
+        payload["overlay_png"] = r.output_path
+        payload["render_time_ms"] = r.render_time_ms
     _write_json_out(getattr(args, "json_out", None), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
@@ -598,9 +626,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_sum.set_defaults(func=_cmd_summary)
 
     # slice
-    p_sl = sub.add_parser("slice", help="Spatial on-demand semantic slice (component / net / bbox)")
+    p_sl = sub.add_parser("slice", help="Spatial on-demand semantic slice (component / refs / net / bbox / at+radius / layer)")
     p_sl.add_argument("project", help="Path to .epcb2, .eprj3, or project directory")
     p_sl.add_argument("--focus", help="Component designator to focus on (e.g. U1)")
+    p_sl.add_argument("--refs", action="append", help="Batch component designators (comma-separated or repeatable, e.g. U1,U3,C27)")
+    p_sl.add_argument("--at", help="Neighborhood center coordinate in mm: X,Y")
+    p_sl.add_argument("--radius", type=float, default=1.5, help="Neighborhood search radius in mm for --at (default: 1.5)")
+    p_sl.add_argument("--layer", type=int, default=None, help="Optional layer ID filter (e.g. 1=TOP, 2=BOT, 3=TOP_SILK)")
     p_sl.add_argument("--net", help="Net name to slice (e.g. GND, SPI_CLK)")
     p_sl.add_argument("--bbox", help="Explicit mm bbox: x1,y1,x2,y2")
     p_sl.add_argument("--margin", type=float, default=2.0, help="Margin around focus region in mm")
@@ -643,7 +675,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_v.add_argument("--island-layer", type=int, default=2, help="Copper layer for island analysis (1=TOP, 2=BOT)")
     p_v.add_argument("--diff-gerber", help="Path to Gerber .zip or directory for Source-vs-Gerber XOR diff")
     p_v.add_argument("--diff-layer", default="GTP", help="Gerber layer role to XOR diff (GTP, GTS, GBS, GTL, GBL, GTO)")
-    p_v.add_argument("--overlay", choices=["ir_drop", "return_path"], default=None, help="Overlay 2D physics heatmap (ir_drop) or geodesic return path (return_path)")
+    p_v.add_argument("--overlay", choices=["ir_drop", "return_path", "decoupling"], default=None, help="Overlay 2D physics heatmap (ir_drop), geodesic return path (return_path), or decoupling loops (decoupling)")
     p_v.add_argument("--overlay-net", help="Target net for --overlay (power rail for ir_drop, signal net for return_path)")
     p_v.add_argument("--current", type=float, default=1.5, help="Load current in Amps for --overlay ir_drop")
     p_v.add_argument("--voltage", type=float, default=5.0, help="Nominal rail voltage in Volts for --overlay ir_drop")
@@ -683,6 +715,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff.add_argument("--render", action="store_true", help="Render top ranked diff hotspot PNGs into --out-dir/hotspots")
     p_diff.add_argument("--render-mode", choices=["side_by_side", "onion_diff", "both", "none"], default=None, help="Hotspot visual diff mode (default: both when --render is set)")
     p_diff.add_argument("--max-hotspots", type=int, default=8, help="Max ranked hotspots to render (default: 8)")
+    p_diff.add_argument("--gate", action="store_true", help="Run CI regression gate (returns exit code 1 if Rev B introduces new ERROR findings vs Rev A)")
+    p_diff.add_argument("--check-a", help="Optional existing Rev A check_report.json for --gate (auto-runs source checks if omitted)")
+    p_diff.add_argument("--check-b", help="Optional existing Rev B check_report.json for --gate (auto-runs source checks if omitted)")
     p_diff.add_argument("--full-json", action="store_true", help="Emit full unabridged diff report JSON on stdout")
     p_diff.set_defaults(func=_cmd_diff)
 
@@ -745,6 +780,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dc.add_argument("--nets", action="append", help="Restrict decoupling analysis to specific power net(s) (comma-separated or repeatable)")
     p_dc.add_argument("--include-signal-nets", action="store_true", help="Include non-power signal nets (XTAL/RF/RST/bus) normally skipped by default")
     p_dc.add_argument("--all-pairs", action="store_true", help="Evaluate all IC-cap Cartesian pairs instead of nearest-IC ownership")
+    p_dc.add_argument("-o", "--output", help="Optional output PNG path for decoupling loop visual overlay")
     p_dc.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
     p_dc.set_defaults(func=_cmd_physics_decoupling)
 

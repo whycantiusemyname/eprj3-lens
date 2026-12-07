@@ -93,6 +93,7 @@ class Pad:
     bot_paste_expansion: Optional[float] = None
     polygon_pts: List[Point2D] = field(default_factory=list)  # board-space mm ring
     is_epad: bool = False  # heuristic or pin name EP/EPAD/GND thermal pad
+    pin_name: str = ""  # schematic symbol pin name from .esch2 when available
 
     @property
     def is_smd(self) -> bool:
@@ -217,6 +218,9 @@ class Component:
     bbox: BBox = (0.0, 0.0, 0.0, 0.0)
     add_into_bom: bool = True
     dnp: bool = False
+    value: str = ""
+    mpn: str = ""
+    pin_names: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
