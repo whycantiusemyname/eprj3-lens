@@ -15,11 +15,19 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.ops import polygonize, unary_union
+from shapely.strtree import STRtree
 
 from ..analysis import analyze_net_3d_stitching, analyze_net_islands
 from ..models import BBox, BoardModel, Component, FootprintDef, GerberLayer, Pad, TextItem
 from ..parsers.excellon import detect_duplicate_drill_files
-from ..spatial import fill_to_polygon, pad_to_polygon, text_approx_bbox, text_bbox_and_center
+from ..spatial import (
+    expand_bbox,
+    fill_to_polygon,
+    pad_to_polygon,
+    text_approx_bbox,
+    text_bbox_and_center,
+    track_to_polygon,
+)
 from .core import CheckContext, Finding, rule
 
 
@@ -537,28 +545,35 @@ def rule_solder_mask_inheritance(ctx: CheckContext) -> List[Finding]:
     id="geometry.via_pad_clearance",
     category="geometry",
     tags=["universal", "geometry", "via"],
-    default_params={"min_ring_to_pad_mm": 0.05},
+    default_params={"min_ring_to_pad_mm": 0.05, "min_ring_to_mask_mm": 0.0},
     default_severity="ERROR",
-    description="Check exact edge-to-edge clearance from both via drill hole and outer copper ring to every non-EPAD SMD pad.",
-    measurement_basis="Exact 2D edge-to-edge Euclidean distance from via drill circle and outer copper ring to every non-EPAD SMD pad polygon.",
+    description="Check exact edge-to-edge clearance from both via drill hole and outer copper ring to every non-EPAD SMD pad and its solder-mask opening.",
+    measurement_basis="Exact 2D edge-to-edge Euclidean distance from via drill circle and outer copper ring to every non-EPAD SMD pad polygon and its effective solder-mask opening (ring_edge - eff_solder_expansion).",
 )
 def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
     board = ctx.board
     min_ring_mm = float(ctx.param("min_ring_to_pad_mm", 0.05))
+    min_ring_to_mask_mm = float(ctx.param("min_ring_to_mask_mm", 0.0))
 
-    smd_pads = [(p, pad_to_polygon(p)) for p in board.pads if p.is_smd and not p.is_epad]
+    smd_pads = [
+        (p, pad_to_polygon(p), _effective_solder_expansion_mm(board, p, 1 if p.layer_id == 1 else 2))
+        for p in board.pads
+        if p.is_smd and not p.is_epad
+    ]
     if not smd_pads or not board.vias:
         return []
+
+    max_pad_mask_exp = max((max(0.0, exp) for _, _, exp in smd_pads), default=0.06)
 
     findings: List[Finding] = []
     for v in board.vias:
         v_pt = Point(v.cx, v.cy)
         hole_r = max(0.0, v.hole_diameter / 2.0)
         outer_r = max(hole_r, v.outer_diameter / 2.0)
-        search_r = outer_r + min_ring_mm + 0.02
+        search_r = outer_r + max(min_ring_mm, max_pad_mask_exp + min_ring_to_mask_mm) + 0.02
         v_outer_poly = v_pt.buffer(max(0.01, outer_r), quad_segs=12)
 
-        for p, pg in smd_pads:
+        for p, pg, eff_solder_exp in smd_pads:
             pb = pg.bounds
             if (
                 v.cx + search_r < pb[0]
@@ -577,6 +592,7 @@ def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
                 drill_dist = center_to_pad - hole_r
                 ring_dist = center_to_pad - outer_r
 
+            ring_to_mask_dist = ring_dist - eff_solder_exp
             same_net = bool(v.net) and (v.net == p.net)
             bb = tuple(pg.union(v_outer_poly).bounds)
 
@@ -659,6 +675,88 @@ def rule_via_pad_clearance(ctx: CheckContext) -> List[Finding]:
                         },
                     )
                 )
+            elif eff_solder_exp >= -5.0 and ring_to_mask_dist < -1e-4:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.via_pad_clearance",
+                        severity="WARNING",
+                        message=(
+                            f"Via {v.via_id} ({v.net or '<no_net>'}) outer copper ring intrudes "
+                            f"{abs(ring_to_mask_dist):.3f} mm into solder-mask opening of non-EPAD SMD pad "
+                            f"{p.designator}.{p.pin_num} ({p.net or '<no_net>'}) "
+                            f"[ring_to_mask={ring_to_mask_dist:.3f} mm, pad_solder_exp={eff_solder_exp:.3f} mm] — "
+                            f"solder thieving / bridging risk!"
+                        ),
+                        location_mm=(v.cx, v.cy),
+                        bbox_mm=bb,
+                        metrics={
+                            "code": "VIA_RING_IN_PAD_MASK",
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "pad_layer_id": p.layer_id,
+                            "pad_net": p.net,
+                            "via_id": v.via_id,
+                            "via_net": v.net,
+                            "same_net": same_net,
+                            "via_xy_mm": [round(v.cx, 3), round(v.cy, 3)],
+                            "pad_xy_mm": [round(p.cx, 3), round(p.cy, 3)],
+                            "via_hole_mm": round(v.hole_diameter, 3),
+                            "via_od_mm": round(v.outer_diameter, 3),
+                            "drill_edge_to_pad_mm": round(drill_dist, 4),
+                            "ring_edge_to_pad_mm": round(ring_dist, 4),
+                            "min_ring_to_pad_mm": round(min_ring_mm, 4),
+                            "pad_solder_expansion_mm": round(eff_solder_exp, 4),
+                            "ring_edge_to_mask_mm": round(ring_to_mask_dist, 4),
+                            "min_ring_to_mask_mm": round(min_ring_to_mask_mm, 4),
+                        },
+                        suggested_view={
+                            "component": p.designator,
+                            "preset": "smt_stencil" if p.layer_id == 1 else "bottom_check",
+                            "highlight_nets": [p.net] if p.net else [],
+                        },
+                    )
+                )
+            elif eff_solder_exp >= -5.0 and min_ring_to_mask_mm > 0.0 and ring_to_mask_dist < min_ring_to_mask_mm - 1e-4:
+                findings.append(
+                    Finding(
+                        rule_id="geometry.via_pad_clearance",
+                        severity="WARNING",
+                        message=(
+                            f"Via {v.via_id} ({v.net or '<no_net>'}) outer copper ring is only "
+                            f"{ring_to_mask_dist:.3f} mm from solder-mask opening of non-EPAD SMD pad "
+                            f"{p.designator}.{p.pin_num} ({p.net or '<no_net>'}) "
+                            f"[ring_to_mask={ring_to_mask_dist:.3f} mm < {min_ring_to_mask_mm:.3f} mm, "
+                            f"pad_solder_exp={eff_solder_exp:.3f} mm]"
+                        ),
+                        location_mm=(v.cx, v.cy),
+                        bbox_mm=bb,
+                        metrics={
+                            "code": "VIA_RING_NEAR_PAD_MASK",
+                            "component": p.designator,
+                            "pin": p.pin_num,
+                            "pad_layer_id": p.layer_id,
+                            "pad_net": p.net,
+                            "via_id": v.via_id,
+                            "via_net": v.net,
+                            "same_net": same_net,
+                            "via_xy_mm": [round(v.cx, 3), round(v.cy, 3)],
+                            "pad_xy_mm": [round(p.cx, 3), round(p.cy, 3)],
+                            "via_hole_mm": round(v.hole_diameter, 3),
+                            "via_od_mm": round(v.outer_diameter, 3),
+                            "drill_edge_to_pad_mm": round(drill_dist, 4),
+                            "ring_edge_to_pad_mm": round(ring_dist, 4),
+                            "min_ring_to_pad_mm": round(min_ring_mm, 4),
+                            "pad_solder_expansion_mm": round(eff_solder_exp, 4),
+                            "ring_edge_to_mask_mm": round(ring_to_mask_dist, 4),
+                            "min_ring_to_mask_mm": round(min_ring_to_mask_mm, 4),
+                        },
+                        suggested_view={
+                            "component": p.designator,
+                            "preset": "smt_stencil" if p.layer_id == 1 else "bottom_check",
+                            "highlight_nets": [p.net] if p.net else [],
+                        },
+                    )
+                )
     return findings
 
 
@@ -709,15 +807,16 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
         if isl is None or isl.island_count == 0:
             continue
 
+        st = stitch_info.get(lid, {})
+        is_stitched = bool(st.get("stitched_to_primary_plane", False))
+        via_stitched_count = int(st.get("via_stitched_count", 0))
+        primary_lid = st.get("primary_plane_layer_id")
+        dead_ids = list(st.get("dead_copper_island_ids") or [])
+        disconn_3d = list(st.get("disconnected_3d_island_ids") or [])
+
         if isl.island_count > 1:
             big_islands = [i for i in isl.islands if i.area_mm2 >= min_island_area]
             if len(big_islands) > 1:
-                st = stitch_info.get(lid, {})
-                is_stitched = bool(st.get("stitched_to_primary_plane", False))
-                via_stitched_count = int(st.get("via_stitched_count", 0))
-                primary_lid = st.get("primary_plane_layer_id")
-                dead_ids = list(st.get("dead_copper_island_ids") or [])
-                disconn_3d = list(st.get("disconnected_3d_island_ids") or [])
                 bridge_blockers = [
                     b for b in isl.island_blockers if str(b.get("context", "")).startswith("islands:")
                 ] or list(isl.island_blockers)
@@ -803,16 +902,25 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
                 bn_blockers = [
                     b for b in isl.island_blockers if b.get("context") == f"bottleneck:#{i.island_id}"
                 ]
+                neck_msg = (
+                    f"Auxiliary {net_name} island #{i.island_id} on {lname} has narrow neck "
+                    f"({i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm) at "
+                    f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm, "
+                    f"via-stitched ({via_stitched_count} via(s)) to unbroken primary {net_name} plane on L{primary_lid} "
+                    f"[minor branch: {i.minor_subisland_vias} vias, {i.minor_subisland_pads} pads]"
+                    if is_stitched
+                    else (
+                        f"{net_name} island #{i.island_id} on {lname} has hair-thin pseudo-connection neck "
+                        f"({i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm) at "
+                        f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm "
+                        f"[minor branch: {i.minor_subisland_vias} vias, {i.minor_subisland_pads} pads]"
+                    )
+                )
                 findings.append(
                     Finding(
                         rule_id="geometry.gnd_islands",
-                        severity="WARNING",
-                        message=(
-                            f"{net_name} island #{i.island_id} on {lname} has hair-thin pseudo-connection neck "
-                            f"({i.min_bridge_width_mm:.2f} mm < {neck_thresh:.2f} mm) at "
-                            f"({i.bottleneck_xy[0]:.2f}, {i.bottleneck_xy[1]:.2f}) mm "
-                            f"[minor branch: {i.minor_subisland_vias} vias, {i.minor_subisland_pads} pads]"
-                        ),
+                        severity="INFO" if is_stitched else "WARNING",
+                        message=neck_msg,
                         location_mm=i.bottleneck_xy,
                         bbox_mm=tuple(i.bbox),
                         metrics={
@@ -821,6 +929,9 @@ def rule_gnd_islands(ctx: CheckContext) -> List[Finding]:
                             "net": net_name,
                             "layer_id": lid,
                             "island_id": i.island_id,
+                            "stitched_to_primary_plane": is_stitched,
+                            "primary_plane_layer_id": primary_lid,
+                            "via_stitched_count": via_stitched_count,
                             "min_bridge_width_mm": round(i.min_bridge_width_mm, 3),
                             "neck_threshold_mm": round(neck_thresh, 3),
                             "minor_subisland_area_mm2": round(i.minor_subisland_area_mm2, 3)
@@ -1436,9 +1547,18 @@ def _check_solder_mask_side(
         mask_geom = Polygon()  # Layer file exists with 0 openings -> 0.0% opening coverage!
 
     min_exp = float(ctx.param("min_expansion_mm", 0.015))
+    min_mask_dam_mm = float(ctx.param("min_mask_dam_mm", 0.0))
+    min_trace_to_mask_mm = float(ctx.param("min_trace_to_mask_mm", 0.0))
     board = ctx.board
     side_label = "TOP" if side == 1 else "BOT"
     findings: List[Finding] = []
+
+    mask_polys: List[Polygon] = [
+        mp for mp in _extract_polygons(mask_geom) if not mp.is_empty and mp.area > 1e-5
+    ]
+    mask_tree = STRtree(mask_polys) if mask_polys else None
+    pad_entries: List[Dict[str, Any]] = []
+    mp_to_pad_entries: Dict[int, List[int]] = {}
 
     for p in board.pads:
         if not _is_checkable_solder_mask_pad(p, side):
@@ -1458,6 +1578,39 @@ def _check_solder_mask_side(
             if exp_ring.area > 1e-6
             else mask_exp_cov
         )
+
+        # Map this pad to its overlapping connected Gerber mask polygon(s)
+        eff_exp = max(0.0, _effective_solder_expansion_mm(board, p, side))
+        eff_mask_poly = pad_to_polygon(p, expansion_mm=eff_exp)
+        best_mp_idx: Optional[int] = None
+        best_inter_area = 0.0
+        overlapping_mp_idxs: set[int] = set()
+        if mask_tree is not None:
+            for raw_idx in mask_tree.query(pg):
+                mp_i = int(raw_idx)
+                mp = mask_polys[mp_i]
+                if not mp.intersects(pg):
+                    continue
+                ia = float(mp.intersection(pg).area)
+                if ia > 1e-4:
+                    overlapping_mp_idxs.add(mp_i)
+                    if ia > best_inter_area:
+                        best_inter_area = ia
+                        best_mp_idx = mp_i
+        entry_idx = len(pad_entries)
+        pad_entries.append(
+            {
+                "pad": p,
+                "pg": pg,
+                "eff_exp": eff_exp,
+                "eff_mask_poly": eff_mask_poly,
+                "mp_idx": best_mp_idx,
+                "mp_idxs": overlapping_mp_idxs,
+                "local_mask": None,
+            }
+        )
+        for mp_i in overlapping_mp_idxs:
+            mp_to_pad_entries.setdefault(mp_i, []).append(entry_idx)
 
         if mask_cov < 0.96:
             findings.append(
@@ -1511,14 +1664,268 @@ def _check_solder_mask_side(
                     suggested_view={"component": p.designator, "preset": preset},
                 )
             )
-    # Deterministic via-tenting statistics & unexpected opening check on explicitly tented vias
+
+    # Resolve each pad's bounded local Gerber mask opening (never leaks across a gang/merged bus)
+    for entry in pad_entries:
+        mp_i = entry["mp_idx"]
+        if mp_i is None:
+            continue
+        mp = mask_polys[mp_i]
+        p = entry["pad"]
+        eff_exp = entry["eff_exp"]
+        eff_poly = entry["eff_mask_poly"]
+        if len(mp_to_pad_entries.get(mp_i, ())) > 1 or mp.area > max(eff_poly.area * 6.0, 4.0):
+            clip_win = pad_to_polygon(p, expansion_mm=max(eff_exp, 0.05) + 0.20)
+            clipped = mp.intersection(clip_win)
+            entry["local_mask"] = clipped if (clipped is not None and not clipped.is_empty) else None
+        else:
+            entry["local_mask"] = mp
+
+    # Check A: Different-net solder-mask dam / merged opening
+    # Restricted strictly to:
+    #   1) Cross-component different-net pad pairs;
+    #   2) Same-component EPAD <-> different-net peripheral pin pairs.
+    eligible_indices = [
+        idx for idx, e in enumerate(pad_entries) if e["pad"].net and e["mp_idx"] is not None
+    ]
+    if len(eligible_indices) >= 2:
+        elig_geoms = [pad_entries[idx]["eff_mask_poly"] for idx in eligible_indices]
+        elig_tree = STRtree(elig_geoms)
+        max_eff_exp = max(pad_entries[idx]["eff_exp"] for idx in eligible_indices)
+        pair_search_margin = max(min_mask_dam_mm, 0.25) + max_eff_exp + 0.25
+
+        for pos_a, idx_a in enumerate(eligible_indices):
+            ea = pad_entries[idx_a]
+            pa = ea["pad"]
+            q_box = sbox(*expand_bbox(ea["eff_mask_poly"].bounds, pair_search_margin))
+            for raw_pos_b in elig_tree.query(q_box):
+                pos_b = int(raw_pos_b)
+                if pos_b <= pos_a:
+                    continue
+                idx_b = eligible_indices[pos_b]
+                eb = pad_entries[idx_b]
+                pb = eb["pad"]
+                if pa.net == pb.net:
+                    continue
+                if pa.designator != pb.designator:
+                    pair_kind = "cross_component"
+                elif pa.is_epad != pb.is_epad:
+                    pair_kind = "epad_to_pin"
+                else:
+                    continue
+
+                if pair_kind == "epad_to_pin" and pb.is_epad and not pa.is_epad:
+                    e1, e2 = eb, ea
+                else:
+                    e1, e2 = ea, eb
+                p1, p2 = e1["pad"], e2["pad"]
+                pad_a_id = f"{p1.designator}.{p1.pin_num}"
+                pad_b_id = f"{p2.designator}.{p2.pin_num}"
+                pair_bb = tuple(e1["pg"].union(e2["pg"]).bounds)
+                mid_xy = ((p1.cx + p2.cx) / 2.0, (p1.cy + p2.cy) / 2.0)
+
+                common_mps = e1["mp_idxs"] & e2["mp_idxs"]
+                lm1 = e1["local_mask"]
+                lm2 = e2["local_mask"]
+                is_local_merge = False
+                if common_mps:
+                    if any(len(mp_to_pad_entries.get(mp_c, ())) <= 2 for mp_c in common_mps):
+                        is_local_merge = True
+                    elif lm1 is not None and lm2 is not None and lm1.intersects(lm2):
+                        is_local_merge = True
+
+                if is_local_merge:
+                    findings.append(
+                        Finding(
+                            rule_id=rule_id,
+                            severity="ERROR",
+                            message=(
+                                f"Real Gerber {role} solder-mask opening merges different-net {side_label} pads "
+                                f"{pad_a_id} ({p1.net}) and {pad_b_id} ({p2.net}) (solder-mask dam = 0.000 mm)!"
+                            ),
+                            location_mm=mid_xy,
+                            bbox_mm=pair_bb,
+                            metrics={
+                                "code": "GERBER_MASK_OPENING_MERGED",
+                                "side": side_label,
+                                "gerber_role": role,
+                                "pair_kind": pair_kind,
+                                "component": p1.designator,
+                                "other_component": p2.designator,
+                                "pad_a": pad_a_id,
+                                "pad_b": pad_b_id,
+                                "net_a": p1.net,
+                                "net_b": p2.net,
+                                "dam_mm": 0.0,
+                            },
+                            suggested_view={
+                                "component": (
+                                    f"{p1.designator},{p2.designator}"
+                                    if p1.designator != p2.designator
+                                    else p1.designator
+                                ),
+                                "preset": preset,
+                            },
+                        )
+                    )
+                elif min_mask_dam_mm > 0.0 and not common_mps:
+                    g1 = lm1 if lm1 is not None else e1["eff_mask_poly"]
+                    g2 = lm2 if lm2 is not None else e2["eff_mask_poly"]
+                    dam_mm = float(g1.distance(g2))
+                    if dam_mm < min_mask_dam_mm - 1e-4:
+                        findings.append(
+                            Finding(
+                                rule_id=rule_id,
+                                severity="WARNING",
+                                message=(
+                                    f"Real Gerber {role} solder-mask dam between different-net {side_label} pads "
+                                    f"{pad_a_id} ({p1.net}) and {pad_b_id} ({p2.net}) is too narrow "
+                                    f"({dam_mm:.3f} mm < {min_mask_dam_mm:.3f} mm)"
+                                ),
+                                location_mm=mid_xy,
+                                bbox_mm=pair_bb,
+                                metrics={
+                                    "code": "GERBER_MASK_DAM_TOO_NARROW",
+                                    "side": side_label,
+                                    "gerber_role": role,
+                                    "pair_kind": pair_kind,
+                                    "component": p1.designator,
+                                    "other_component": p2.designator,
+                                    "pad_a": pad_a_id,
+                                    "pad_b": pad_b_id,
+                                    "net_a": p1.net,
+                                    "net_b": p2.net,
+                                    "dam_mm": round(dam_mm, 4),
+                                    "min_mask_dam_mm": round(min_mask_dam_mm, 4),
+                                },
+                                suggested_view={
+                                    "component": (
+                                        f"{p1.designator},{p2.designator}"
+                                        if p1.designator != p2.designator
+                                        else p1.designator
+                                    ),
+                                    "preset": preset,
+                                },
+                            )
+                        )
+
+    # Check B: Different-net copper trace exposed in / too close to pad's local Gerber mask opening
+    # (Passing min_trace_to_mask_mm < 0 explicitly disables Check B, e.g. for legacy unrouted synthetic fixtures.)
+    side_tracks = [t for t in board.tracks if t.layer_id == side and t.net]
+    if min_trace_to_mask_mm >= 0.0 and side_tracks and pad_entries:
+        max_track_half_w = max((t.width / 2.0 for t in side_tracks), default=0.25)
+        track_query_margin = max(min_trace_to_mask_mm, 0.0) + max_track_half_w + 0.05
+        track_poly_cache: Dict[int, Polygon] = {}
+
+        def _get_track_poly(tr: Any) -> Polygon:
+            tid = id(tr)
+            poly = track_poly_cache.get(tid)
+            if poly is None:
+                poly = track_to_polygon(tr)
+                track_poly_cache[tid] = poly
+            return poly
+
+        for entry in pad_entries:
+            p = entry["pad"]
+            local_mask = entry["local_mask"]
+            if not p.net or local_mask is None or local_mask.is_empty:
+                continue
+            cand_tracks = ctx.spatial.query_tracks(expand_bbox(local_mask.bounds, track_query_margin))
+            by_net: Dict[str, List[Any]] = {}
+            for tr in cand_tracks:
+                if tr.layer_id != side or not tr.net or tr.net == p.net:
+                    continue
+                by_net.setdefault(tr.net, []).append(tr)
+            if not by_net:
+                continue
+
+            pad_label = f"{p.designator}.{p.pin_num}"
+            for trace_net in sorted(by_net.keys()):
+                t_geoms = [_get_track_poly(tr) for tr in by_net[trace_net]]
+                hit_geoms = [tg for tg in t_geoms if local_mask.intersects(tg)]
+                exposed_area = 0.0
+                inter_geom = None
+                if hit_geoms:
+                    hit_union = unary_union(hit_geoms) if len(hit_geoms) > 1 else hit_geoms[0]
+                    inter_geom = local_mask.intersection(hit_union)
+                    if inter_geom is not None and not inter_geom.is_empty:
+                        exposed_area = float(inter_geom.area)
+
+                if exposed_area > 0.001:
+                    rep_pt = inter_geom.representative_point() if inter_geom is not None else Point(p.cx, p.cy)
+                    hit_bb = tuple(local_mask.union(inter_geom).bounds) if inter_geom is not None else tuple(local_mask.bounds)
+                    findings.append(
+                        Finding(
+                            rule_id=rule_id,
+                            severity="ERROR",
+                            message=(
+                                f"Different-net {side_label} trace '{trace_net}' is exposed inside real Gerber {role} "
+                                f"mask opening of pad {pad_label} ({p.net}) (exposed={exposed_area:.4f} mm²) — "
+                                f"solder bridging risk!"
+                            ),
+                            location_mm=(float(rep_pt.x), float(rep_pt.y)),
+                            bbox_mm=hit_bb,
+                            metrics={
+                                "code": "GERBER_TRACE_EXPOSED_IN_MASK",
+                                "side": side_label,
+                                "gerber_role": role,
+                                "component": p.designator,
+                                "pin": p.pin_num,
+                                "pad": pad_label,
+                                "pad_net": p.net,
+                                "trace_net": trace_net,
+                                "exposed_area_mm2": round(exposed_area, 4),
+                            },
+                            suggested_view={
+                                "component": p.designator,
+                                "preset": preset,
+                                "highlight_nets": [trace_net, p.net],
+                            },
+                        )
+                    )
+                elif min_trace_to_mask_mm > 0.0:
+                    min_dist = min(float(local_mask.distance(tg)) for tg in t_geoms)
+                    if min_dist < min_trace_to_mask_mm - 1e-4:
+                        findings.append(
+                            Finding(
+                                rule_id=rule_id,
+                                severity="WARNING",
+                                message=(
+                                    f"Different-net {side_label} trace '{trace_net}' is only {min_dist:.3f} mm from "
+                                    f"real Gerber {role} mask opening of pad {pad_label} ({p.net}) "
+                                    f"(< {min_trace_to_mask_mm:.3f} mm)"
+                                ),
+                                location_mm=(p.cx, p.cy),
+                                bbox_mm=tuple(local_mask.bounds),
+                                metrics={
+                                    "code": "GERBER_TRACE_NEAR_MASK_OPENING",
+                                    "side": side_label,
+                                    "gerber_role": role,
+                                    "component": p.designator,
+                                    "pin": p.pin_num,
+                                    "pad": pad_label,
+                                    "pad_net": p.net,
+                                    "trace_net": trace_net,
+                                    "clearance_mm": round(min_dist, 4),
+                                    "min_trace_to_mask_mm": round(min_trace_to_mask_mm, 4),
+                                },
+                                suggested_view={
+                                    "component": p.designator,
+                                    "preset": preset,
+                                    "highlight_nets": [trace_net, p.net],
+                                },
+                            )
+                        )
+
+    # Check C: Deterministic via-tenting statistics & unexpected opening check on explicitly tented vias
+    # (Only EPADs are exempted from unexpected-opening warnings on tented vias)
     if board.vias:
-        same_side_pad_geoms = [
+        same_side_epad_geoms = [
             pad_to_polygon(p, expansion_mm=max(0.0, _effective_solder_expansion_mm(board, p, side)))
             for p in board.pads
-            if p.layer_id in (side, 12)
+            if p.layer_id in (side, 12) and p.is_epad
         ]
-        pad_mask_union = unary_union(same_side_pad_geoms) if same_side_pad_geoms else None
+        epad_mask_union = unary_union(same_side_epad_geoms) if same_side_epad_geoms else None
         rule_via_exp = (
             board.design_rules.solder_via_top_expan_mm
             if side == 1
@@ -1546,8 +1953,8 @@ def _check_solder_mask_side(
                 and ((v.outer_diameter / 2.0) + eff_via_exp <= 1e-6)
             )
             if explicitly_tented and has_opening:
-                inside_pad = bool(pad_mask_union is not None and pad_mask_union.intersects(v_probe))
-                if not inside_pad:
+                inside_epad = bool(epad_mask_union is not None and epad_mask_union.intersects(v_probe))
+                if not inside_epad:
                     unexpected_openings.append((v, float(eff_via_exp), inter_area))
 
         via_tented_pct = round(100.0 * tented_vias / len(board.vias), 1)
@@ -1591,10 +1998,14 @@ def _check_solder_mask_side(
     id="gerber.solder_mask_top",
     category="gerber",
     tags=["universal", "gerber", "solder_mask"],
-    default_params={"min_expansion_mm": 0.015},
+    default_params={
+        "min_expansion_mm": 0.015,
+        "min_mask_dam_mm": 0.0,
+        "min_trace_to_mask_mm": 0.0,
+    },
     default_severity="ERROR",
-    description="Verify real Gerber GTS top solder mask opening coverage, pad expansion, and via-tenting consistency.",
-    measurement_basis="Shapely area ratio of real Gerber GTS openings over top SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), plus deterministic via-tenting stats and unexpected-opening check on explicitly tented vias.",
+    description="Verify real Gerber GTS top solder mask opening coverage, pad expansion, cross-layer mask dams/trace exposure, and via-tenting consistency.",
+    measurement_basis="Shapely area ratio of real Gerber GTS openings over top SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), cross-component and EPAD-to-pin different-net solder-mask dam/merge check, same-layer different-net trace exposure/clearance vs local GTS opening, plus deterministic via-tenting stats and unexpected-opening check on non-EPAD tented vias.",
 )
 def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(
@@ -1612,10 +2023,14 @@ def rule_gerber_solder_mask_top(ctx: CheckContext) -> List[Finding]:
     id="gerber.solder_mask_bottom",
     category="gerber",
     tags=["universal", "gerber", "solder_mask"],
-    default_params={"min_expansion_mm": 0.015},
+    default_params={
+        "min_expansion_mm": 0.015,
+        "min_mask_dam_mm": 0.0,
+        "min_trace_to_mask_mm": 0.0,
+    },
     default_severity="ERROR",
-    description="Verify real Gerber GBS bottom solder mask opening coverage, pad expansion, and via-tenting consistency.",
-    measurement_basis="Shapely area ratio of real Gerber GBS openings over bottom SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), plus deterministic via-tenting stats and unexpected-opening check on explicitly tented vias.",
+    description="Verify real Gerber GBS bottom solder mask opening coverage, pad expansion, cross-layer mask dams/trace exposure, and via-tenting consistency.",
+    measurement_basis="Shapely area ratio of real Gerber GBS openings over bottom SMD/PTH copper pads (>= 96%), outer min_expansion_mm ring (>= 80%), cross-component and EPAD-to-pin different-net solder-mask dam/merge check, same-layer different-net trace exposure/clearance vs local GBS opening, plus deterministic via-tenting stats and unexpected-opening check on non-EPAD tented vias.",
 )
 def rule_gerber_solder_mask_bottom(ctx: CheckContext) -> List[Finding]:
     return _check_solder_mask_side(

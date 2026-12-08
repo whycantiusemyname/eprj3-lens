@@ -11,3 +11,17 @@ rules:
     params:
       min_hole_mm: 0.30
       min_od_mm: 0.55
+  geometry.via_pad_clearance:
+    enabled: true
+    params:
+      min_ring_to_mask_mm: 0.08
+  gerber.solder_mask_top:
+    enabled: true
+    params:
+      min_mask_dam_mm: 0.10
+      min_trace_to_mask_mm: 0.08
+  gerber.solder_mask_bottom:
+    enabled: true
+    params:
+      min_mask_dam_mm: 0.10
+      min_trace_to_mask_mm: 0.08

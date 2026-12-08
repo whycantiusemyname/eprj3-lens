@@ -176,8 +176,8 @@ def parse_layer_spec(spec: str) -> Dict[str, float]:
 def parse_halo_spec(spec: Optional[str]) -> Dict[str, float]:
     """Parse deterministic geometric offset halo spec.
 
-    Supports both ``kind:mm`` (e.g. ``pad:0.15,outline:0.35,stiffener:0.80``)
-    and ``kind:[+-]mm[:#hexcolor]`` (e.g. ``outline:-0.5:#ff5252,pad:+0.15:#00d9ff``).
+    Supports both ``kind:mm`` (e.g. ``pad:0.15,mask:0.15,outline:0.35,stiffener:0.80``)
+    and ``kind:[+-]mm[:#hexcolor]`` (e.g. ``outline:-0.5:#ff5252,mask:+0.15:#00e5ff``).
     """
     out: Dict[str, float] = {}
     if not spec:
@@ -193,8 +193,8 @@ def parse_halo_spec(spec: Optional[str]) -> Dict[str, float]:
             raise ValueError(f"Halo item '{item}' must be 'kind:mm' or 'kind:mm:#hexcolor'")
         kind, val = parts[0], parts[1]
         k = kind.lower()
-        if k not in ("pad", "outline", "stiffener", "via"):
-            raise ValueError(f"Unknown halo kind '{kind}'. Supported: pad, outline, stiffener, via")
+        if k not in ("pad", "mask", "outline", "stiffener", "via"):
+            raise ValueError(f"Unknown halo kind '{kind}'. Supported: pad, mask, outline, stiffener, via")
         if len(parts) == 3 and parts[2] and not parts[2].startswith("#"):
             raise ValueError(f"Invalid halo color '{parts[2]}' in '{item}'; expected '#rrggbb'")
         out[k] = max(0.01, abs(float(val)))

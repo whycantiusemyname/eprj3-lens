@@ -40,6 +40,8 @@ def _is_gerber_filename(name: str) -> bool:
 
 def load_gerber_pack(path: str | Path) -> FabPack:
     """Load Gerber layers & Excellon drills from a .zip file or directory."""
+    if path is None or not str(path).strip():
+        raise FileNotFoundError("Gerber pack path must not be empty")
     p = Path(path)
     pack = FabPack(source_path=str(p))
 
@@ -55,7 +57,10 @@ def load_gerber_pack(path: str | Path) -> FabPack:
                     entries.append((info.filename, text))
     elif p.is_dir():
         for fp in sorted(p.rglob("*")):
-            if not fp.is_file():
+            try:
+                if not fp.is_file():
+                    continue
+            except OSError:
                 continue
             fname = fp.name
             if _is_drill_filename(fname) or _is_gerber_filename(fname):

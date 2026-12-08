@@ -239,16 +239,33 @@ def resolve_focus_bbox(
         return expand_bbox(bbox, margin_mm), f"bbox({bbox[0]:.2f},{bbox[1]:.2f},{bbox[2]:.2f},{bbox[3]:.2f})"
 
     if component:
-        comp = board.components.get(component)
-        if comp is None:
-            # Case-insensitive lookup
-            for k, c in board.components.items():
-                if k.upper() == component.upper():
-                    comp = c
-                    break
-        if comp is None:
+        tokens = [t.strip() for t in str(component).split(",") if t.strip()]
+        if not tokens:
             raise ValueError(f"Component '{component}' not found. Available sample: {list(board.components.keys())[:15]}")
-        return expand_bbox(comp.bbox, margin_mm), f"component:{comp.designator}"
+        upper_map = {k.upper(): c for k, c in board.components.items()}
+        matched: List[Component] = []
+        missing: List[str] = []
+        seen: set[str] = set()
+        for tok in tokens:
+            comp = board.components.get(tok) or upper_map.get(tok.upper())
+            if comp is None:
+                missing.append(tok)
+            elif comp.designator not in seen:
+                seen.add(comp.designator)
+                matched.append(comp)
+        if missing:
+            if len(tokens) == 1:
+                raise ValueError(f"Component '{tokens[0]}' not found. Available sample: {list(board.components.keys())[:15]}")
+            raise ValueError(f"Component(s) {', '.join(missing)} not found. Available sample: {list(board.components.keys())[:15]}")
+        if len(matched) == 1:
+            return expand_bbox(matched[0].bbox, margin_mm), f"component:{matched[0].designator}"
+        union_bb: BBox = (
+            min(c.bbox[0] for c in matched),
+            min(c.bbox[1] for c in matched),
+            max(c.bbox[2] for c in matched),
+            max(c.bbox[3] for c in matched),
+        )
+        return expand_bbox(union_bb, margin_mm), f"components:{','.join(c.designator for c in matched)}"
 
     if net:
         xs: List[float] = []

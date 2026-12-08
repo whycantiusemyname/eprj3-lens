@@ -1006,12 +1006,39 @@ def _render_gerber_stackup(
     return canvas
 
 
+def _parse_halo_colors(spec: Optional[str]) -> Dict[str, RGBA]:
+    """Extract optional #rrggbb colors from a halo spec string."""
+    colors: Dict[str, RGBA] = {}
+    if not spec:
+        return colors
+    for raw_item in spec.split(","):
+        item = raw_item.strip()
+        if not item or ":" not in item:
+            continue
+        parts = [p.strip() for p in item.split(":")]
+        if len(parts) == 3 and parts[2].startswith("#"):
+            hex_s = parts[2][1:]
+            if len(hex_s) == 6:
+                try:
+                    colors[parts[0].lower()] = (
+                        int(hex_s[0:2], 16),
+                        int(hex_s[2:4], 16),
+                        int(hex_s[4:6], 16),
+                        225,
+                    )
+                except ValueError:
+                    pass
+    return colors
+
+
 def _draw_halos(
     canvas: Image.Image,
     vp: _Viewport,
     board: BoardModel,
     halos: Dict[str, float],
     legend_items: List[Tuple[str, RGBA]],
+    halo_colors: Optional[Dict[str, RGBA]] = None,
+    visible_sides: Optional[set] = None,
 ) -> Image.Image:
     """Draw pure deterministic geometric clearance offset reference dashed rings (zero guessing)."""
     if not halos:
@@ -1019,20 +1046,53 @@ def _draw_halos(
     hlayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
     hd = ImageDraw.Draw(hlayer, "RGBA")
     win = vp.bbox
+    custom_colors = halo_colors or {}
 
     if "pad" in halos:
         d = halos["pad"]
-        col: RGBA = (90, 232, 255, 220)
+        col: RGBA = custom_colors.get("pad", (90, 232, 255, 220))
         for p in board.pads:
+            if visible_sides is not None and p.layer_id != 12 and p.layer_id not in visible_sides:
+                continue
             pg = pad_to_polygon(p, expansion_mm=d)
             if not bbox_intersects(pg.bounds, win):
                 continue
             _draw_dashed_polyline(hd, vp, list(pg.exterior.coords), width_px=2, color=col, dash_px=6, gap_px=4)
         legend_items.append((f"Halo: Pad +{d:.2f} mm", col))
 
+    if "mask" in halos:
+        d = halos["mask"]
+        col_m: RGBA = custom_colors.get("mask", (0, 229, 255, 225))
+        for p in board.pads:
+            if p.layer_id == 12 and not p.plated:
+                continue
+            if visible_sides is not None and p.layer_id != 12 and p.layer_id not in visible_sides:
+                continue
+            side = 2 if (p.layer_id == 2 or (visible_sides == {2} and p.layer_id == 12)) else 1
+            if side == 1:
+                raw_exp = (
+                    p.top_solder_expansion
+                    if p.top_solder_expansion is not None
+                    else board.design_rules.solder_pad_top_expan_mm
+                )
+            else:
+                raw_exp = (
+                    p.bot_solder_expansion
+                    if p.bot_solder_expansion is not None
+                    else board.design_rules.solder_pad_bot_expan_mm
+                )
+            if raw_exp is not None and raw_exp < -5.0:
+                continue
+            eff_mask_exp = raw_exp if raw_exp is not None else 0.0508
+            pg = pad_to_polygon(p, expansion_mm=eff_mask_exp + d)
+            if not bbox_intersects(pg.bounds, win):
+                continue
+            _draw_dashed_polyline(hd, vp, list(pg.exterior.coords), width_px=2, color=col_m, dash_px=6, gap_px=4)
+        legend_items.append((f"Halo: Mask +{d:.2f} mm", col_m))
+
     if "via" in halos:
         d = halos["via"]
-        col_v: RGBA = (255, 210, 80, 220)
+        col_v: RGBA = custom_colors.get("via", (255, 210, 80, 220))
         for v in board.vias:
             r = v.outer_diameter / 2.0 + d
             if not bbox_intersects((v.cx - r, v.cy - r, v.cx + r, v.cy + r), win):
@@ -1046,7 +1106,7 @@ def _draw_halos(
 
     if "outline" in halos and board.board_outline:
         d = halos["outline"]
-        col_o: RGBA = (255, 118, 225, 235)
+        col_o: RGBA = custom_colors.get("outline", (255, 118, 225, 235))
         for ring in board.board_outline:
             if len(ring) >= 4:
                 poly = Polygon(ring)
@@ -1060,7 +1120,7 @@ def _draw_halos(
 
     if "stiffener" in halos and board.stiffener_outlines:
         d = halos["stiffener"]
-        col_s: RGBA = (255, 84, 102, 235)
+        col_s: RGBA = custom_colors.get("stiffener", (255, 84, 102, 235))
         for ring in board.stiffener_outlines:
             if len(ring) >= 2:
                 band = LineString(ring).buffer(d, quad_segs=6)
@@ -2424,16 +2484,6 @@ def _render_single_panel(
         )
         subtitle = f"Board: {board.title} | Focus: {focus_label} | Layers: {layer_desc}" + (" | MIRRORED" if options.flip_x else "")
 
-    # =========================================================================
-    # Pure-Fact Geometric Offset Halos (--halo pad:0.15,outline:0.35,stiffener:0.80)
-    # =========================================================================
-    halos = parse_halo_spec(options.halo_spec)
-    if halos:
-        canvas = _draw_halos(canvas, vp, board, halos, legend_items)
-
-    # =========================================================================
-    # Pure-Fact Annotations (--annotate or default smart labels, filtered by visible board side)
-    # =========================================================================
     has_top_layers = any(
         layer_opacities.get(k, 0.0) > 0.0
         for k in ("TOP_COPPER", "TOP_POUR", "PADS_TOP", "TOP_SOLDER_MASK", "TOP_PASTE_MASK", "TOP_SILK")
@@ -2449,6 +2499,25 @@ def _render_single_panel(
         visible_sides = {1}
     elif options.flip_x and has_bot_layers:
         visible_sides = {2}
+
+    # =========================================================================
+    # Pure-Fact Geometric Offset Halos (--halo pad:0.15,mask:0.15,outline:0.35,stiffener:0.80)
+    # =========================================================================
+    halos = parse_halo_spec(options.halo_spec)
+    if halos:
+        canvas = _draw_halos(
+            canvas,
+            vp,
+            board,
+            halos,
+            legend_items,
+            halo_colors=_parse_halo_colors(options.halo_spec),
+            visible_sides=visible_sides,
+        )
+
+    # =========================================================================
+    # Pure-Fact Annotations (--annotate or default smart labels, filtered by visible board side)
+    # =========================================================================
 
     if options.annotate_spec:
         ann_set = parse_annotate_spec(options.annotate_spec)

@@ -98,6 +98,7 @@ eprj3-lens view <project> -o u1_microscope.png \
   --annotate "pin1,pin_num,cpl_arrow,gto_strokes" \
   --gerber fab/Gerber.zip --cpl fab/CPL.csv
 ```
+   - `--halo` 中 `pad:+X` 从焊盘铜边外扩、`mask:+X`（如 `mask:+0.15:#00e5ff`）从焊盘有效阻焊开窗边缘外扩，可直接核验阻焊桥间距；`--focus` 支持逗号分隔多器件并集视野（如 `--focus U1,U2`）。
 2. **底面翻转真实视角（`--preset bottom_check --flip`，杜绝底层器件镜像错觉）**：
 ```bash
 eprj3-lens view <project> -o bottom_mirrored.png \
@@ -166,7 +167,7 @@ eprj3-lens diff <rev_a_project> <rev_b_project> \
 
 > **真实基准教训**：多缺陷板（如 `H-02`：TOP 锡膏漏窗 + BOT QFN 丝印 1 脚点反向 + TOP 0402 丝印归属歧义）中，大量模型在 `check` 抓出第 1 个确定性错误后便提前停手，导致 Recall 骤降。**发现任意 1 个缺陷后绝不可提前终止！** 签发 `PASS`/`FAIL` 前必须逐项打钩走完以下 6 个正交域：
 
-1. **[ ] 确定性规则与生产包域（`check`）**：核对全部 `FAIL` / `WARN` 规则（尤其 `gerber.paste_coverage`、`gerber.solder_mask_top/bottom`、`geometry.via_pad_clearance`、`file.ghost_writeback`、`file.wrong_layer_paste`、`fab.bom_cpl_consistency`），必要时查阅 `<out_dir>/check_report.json`。
+1. **[ ] 确定性规则与生产包域（`check`）**：核对全部 `FAIL` / `WARN` 规则（尤其 `gerber.paste_coverage`、`gerber.solder_mask_top/bottom`、`geometry.via_pad_clearance`、`file.ghost_writeback`、`file.wrong_layer_paste`、`fab.bom_cpl_consistency`），必要时查阅 `<out_dir>/check_report.json`。黑/白阻焊油墨或 FPC 覆盖膜阻焊桥宽可通过 `--param gerber.solder_mask_top.min_mask_dam_mm=...` 按工艺调参，柔性板/QFN 的 EPAD 阻焊桥收窄时需同步缩铜与缩开窗。
 2. **[ ] 全板有源/极性器件 1 脚与丝印标识域（`view --contact-sheet --focus-group active_ics` + `polarized`）**：亲眼核对**顶面 + 底面（自动镜像）**每一颗 `U*/IC*/Q*/D*/LED*` 及极性电容的丝印 Pin-1 圆点/缺口/极性杠是否与物理 `P1` 焊盘一致（不放过背面 QFN/DFN/SOT/MOSFET）。
 3. **[ ] CPL 贴片旋转角与同型器件一致性域（`--cpl` + `cpl_arrow`）**：结合 `CPL.csv` 与 `.epcb2` 封装角度，核对每颗有源/极性器件的 `CPL: XXX.X°` 箭头方向与同封装同向器件/物理 Pin-1 朝向（重点排查 `0°` vs `90°`/`180°`/`270°` 跳变，切勿把相对差异归错器件——必须锚定 `.epcb2` 实体角度！）。
 4. **[ ] 密排阻容丝印位号归属域（`top_check` / `bottom_check --flip` + `slice`）**：检查顶/底面密排小封装（`R*`/`C*`/`L*`/`FB*` 0402/0603）位号文字是否漂移到相邻器件旁导致贴装/返修归属歧义（尤其检查距自身本体比距邻居更远的位号）。
@@ -194,6 +195,9 @@ eprj3-lens physics decoupling <project> --profile jlc-fpc --nets +3V3,VBUS -o ou
 
 ### 5.2 15 行写出项目专属确定性断言（`--rules` 插件）
 复用 `CheckContext` 的 4 个只读 Fixture（`board` / `spatial` / `fab` / `physics`），参见 `examples/custom_rules_demo.py`：
+- **速查 `CheckContext` 光绘与几何 API**：`ctx.fab.gerbers["GTS"]` 取原始 `GerberLayer` 图元；
+- `ctx.fab_geom("GTS")` 返回带缓存的真实光绘 Shapely 多边形（已处理暗/亮极性）；
+- 搭配 `from eprj3_lens.spatial import pad_to_polygon, track_to_polygon, via_to_polygon` 即可跨层精确量距与求交。
 ```python
 from eprj3_lens.rules import CheckContext, Finding, rule
 
