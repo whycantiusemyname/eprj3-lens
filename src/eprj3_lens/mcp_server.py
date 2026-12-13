@@ -164,8 +164,6 @@ def create_mcp_server():
             )
             if (cp.is_file() and cp.suffix.lower() == ".zip") or is_gerber_dir:
                 compare_fab = load_fab_pack(cp)
-                if fab is None:
-                    fab = compare_fab
             else:
                 compare_board = parse_eprj3(cp)
         bb = tuple(focus_bbox_mm) if (focus_bbox_mm and len(focus_bbox_mm) == 4) else None

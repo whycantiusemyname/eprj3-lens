@@ -237,7 +237,7 @@ class _NetCopperGraph:
     ) -> Tuple[float, List[Point2D]]:
         """Compute shortest 3D physical copper path (mm) and its 2D polyline between ``p1_mm`` and ``p2_mm``."""
         if self.n_nodes == 0:
-            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]), [p1_mm, p2_mm]
+            return math.inf, []
 
         if _is_large_pad(p1_pad):
             assert p1_pad is not None
@@ -254,7 +254,7 @@ class _NetCopperGraph:
             s2 = [n2] if n2 is not None else []
 
         if not s1 or not s2:
-            return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm, [p1_mm, p2_mm]
+            return math.inf, []
         if set(s1) & set(s2):
             return 0.0, [p1_mm, p2_mm]
 
@@ -307,11 +307,7 @@ class _NetCopperGraph:
 
         if math.isfinite(d):
             return d, pts
-        if _is_large_pad(p1_pad) or _is_large_pad(p2_pad):
-            g1 = pad_to_polygon(p1_pad) if p1_pad is not None else Point(p1_mm)
-            g2 = pad_to_polygon(p2_pad) if p2_pad is not None else Point(p2_mm)
-            return float(g1.distance(g2)) + self.board_thickness_mm, [p1_mm, p2_mm]
-        return math.hypot(p2_mm[0] - p1_mm[0], p2_mm[1] - p1_mm[1]) + self.board_thickness_mm, [p1_mm, p2_mm]
+        return math.inf, []
 
     def shortest_distance(
         self,
@@ -738,7 +734,10 @@ def evaluate_decoupling_loop(
     elif total_loop > 8.0:
         severity = "WARN"
 
-    if severity == "OK":
+    if not math.isfinite(total_loop):
+        missing = [net for net, length in ((spec.power_net, pwr_len), (spec.gnd_net, gnd_len)) if not math.isfinite(length)]
+        rec = f"No path found in the copper graph between {spec.ic_ref} and {spec.cap_ref} on {', '.join(missing)}."
+    elif severity == "OK":
         rec = (
             f"{spec.cap_ref} is well-placed near {spec.ic_ref} on {spec.power_net}/{spec.gnd_net} "
             f"(loop {total_loop:.2f} mm, ~{est_inductance_nh:.1f} nH)."

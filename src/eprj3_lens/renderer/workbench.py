@@ -407,6 +407,7 @@ def _serialize_board_for_workbench(
         "gerber_gto": gerber_gto_js,
         "compare_layer": _serialize_compare_board(compare_board),
         "findings": findings_js,
+        "empty_findings_text": "Verification not run" if verify_report is None else "0 findings — Clean!",
         "physics_ir": _encode_ir_heatmap_data_url(ir_result),
         "physics_rp": rp_js,
     }
@@ -752,7 +753,7 @@ function initStaticLists() {
   const fl = document.getElementById('findings-list');
   fl.innerHTML = '';
   if (!DATA.findings.length) {
-    fl.innerHTML = '<div style="font-size:11px;color:#54d694;padding:4px;">0 findings — Clean!</div>';
+    fl.textContent = DATA.empty_findings_text;
   } else {
     DATA.findings.forEach(f => {
       const btn = document.createElement('button');

@@ -1500,7 +1500,9 @@ def _render_single_panel(
                     dd.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], fill=255)
             return np.array(dimg, dtype=np.uint8) > 127
 
-        if options.source_mode == "gerber" and fab_pack is not None:
+        if options.source_mode == "gerber":
+            if fab_pack is None:
+                raise ValueError("Gerber A requires --gerber for --source gerber (MCP: gerber_path)")
             if role == "DRL" and fab_pack.drill_files:
                 mask_a = _rasterize_drl_fab(fab_pack)
                 a_label = "Gerber A DRL"
@@ -1508,8 +1510,7 @@ def _render_single_panel(
                 mask_a = _rasterize_binary_mask_gerber(fab_pack.gerbers[role], vp)
                 a_label = f"Gerber A {role}"
             else:
-                mask_a = _rasterize_binary_mask_source(board, vp, role)
-                a_label = board.title
+                raise ValueError(f"Gerber A missing layer '{role}' for onion_diff")
         else:
             mask_a = _rasterize_binary_mask_source(board, vp, role)
             a_label = board.title
@@ -1894,6 +1895,11 @@ def _render_single_panel(
         ov = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
         od = ImageDraw.Draw(ov, "RGBA")
 
+        def _loop_label(loop: Any) -> str:
+            if not loop.connected:
+                return "No path found in copper graph"
+            return f"{loop.total_loop_mm:.1f}mm / {loop.estimated_inductance_nh:.1f}nH"
+
         top_loops = loops_sorted[:8]
         for loop in top_loops:
             is_blocker = loop.severity == "BLOCKER"
@@ -1903,14 +1909,10 @@ def _render_single_panel(
             gnd_core: RGBA = (255, 226, 68, 255)
 
             pwr_pts = list(getattr(loop, "power_path_pts_mm", []) or [])
-            if len(pwr_pts) < 2:
-                pwr_pts = [loop.ic_pwr_mm, loop.cap_pwr_mm]
             _draw_polyline(od, vp, pwr_pts, max(0.28, 5.0 / vp.scale), pwr_glow)
             _draw_polyline(od, vp, pwr_pts, max(0.16, 3.0 / vp.scale), pwr_core)
 
             gnd_pts = list(getattr(loop, "gnd_path_pts_mm", []) or [])
-            if len(gnd_pts) < 2 and getattr(loop, "ic_gnd_mm", None) and getattr(loop, "cap_gnd_mm", None):
-                gnd_pts = [loop.ic_gnd_mm, loop.cap_gnd_mm]
             if len(gnd_pts) >= 2:
                 _draw_dashed_polyline(od, vp, gnd_pts, width_px=5, color=gnd_glow, dash_px=12, gap_px=6)
                 _draw_dashed_polyline(od, vp, gnd_pts, width_px=3, color=gnd_core, dash_px=12, gap_px=6)
@@ -1935,7 +1937,7 @@ def _render_single_panel(
                 Annotation(
                     mid_x,
                     mid_y,
-                    f"{loop.ic_ref}<->{loop.cap_ref} ({loop.power_net}): {loop.total_loop_mm:.1f}mm / {loop.estimated_inductance_nh:.1f}nH",
+                    f"{loop.ic_ref}<->{loop.cap_ref} ({loop.power_net}): {_loop_label(loop)}",
                     ann_sev,
                 )
             )
@@ -1944,7 +1946,7 @@ def _render_single_panel(
 
         worst_str = (
             f"Worst={loops_sorted[0].ic_ref}<->{loops_sorted[0].cap_ref} "
-            f"({loops_sorted[0].total_loop_mm:.1f}mm / {loops_sorted[0].estimated_inductance_nh:.1f}nH, {loops_sorted[0].severity})"
+            f"({_loop_label(loops_sorted[0])}, {loops_sorted[0].severity})"
             if loops_sorted
             else "No decoupling loops discovered"
         )

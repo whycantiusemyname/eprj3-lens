@@ -272,12 +272,14 @@ def resolve_focus_bbox(
         ys: List[float] = []
         for p in board.pads:
             if p.net == net:
-                xs.extend([p.cx - p.width / 2, p.cx + p.width / 2])
-                ys.extend([p.cy - p.height / 2, p.cy + p.height / 2])
+                x0, y0, x1, y1 = pad_to_polygon(p).bounds
+                xs.extend((x0, x1))
+                ys.extend((y0, y1))
         for t in board.tracks:
             if t.net == net:
-                xs.extend([t.x1, t.x2])
-                ys.extend([t.y1, t.y2])
+                x0, y0, x1, y1 = track_to_polygon(t).bounds
+                xs.extend((x0, x1))
+                ys.extend((y0, y1))
         for v in board.vias:
             if v.net == net:
                 xs.extend([v.cx - v.outer_diameter / 2, v.cx + v.outer_diameter / 2])
@@ -584,6 +586,8 @@ def slice_board(
     pad_rows: List[Dict[str, Any]] = []
     for p in pads:
         p_bounds = pad_to_polygon(p).bounds
+        solder_exp = p.bot_solder_expansion if p.layer_id == 2 else p.top_solder_expansion
+        paste_exp = p.bot_paste_expansion if p.layer_id == 2 else p.top_paste_expansion
         pd: Dict[str, Any] = {
             "designator": p.designator,
             "pin": p.pin_num,
@@ -597,8 +601,8 @@ def slice_board(
             "angle": round(p.angle, 1),
             "bbox_mm": [round(v, 3) for v in p_bounds],
             "hole_mm": round(p.hole_diameter, 3),
-            "solder_exp_mm": round(p.top_solder_expansion, 4) if p.top_solder_expansion is not None else None,
-            "paste_exp_mm": round(p.top_paste_expansion, 4) if p.top_paste_expansion is not None else None,
+            "solder_exp_mm": round(solder_exp, 4) if solder_exp is not None else None,
+            "paste_exp_mm": round(paste_exp, 4) if paste_exp is not None else None,
             "paste_disabled": p.paste_disabled,
             "is_epad": p.is_epad,
         }

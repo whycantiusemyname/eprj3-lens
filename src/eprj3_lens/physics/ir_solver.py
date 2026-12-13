@@ -541,6 +541,9 @@ def _find_port_nodes(
                 hits.append((int(n), float(c)))
             return hits
 
+    if ix0 >= ix1 or iy0 >= iy1:
+        return []  # Port search window is entirely outside the grid.
+
     # Fallback: snap to nearest active copper cell on that layer (or any layer)
     active_iy, active_ix = np.where(nid_arr >= 0)
     if len(active_iy) == 0:
@@ -889,6 +892,8 @@ def solve_rail_ir_drop(
         if port.kind == "voltage_source":
             v_val = rail.nominal_voltage_v if port.voltage_v is None else float(port.voltage_v)
             hits = _find_port_nodes(grid, node_ids, port)
+            if not hits:
+                raise ValueError(f"Voltage source port '{port.name}' has no active copper on '{rail.net_name}'.")
             for nid, _ in hits:
                 dirichlet_nodes[nid] = v_val
 
@@ -898,13 +903,16 @@ def solve_rail_ir_drop(
     for port in rail.ports:
         if port.kind == "current_sink":
             i_val = float(port.current_a or 0.0)
-            total_sink_current += abs(i_val)
-            hits = [(n, w) for n, w in _find_port_nodes(grid, node_ids, port) if n not in dirichlet_nodes]
-            if not hits:
+            if i_val == 0.0:
                 continue
+            hits = [(n, w) for n, w in _find_port_nodes(grid, node_ids, port) if n not in dirichlet_nodes]
             w_sum = sum(w for _, w in hits)
             if w_sum <= 0.0:
-                continue
+                raise ValueError(
+                    f"Cannot apply {i_val:g} A at sink port '{port.name}' on '{rail.net_name}': "
+                    "no active copper nodes outside the voltage source."
+                )
+            total_sink_current += abs(i_val)
             for nid, w in hits:
                 rhs[nid] -= i_val * (w / w_sum)
 

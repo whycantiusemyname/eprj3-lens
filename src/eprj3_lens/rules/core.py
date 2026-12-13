@@ -882,6 +882,9 @@ def run_checks(
             continue
         enabled_specs.append(spec)
 
+    if select_list and not enabled_specs:
+        raise ValueError(f"No rules matched --select after filtering: {', '.join(select_list)}")
+
     base_ctx = CheckContext(
         board=board,
         fab=fab,

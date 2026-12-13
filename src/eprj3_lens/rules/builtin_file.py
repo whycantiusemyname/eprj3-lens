@@ -7,8 +7,6 @@ the ``universal`` profile.
 from __future__ import annotations
 
 import json
-import shutil
-import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -16,68 +14,9 @@ from shapely.ops import unary_union
 
 from ..models import BoardModel, FootprintDef, Pad
 from ..spatial import fill_to_polygon, pad_to_polygon
+from ..verifier import run_lceda_format_validate as _run_lceda_format_validate
 from ._helpers import _effective_solder_expansion_mm, _is_checkable_solder_mask_pad
 from .core import CheckContext, Finding, rule
-
-
-def _run_lceda_format_validate(file_path: str | Path) -> Dict[str, Any]:
-    """Run ``lceda-pro format validate --file <path>`` as a syntax/schema gate."""
-    exe = shutil.which("lceda-pro")
-    p = Path(file_path)
-    if not exe:
-        return {"file": str(p), "status": "SKIPPED", "reason": "lceda-pro CLI not found on PATH"}
-    if not p.is_file():
-        return {"file": str(p), "status": "ERROR", "reason": "File not found"}
-    try:
-        proc = subprocess.run(
-            [exe, "format", "validate", "--file", str(p)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-        )
-        raw = (proc.stdout or "").strip()
-        parsed = None
-        if raw:
-            start = raw.find("{")
-            if start >= 0:
-                try:
-                    parsed = json.loads(raw[start:])
-                except Exception:
-                    parsed = None
-        if isinstance(parsed, dict):
-            val = parsed.get("value") if isinstance(parsed.get("value"), dict) else parsed
-            ok = bool(val.get("ok", False))
-            summary = val.get("summary", {}) if isinstance(val.get("summary"), dict) else {}
-            problems = val.get("problems", [])
-            err_cnt = int(
-                summary.get(
-                    "error",
-                    sum(
-                        1
-                        for pr in problems
-                        if isinstance(pr, dict) and str(pr.get("severity", "")).upper() == "ERROR"
-                    ),
-                )
-            )
-            return {
-                "file": str(p),
-                "status": "PASS" if (ok and err_cnt == 0) else "FAIL",
-                "ok": ok,
-                "error_count": err_cnt,
-                "warning_count": int(summary.get("warning", 0)),
-                "problem_count": len(problems),
-                "problems_sample": problems[:10],
-            }
-        return {
-            "file": str(p),
-            "status": "PASS" if proc.returncode == 0 else "FAIL",
-            "returncode": proc.returncode,
-            "raw_excerpt": raw[:300],
-        }
-    except Exception as exc:
-        return {"file": str(p), "status": "ERROR", "reason": str(exc)}
 
 
 def _footprint_layer_signature(fp: FootprintDef, layer_id: int) -> Dict[str, Any]:
@@ -123,11 +62,6 @@ def rule_format_validate(ctx: CheckContext) -> List[Finding]:
         ctx.mark_skipped("Skipped via --no-format-validate (external lceda-pro format validate disabled)")
         return []
 
-    exe = shutil.which("lceda-pro")
-    if not exe:
-        ctx.mark_skipped("lceda-pro CLI not found on PATH")
-        return []
-
     files: List[str] = []
     if ctx.board.epcb_path:
         files.append(ctx.board.epcb_path)
@@ -140,7 +74,10 @@ def rule_format_validate(ctx: CheckContext) -> List[Finding]:
     findings: List[Finding] = []
     for fpath in files:
         res = _run_lceda_format_validate(fpath)
-        if res.get("status") == "FAIL":
+        if res["status"] == "SKIPPED":
+            ctx.mark_skipped(res["reason"])
+            break
+        if res["status"] in ("FAIL", "ERROR"):
             findings.append(
                 Finding(
                     rule_id="file.format_validate",

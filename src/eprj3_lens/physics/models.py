@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Literal, Optional, Tuple
@@ -336,16 +337,21 @@ class DecouplingLoopResult:
     power_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
     gnd_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
 
+    @property
+    def connected(self) -> bool:
+        return math.isfinite(self.total_loop_mm)
+
     def to_summary_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {
             "ic_ref": self.ic_ref,
             "cap_ref": self.cap_ref,
             "power_net": self.power_net,
             "gnd_net": self.gnd_net,
-            "pwr_path_mm": round(self.pwr_path_mm, 3),
-            "gnd_path_mm": round(self.gnd_path_mm, 3),
-            "total_loop_mm": round(self.total_loop_mm, 3),
-            "estimated_inductance_nh": round(self.estimated_inductance_nh, 2),
+            "connected": self.connected,
+            "pwr_path_mm": round(self.pwr_path_mm, 3) if math.isfinite(self.pwr_path_mm) else None,
+            "gnd_path_mm": round(self.gnd_path_mm, 3) if math.isfinite(self.gnd_path_mm) else None,
+            "total_loop_mm": round(self.total_loop_mm, 3) if self.connected else None,
+            "estimated_inductance_nh": round(self.estimated_inductance_nh, 2) if self.connected else None,
             "severity": self.severity,
             "ic_pwr_mm": [round(self.ic_pwr_mm[0], 3), round(self.ic_pwr_mm[1], 3)],
             "cap_pwr_mm": [round(self.cap_pwr_mm[0], 3), round(self.cap_pwr_mm[1], 3)],

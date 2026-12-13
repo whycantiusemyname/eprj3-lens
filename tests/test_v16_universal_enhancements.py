@@ -437,11 +437,12 @@ def test_v16_2b_gerber_gbo_symmetry_and_via_tenting():
 def test_v16_3a_physics_decoupling_visual_overlay_cli_and_mcp(tmp_path: Path, capsys):
     board = parse_eprj3(CASE4_BEFORE)
     dcs = evaluate_all_decoupling_loops(board, StackupConfig.from_copper("1oz", "FR4"))
-    assert len(dcs) >= 1
-    assert len(dcs[0].power_path_pts_mm) >= 2
-    assert len(dcs[0].gnd_path_pts_mm) >= 2
+    by_cap = {d.cap_ref: d for d in dcs}
+    assert len(by_cap["C2"].power_path_pts_mm) >= 2
+    assert len(by_cap["C2"].gnd_path_pts_mm) >= 2
+    assert by_cap["C1"].power_path_pts_mm and not by_cap["C1"].gnd_path_pts_mm
     # Summary JSON stays compact (no verbose polyline arrays)
-    summary = dcs[0].to_summary_dict()
+    summary = by_cap["C2"].to_summary_dict()
     assert "power_path_pts_mm" not in summary
 
     png_cli = tmp_path / "decoupling_cli.png"

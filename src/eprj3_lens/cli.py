@@ -165,8 +165,6 @@ def _cmd_view(args: argparse.Namespace) -> int:
     compare_fab: Optional[FabPack] = None
     if args.compare:
         compare_board, compare_fab = _load_compare_target(args.compare)
-        if compare_fab is not None and fab is None:
-            fab = compare_fab
 
     hl = [n.strip() for n in (args.highlight_nets or "").split(",") if n.strip()]
     compare_mode = args.compare_mode if args.compare else None
@@ -830,7 +828,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not args.cmd:
         parser.print_help()
         return 1
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ValueError as exc:
+        if args.func not in (_cmd_check, _cmd_diff, _cmd_view, _cmd_physics_ir_drop, _cmd_physics_sweep_copper):
+            raise
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

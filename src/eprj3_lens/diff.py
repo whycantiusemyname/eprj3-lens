@@ -1130,6 +1130,25 @@ def _cluster_bboxes(items: List[BBox], gap_mm: float = 2.0) -> List[Tuple[BBox, 
     return out
 
 
+def _ring_sig(ring: Sequence[Tuple[float, float]], digits: int = 2) -> Tuple[Tuple[float, float], ...]:
+    q = [(round(x, digits), round(y, digits)) for x, y in ring]
+    dedup: List[Tuple[float, float]] = []
+    for pt in q:
+        if not dedup or dedup[-1] != pt:
+            dedup.append(pt)
+    if len(dedup) > 1 and dedup[0] == dedup[-1]:
+        dedup.pop()
+    if not dedup:
+        return ()
+    n = len(dedup)
+    f_i = min(range(n), key=lambda i: dedup[i])
+    fwd = tuple(dedup[f_i:] + dedup[:f_i])
+    rev_l = list(reversed(dedup))
+    r_i = min(range(n), key=lambda i: rev_l[i])
+    rev = tuple(rev_l[r_i:] + rev_l[:r_i])
+    return min(fwd, rev)
+
+
 def _diff_copper(
     board_a: BoardModel,
     board_b: BoardModel,
@@ -1184,7 +1203,12 @@ def _diff_copper(
         for p in b.pours:
             if p.layer_id != lid:
                 continue
-            sig = (p.net, len(p.filled_polygons), tuple((round(x, 1), round(y, 1)) for x, y in p.boundary))
+            # Keep each island's exterior paired with its unordered holes.
+            islands = tuple(sorted(
+                (_ring_sig(poly[0], 1), tuple(sorted(_ring_sig(hole, 1) for hole in poly[1:])))
+                for poly in p.filled_polygons if poly
+            ))
+            sig = (p.net, islands, _ring_sig(p.boundary, 1))
             cnt[sig] += 1
             xs = [x for x, _ in p.boundary]
             ys = [y for _, y in p.boundary]
@@ -1293,24 +1317,6 @@ def _diff_outlines(
     """Compare Layer 11 board_outline (GKO) and Layer 14/58/59 stiffener_outlines (GME)."""
     allowed_roles: Set[str] = set()
     events: List[Dict[str, Any]] = []
-
-    def _ring_sig(ring: Sequence[Tuple[float, float]]) -> Tuple[Tuple[float, float], ...]:
-        q = [(round(x, 2), round(y, 2)) for x, y in ring]
-        dedup: List[Tuple[float, float]] = []
-        for pt in q:
-            if not dedup or dedup[-1] != pt:
-                dedup.append(pt)
-        if len(dedup) > 1 and dedup[0] == dedup[-1]:
-            dedup.pop()
-        if not dedup:
-            return ()
-        n = len(dedup)
-        f_i = min(range(n), key=lambda i: dedup[i])
-        fwd = tuple(dedup[f_i:] + dedup[:f_i])
-        rev_l = list(reversed(dedup))
-        r_i = min(range(n), key=lambda i: rev_l[i])
-        rev = tuple(rev_l[r_i:] + rev_l[:r_i])
-        return min(fwd, rev)
 
     def _collect_rings(
         board: BoardModel,
@@ -1763,7 +1769,10 @@ def _render_diff_hotspots(
 # Regression Gate Helper (`diff --gate`)
 # ---------------------------------------------------------------------------
 
-def _finding_gate_key(finding: Dict[str, Any]) -> Tuple[str, str, str, Optional[Tuple[float, float]]]:
+_GateKey = Tuple[str, str, str, Optional[Tuple[float, float]], bool]
+
+
+def _finding_gate_key(finding: Dict[str, Any]) -> _GateKey:
     """Deterministic key matching check findings across Rev A and Rev B."""
     rule_id = str(finding.get("rule_id") or "")
     metrics = finding.get("metrics") if isinstance(finding.get("metrics"), dict) else {}
@@ -1776,7 +1785,8 @@ def _finding_gate_key(finding: Dict[str, Any]) -> Tuple[str, str, str, Optional[
             loc_key = (round(float(loc_raw[0]), 1), round(float(loc_raw[1]), 1))
         except (TypeError, ValueError):
             loc_key = None
-    return (rule_id, code, comp, loc_key)
+    # Only existing errors can offset errors in the new revision.
+    return (rule_id, code, comp, loc_key, finding["severity"].upper() == "ERROR")
 
 
 def _compact_gate_finding(finding: Dict[str, Any]) -> Dict[str, Any]:
@@ -1805,6 +1815,7 @@ def _evaluate_diff_gate(
     from .rules import run_checks
 
     def _load_or_run(
+        option: str,
         src: Optional[str | Path | Dict[str, Any]],
         board: BoardModel,
         fab: Optional[FabPack],
@@ -1812,17 +1823,31 @@ def _evaluate_diff_gate(
         if isinstance(src, dict):
             data = src
         elif src is not None:
-            data = json.loads(Path(src).read_text(encoding="utf-8-sig"))
+            try:
+                data = json.loads(Path(src).read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError) as exc:
+                raise ValueError(f"Cannot read {option} report {src}: {exc}") from exc
         else:
             data = run_checks(board=board, fab=fab, run_format_validate=False)
-        raw_findings = data.get("findings") if isinstance(data, dict) else []
-        return [f for f in (raw_findings or []) if isinstance(f, dict)]
+        raw_findings = data.get("findings") if isinstance(data, dict) else None
+        if not isinstance(raw_findings, list) or any(
+            not isinstance(f, dict)
+            or not isinstance(f.get("rule_id"), str)
+            or not f["rule_id"].strip()
+            or not isinstance(f.get("severity"), str)
+            or f["severity"].upper() not in ("INFO", "WARNING", "ERROR")
+            for f in raw_findings
+        ):
+            raise ValueError(
+                f"{option} requires a findings array with rule_id and severity for each finding. "
+                "Use check --full-json --json-out FILE or check_report.json from --out-dir."
+            )
+        return raw_findings
 
-    findings_a = _load_or_run(check_a, board_a, fab_a)
-    findings_b = _load_or_run(check_b, board_b, fab_b)
+    findings_a = _load_or_run("--check-a", check_a, board_a, fab_a)
+    findings_b = _load_or_run("--check-b", check_b, board_b, fab_b)
 
-    # Multiset matching by deterministic key (rule_id, code, component, rounded_location_mm)
-    buckets_a: Dict[Tuple[str, str, str, Optional[Tuple[float, float]]], List[Dict[str, Any]]] = {}
+    buckets_a: Dict[_GateKey, List[Dict[str, Any]]] = {}
     for fa in findings_a:
         buckets_a.setdefault(_finding_gate_key(fa), []).append(fa)
 

@@ -463,7 +463,10 @@ def test_case4_readonly_physics_before_vs_redesigned(tmp_path: Path, capsys):
     # Decoupling loops
     dcs = evaluate_all_decoupling_loops(b_before, stackup)
     by_cap = {d.cap_ref: d for d in dcs}
-    assert by_cap["C2"].total_loop_mm > by_cap["C1"].total_loop_mm * 3.0
+    # C1's top GND pad is separated from its nearest via by 0.4 mm with no trace.
+    assert not by_cap["C1"].connected
+    assert by_cap["C1"].to_summary_dict()["gnd_path_mm"] is None
+    assert by_cap["C2"].connected and by_cap["C2"].total_loop_mm > 60.0
 
     # CLI check --profile + --rules smoke test (default compact summary + --full-json)
     rc = cli_main([
