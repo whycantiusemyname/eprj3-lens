@@ -47,7 +47,7 @@ eprj3-lens view examples/case2_high_density_visual_inspection \
   --gerber examples/case2_high_density_visual_inspection/fab/Gerber_case2_high_density_visual_inspection.zip \
   --cpl examples/case2_high_density_visual_inspection/fab/CPL_case2_high_density_visual_inspection.csv
 
-# 多器件并集视野 + 阻焊开窗外扩安全环（view10，直接核查阻焊桥间隙）
+# 多器件并集视野 + 源工程阻焊开窗外扩环（view10，生产包间隙另查 GTS/GBS）
 eprj3-lens view examples/case3_clean_production_ready \
   -o mask_halo_multifocus.png \
   --focus U1,R1,C2 --margin 2.0 --scale 120 \
@@ -134,7 +134,7 @@ eprj3-lens view examples/case2_high_density_visual_inspection \
 |---|---|
 | ![电源轨改版前热像图](images/view7a_case4_ir_drop_before.png) | ![电源轨改版后热像图](images/view7c_case4_ir_drop_redesigned.png) |
 
-| 高速信号跨分割回流（青色信号线跨 `4.16 mm` 地槽，琥珀色虚线为实际绕行路径 `1.13x`） | 3D 去耦回路可视化叠加（`v1.6` 新增 `-o`：红/橙供电路径 + 黄色虚线地回流，`U1↔C2 65.0 mm / 48.8 nH`） |
+| 高速信号跨分割回流（青色信号线跨 `4.16 mm` 地槽，琥珀色虚线为实际绕行路径 `1.13x`） | 去耦回路叠加图。U1 到 C2 的回路估计为 `65.0 mm / 48.8 nH`，到 C1 未找到完整回流路径 |
 |---|---|
 | ![高速信号跨分割回流视图](images/view7b_case4_return_path_split.png) | ![3D 去耦回路路径叠加图](images/view9_decoupling_loop_overlay.png) |
 

@@ -12,6 +12,27 @@
 
 ---
 
+## 真实板复现
+
+只想验收工具时，在仓库根目录按 [README 的公开示例](../README.md#目标验收表) 运行即可。`python -m pytest -q -rs` 会列出跳过的测试及原因。没有安装 `lceda-pro` 时会跳过原生格式校验测试，没有 V3 本地缓存时会跳过依赖相应真板的测试。
+
+真实项目及其导出包不随仓库分发。要复现完整测试，在独立的仓库副本中执行以下步骤。构建脚本会写入任务、答案与缓存，已有评测结果请先保留。
+
+1. 按 [boards_manifest.json](boards_manifest.json) 中 5 个项目的 `oshwhub_url` 获取对应版本的 `.epro2`，保存到 `benchmarks/boards_cache/<slug>/<local_epro2_filename>`。核对每个文件的 SHA-256 与 `epro2_sha256`，并确认目标 PCB 为 `target_pcb_name`。上游更新的版本可能与基准不同。
+2. 从仓库根目录安装开发依赖，确保 `lceda-pro` 在 PATH 中可用。基准导出用的版本为 4.1.117。运行导出脚本，检查 `benchmarks/real_suite_cache/base/<slug>/` 下的工程、`fab/` 生产包和 `export_baseline.json`。
+3. 按需构建相应套件。已有导出基板时，V3 也可用 `--base-dir <目录>` 指定包含各项目子目录的路径。
+
+```bash
+python -m pip install -e ".[dev]"
+python -m benchmarks.export_real_boards
+python -m benchmarks.build_real_suite
+python -m benchmarks.build_v2_hard_suite
+python -m benchmarks.build_v3_extreme_suite
+python -m pytest -q -rs
+```
+
+上述命令复现测试数据和程序检查。模型盲测需另行运行，历史榜单分数不会由 pytest 重新生成。
+
 ## 目录结构
 
 ```text

@@ -103,7 +103,7 @@ eprj3-lens check <project> --profile jlc-4l-std \
 eprj3-lens check <project> --profile universal --no-format-validate \
   --gerber fab/Gerber.zip --out-dir out/check --json-out out/check_summary.json
 
-# 4. 需要全量未裁剪 JSON 时显式指定 --full-json（默认 stdout 输出 < 8 KB 紧凑汇总，完整报告写入 <out_dir>/check_report.json）
+# 4. 需要全量未裁剪 JSON 时显式指定 --full-json（默认 stdout 输出紧凑汇总，完整报告写入 <out_dir>/check_report.json）
 eprj3-lens check <project> --profile universal --no-format-validate --full-json
 ```
 
