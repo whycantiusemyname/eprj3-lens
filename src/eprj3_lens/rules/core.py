@@ -1101,6 +1101,7 @@ def summarize_check_report(
         # Collect up to max_messages_per_rule unique concise messages
         sample_msgs: List[str] = []
         seen_msgs: Set[str] = set()
+        sample_location = None
         for f in r_findings_sorted:
             msg = str(f.get("message") or "").strip()
             if not msg or msg in seen_msgs:
@@ -1109,6 +1110,15 @@ def summarize_check_report(
             if len(msg) > max_message_chars:
                 msg = msg[: max_message_chars - 3].rstrip() + "..."
             sample_msgs.append(msg)
+            if sample_location is None:
+                metrics = f.get("metrics") if isinstance(f.get("metrics"), dict) else {}
+                view = f.get("suggested_view") if isinstance(f.get("suggested_view"), dict) else {}
+                ref = f.get("component") or metrics.get("component") or metrics.get("designator") or view.get("component")
+                location = {k: f[k] for k in ("bbox_mm", "location_mm") if f.get(k) is not None}
+                if ref:
+                    location["component"] = ref
+                if location:
+                    sample_location = {"message_index": len(sample_msgs) - 1, "severity": f.get("severity"), **location}
             if len(sample_msgs) >= max_messages_per_rule:
                 break
 
@@ -1136,6 +1146,8 @@ def summarize_check_report(
             "affected_components_truncated": comps_truncated,
             "sample_messages": sample_msgs,
         }
+        if sample_location:
+            entry["sample_location"] = sample_location
         skip_reason = chk.get("skipped_reason") or chk.get("skip_reason")
         if r_status == "SKIPPED" and skip_reason:
             entry["skipped_reason"] = str(skip_reason)

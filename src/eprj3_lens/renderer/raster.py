@@ -119,6 +119,23 @@ class RenderResult:
     island_report: Optional[Dict[str, Any]] = None
     diff_stats: Optional[Dict[str, Any]] = None
     physics_report: Optional[Dict[str, Any]] = None
+    cpl_arrow_sources: Optional[Dict[str, List[str]]] = None
+
+    def view_metadata(self, options: RenderOptions) -> Dict[str, Any]:
+        data = {
+            "output_path": self.output_path,
+            "size_px": [self.width_px, self.height_px],
+            "window_bbox_mm": [round(x, 3) for x in self.window_bbox_mm],
+            "scale_px_per_mm": self.scale_px_per_mm,
+            "render_time_ms": self.render_time_ms,
+            "focus": self.focus_label,
+            "preset": self.preset,
+            "flipped": options.flip_x,
+            "source_mode": options.source_mode,
+        }
+        if self.cpl_arrow_sources is not None:
+            data["cpl_arrow_sources"] = self.cpl_arrow_sources
+        return data
 
 
 # --- Font loader (uses Windows Consolas / Segoe UI / DejaVu if available, clean fallback) ---
@@ -1225,6 +1242,7 @@ def _draw_pure_fact_annotations(
     fab_pack: Optional[FabPack] = None,
     legend_items: Optional[List[Tuple[str, RGBA]]] = None,
     visible_sides: Optional[set] = None,
+    arrow_sources: Optional[Dict[str, List[str]]] = None,
 ) -> Image.Image:
     """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow, gto_strokes.
 
@@ -1311,9 +1329,13 @@ def _draw_pure_fact_annotations(
 
     # 3. CPL 0° / Rotation orientation arrows
     if "cpl_arrow" in annotate_set:
-        arrow_col: RGBA = (0, 240, 255, 245)
+        colors = {"cpl": (0, 240, 255, 245), "pcb_fallback": (255, 180, 70, 245)}
+        sources: Dict[str, List[str]] = {"cpl": [], "pcb_fallback": []}
         for comp in comps_in_view[:60]:
             cpl_ang = cpl_rot_map.get(comp.designator.strip().upper())
+            origin = "cpl" if cpl_ang is not None else "pcb_fallback"
+            arrow_col = colors[origin]
+            sources[origin].append(comp.designator)
             ang = cpl_ang if cpl_ang is not None else comp.angle
             rad = math.radians(ang)
             # Arrow length scaled nicely to component size
@@ -1344,7 +1366,12 @@ def _draw_pure_fact_annotations(
                     ad.rectangle(list(pos), fill=(8, 28, 38, 215), outline=arrow_col, width=1)
                     ad.text((pos[0] + 2, pos[1] + 1), lbl, fill=(190, 250, 255, 255), font=font_sm)
         if legend_items is not None:
-            legend_items.append(("CPL Orientation Arrow (CPL rot)", arrow_col))
+            if sources["cpl"]:
+                legend_items.append(("CPL rotation", colors["cpl"]))
+            if sources["pcb_fallback"]:
+                legend_items.append(("PCB angle (fallback)", colors["pcb_fallback"]))
+        if arrow_sources is not None:
+            arrow_sources.update(sources)
 
     # 4. Component designator badges (refdes)
     if "refdes" in annotate_set:
@@ -1406,8 +1433,11 @@ def _render_single_panel(
     draw_header: bool = True,
     draw_flip_badge: bool = True,
     draw_scale_bar: bool = True,
+    arrow_sources: Optional[Dict[str, List[str]]] = None,
 ) -> Tuple[Image.Image, _Viewport, str, str, Optional[Dict[str, Any]], Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     """Internal single-viewport renderer returning the composited RGBA image + stats."""
+    if options.source_mode not in ("gerber", "eprj3"):
+        raise ValueError("source_mode must be eprj3 or gerber")
     preset: ViewPreset = get_preset(options.preset)
     layer_opacities: Dict[str, float] = (
         parse_layer_spec(options.layers_spec)
@@ -1580,11 +1610,12 @@ def _render_single_panel(
     # PURE GERBER SOURCE MODE (--source gerber)
     # =========================================================================
     elif options.source_mode == "gerber":
-        if fab_pack is None:
-            raise ValueError("--source gerber requires fab_pack (Gerber .zip or directory)")
+        if fab_pack is None or not (fab_pack.gerbers or fab_pack.drill_files):
+            raise ValueError("--source gerber requires --gerber with Gerber or drill data")
         canvas = _render_gerber_stackup(canvas, vp, fab_pack, layer_opacities, legend_items)
         title = options.title_override or f"Manufacturing Gerber View — {board.title}"
-        subtitle = f"Source: Real RS-274X Gerber + Excellon DRL | Focus: {focus_label} | Layers: {options.layers_spec or preset.name}"
+        inputs = " + ".join(name for name, present in (("RS-274X Gerber", fab_pack.gerbers), ("Excellon DRL", fab_pack.drill_files)) if present)
+        subtitle = f"Source: {inputs} | Focus: {focus_label} | Layers: {options.layers_spec or preset.name}"
 
     # =========================================================================
     # PHYSICS OVERLAY A: 2D DC IR-Drop & Current-Density Thermal Camera
@@ -2524,7 +2555,8 @@ def _render_single_panel(
     if options.annotate_spec:
         ann_set = parse_annotate_spec(options.annotate_spec)
         canvas = _draw_pure_fact_annotations(
-            canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items, visible_sides=visible_sides
+            canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items, visible_sides=visible_sides,
+            arrow_sources=arrow_sources,
         )
     elif options.show_labels:
         default_ann = {"refdes"}
@@ -2581,6 +2613,7 @@ def render_board_view(
     """Render an engineer-grade composable PCB microscope PNG (supports free layers, flip, Gerber source, side_by_side & onion_diff)."""
     t0 = time.perf_counter()
 
+    arrow_sources: Dict[str, List[str]] = {}
     # Handle Side-by-Side dual-source comparison cleanly on the exact same viewport
     if options.compare_mode == "side_by_side" and (compare_board is not None or compare_fab is not None):
         opts_a = RenderOptions(**{**options.__dict__, "compare_mode": None, "max_width": min(options.max_width, 1100)})
@@ -2630,6 +2663,7 @@ def render_board_view(
             decoupling_results=decoupling_results,
             compare_board=compare_board,
             compare_fab=compare_fab,
+            arrow_sources=arrow_sources,
         )
         out_w, out_h, win, scale = vp.width, vp.height, vp.bbox, vp.scale
 
@@ -2653,4 +2687,5 @@ def render_board_view(
         island_report=isl_r,
         diff_stats=diff_r,
         physics_report=phys_r,
+        cpl_arrow_sources=arrow_sources or None,
     )

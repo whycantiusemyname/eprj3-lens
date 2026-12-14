@@ -1055,8 +1055,8 @@ def rule_fab_bom_cpl_consistency(ctx: CheckContext) -> List[Finding]:
 
         for entry in fab_pack.cpl:
             comp = board.components.get(entry.designator)
-            if comp is not None:
-                dist = math.hypot(comp.x - entry.mid_x, comp.y - entry.mid_y)
+            if comp is not None and entry.xy is not None:
+                dist = math.dist((comp.x, comp.y), entry.xy)
                 if dist > max_drift:
                     findings.append(
                         Finding(

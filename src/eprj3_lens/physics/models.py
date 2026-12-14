@@ -102,6 +102,7 @@ class PortSpec:
     layer_id: int = 1
     voltage_v: Optional[float] = None
     current_a: Optional[float] = None
+    selection_basis: str = "explicit"
 
 
 @dataclass
@@ -139,6 +140,7 @@ class DecouplingSpec:
     cap_pwr_xy_mm: Optional[Tuple[float, float]] = None
     cap_gnd_xy_mm: Optional[Tuple[float, float]] = None
     assigned_ic: Optional[str] = None
+    assignment_basis: str = "explicit"
 
 
 @dataclass
@@ -226,6 +228,7 @@ class RailIRResult:
                 {
                     "name": p.name,
                     "kind": p.kind,
+                    "selection_basis": p.selection_basis,
                     "xy_mm": [round(p.x_mm, 3), round(p.y_mm, 3)],
                     "layer_id": p.layer_id,
                     "voltage_v": p.voltage_v,
@@ -336,6 +339,7 @@ class DecouplingLoopResult:
     cap_gnd_mm: Optional[Tuple[float, float]] = None
     power_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
     gnd_path_pts_mm: List[Tuple[float, float]] = field(default_factory=list)
+    assignment_basis: str = "explicit"
 
     @property
     def connected(self) -> bool:
@@ -345,6 +349,7 @@ class DecouplingLoopResult:
         out: Dict[str, Any] = {
             "ic_ref": self.ic_ref,
             "cap_ref": self.cap_ref,
+            "assignment_basis": self.assignment_basis,
             "power_net": self.power_net,
             "gnd_net": self.gnd_net,
             "connected": self.connected,

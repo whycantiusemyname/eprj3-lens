@@ -326,10 +326,16 @@ class BomEntry:
 @dataclass
 class CplEntry:
     designator: str
-    mid_x: float
-    mid_y: float
-    layer: str
-    rotation: float
+    mid_x: Optional[float]
+    mid_y: Optional[float]
+    layer: Optional[str]
+    rotation: Optional[float]
+
+    @property
+    def xy(self) -> Optional[Point2D]:
+        if self.mid_x is None or self.mid_y is None:
+            return None
+        return self.mid_x, self.mid_y
 
 
 @dataclass

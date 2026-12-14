@@ -118,9 +118,10 @@ def _cmd_slice(args: argparse.Namespace) -> int:
         at_xy_mm=_parse_xy(args.at),
         radius_mm=args.radius,
         layer_id=args.layer,
+        detail=args.detail, bom_path=args.bom, cpl_path=args.cpl,
     )
     _write_json_out(getattr(args, "json_out", None), res)
-    txt = json.dumps(res, ensure_ascii=False, indent=2)
+    txt = json.dumps(res, ensure_ascii=False, indent=2 if args.detail == "spatial" else None)
     if args.output:
         out = Path(args.output)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -217,18 +218,7 @@ def _cmd_view(args: argparse.Namespace) -> int:
         compare_board=compare_board,
         compare_fab=compare_fab,
     )
-    payload: Dict[str, Any] = {
-        "ok": True,
-        "output_path": res.output_path,
-        "size_px": [res.width_px, res.height_px],
-        "window_bbox_mm": [round(x, 3) for x in res.window_bbox_mm],
-        "scale_px_per_mm": res.scale_px_per_mm,
-        "render_time_ms": res.render_time_ms,
-        "focus": res.focus_label,
-        "preset": res.preset,
-        "flipped": args.flip,
-        "source_mode": args.source_mode,
-    }
+    payload: Dict[str, Any] = {"ok": True, **res.view_metadata(opts)}
     if res.island_report is not None:
         payload["island_report"] = res.island_report
     if res.diff_stats is not None:
@@ -328,7 +318,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
     )
     payload = report if getattr(args, "full_json", False) else summarize_check_report(report)
     _write_json_out(getattr(args, "json_out", None), payload)
-    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if args.full_json else None))
     return 0 if report["status"] != "FAIL" else 2
 
 
@@ -352,7 +342,7 @@ def _cmd_diff(args: argparse.Namespace) -> int:
     )
     payload = report if args.full_json else summarize_diff_report(report)
     _write_json_out(getattr(args, "json_out", None), payload)
-    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if args.full_json else None))
     if args.gate and not report.get("gate", {}).get("passed", True):
         return 1
     return 0
@@ -636,6 +626,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("--margin", type=float, default=2.0, help="Margin around focus region in mm")
     p_sl.add_argument("-o", "--output", help="Optional output JSON path")
     p_sl.add_argument("--json-out", help="Optional UTF-8 JSON output path (no BOM)")
+    p_sl.add_argument("--detail", choices=("spatial", "component", "pads", "net"), default="spatial",
+                      help="Spatial context (default), component records or pads by ref, or exact net only")
+    p_sl.add_argument("--bom", help="Optional BOM CSV to join by designator")
+    p_sl.add_argument("--cpl", help="Optional pick-and-place CSV to join by designator")
     p_sl.set_defaults(func=_cmd_slice)
 
     # view (unified composable visual microscope)

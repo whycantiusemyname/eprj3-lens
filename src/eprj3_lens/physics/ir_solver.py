@@ -448,6 +448,10 @@ def infer_rail_ports(
                 # Pick one endpoint of the maximum-diameter pair
                 best_src = min(src_pool, key=lambda c: (c["cx"], c["cy"]))
         src_port = _make_port(best_src, "voltage_source", nominal_voltage_v)
+        src_port.selection_basis = (
+            "auto_pad_priority" if best_src["is_pad"] else
+            "auto_farthest_from_sink" if sink_port else "auto_leftmost_endpoint"
+        )
 
     # Infer current_sink if omitted
     if sink_port is None:
@@ -467,6 +471,7 @@ def infer_rail_ports(
             max_tier = max(_sink_tier(c["designator"], board) for c in distinct_far_pads)
             pick_from = [c for c in distinct_far_pads if _sink_tier(c["designator"], board) == max_tier]
             chosen_sink = max(pick_from, key=lambda c: (_dist(c, src_port.x_mm, src_port.y_mm), c["name"]))
+            sink_basis = "auto_tier_then_distance"
         else:
             # Check individual pads (even same component) or track endpoints >= 1.0 mm away
             indiv_far: List[Dict[str, Any]] = []
@@ -486,20 +491,24 @@ def infer_rail_ports(
                     )
             if indiv_far:
                 chosen_sink = max(indiv_far, key=lambda c: _dist(c, src_port.x_mm, src_port.y_mm))
+                sink_basis = "auto_farthest_pad"
             else:
                 far_tracks = [c for c in track_pts if _dist(c, src_port.x_mm, src_port.y_mm) >= 1.0]
                 if far_tracks:
                     chosen_sink = max(far_tracks, key=lambda c: _dist(c, src_port.x_mm, src_port.y_mm))
+                    sink_basis = "auto_farthest_endpoint"
                 else:
                     # Last resort: farthest candidate > 0 mm from source
                     all_fallback = [c for c in (candidates + track_pts) if _dist(c, src_port.x_mm, src_port.y_mm) > 1e-3]
                     if all_fallback:
                         chosen_sink = max(all_fallback, key=lambda c: _dist(c, src_port.x_mm, src_port.y_mm))
+                        sink_basis = "auto_farthest_candidate"
 
         if chosen_sink is None:
             # Degenerate single-point net: place sink slightly offset so solver still runs cleanly
             sink_port = PortSpec(
                 name=f"{net_name}_SINK",
+                selection_basis="auto_synthetic_offset",
                 kind="current_sink",
                 x_mm=src_port.x_mm + 0.5,
                 y_mm=src_port.y_mm,
@@ -509,6 +518,7 @@ def infer_rail_ports(
             )
         else:
             sink_port = _make_port(chosen_sink, "current_sink", current_a)
+            sink_port.selection_basis = sink_basis
 
     return [src_port, sink_port]
 

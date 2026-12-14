@@ -86,13 +86,13 @@ def load_gerber_pack(path: str | Path) -> FabPack:
     return pack
 
 
-def _parse_mm_value(raw: str) -> float:
+def _parse_mm_value(raw: str) -> Optional[float]:
     s = (raw or "").strip().lower()
     if not s:
-        return 0.0
+        return None
     m = re.match(r"^(-?\d+(?:\.\d+)?)\s*(mm|mil|in|inch)?$", s)
     if not m:
-        return 0.0
+        return None
     val = float(m.group(1))
     unit = m.group(2) or "mm"
     if unit == "mil":
@@ -178,23 +178,15 @@ def parse_cpl_csv(path: str | Path) -> List[CplEntry]:
         des = r.get("Designator") or r.get("Ref") or r.get("位号") or ""
         if not des:
             continue
-        mx = _parse_mm_value(r.get("Mid X") or r.get("PosX") or r.get("Center-X(mm)") or "0")
-        my = _parse_mm_value(r.get("Mid Y") or r.get("PosY") or r.get("Center-Y(mm)") or "0")
-        layer = r.get("Layer") or r.get("Side") or "Top"
-        rot_str = r.get("Rotation") or r.get("Rot") or "0"
+        mx = _parse_mm_value(r.get("Mid X") or r.get("PosX") or r.get("Center-X(mm)") or "")
+        my = _parse_mm_value(r.get("Mid Y") or r.get("PosY") or r.get("Center-Y(mm)") or "")
+        layer = r.get("Layer") or r.get("Side") or None
+        rot_str = r.get("Rotation") or r.get("Rot") or ""
         try:
-            rot = float(re.sub(r"[^0-9.\-+]", "", rot_str) or "0")
+            rot = float(re.sub(r"[^0-9.\-+]", "", rot_str))
         except ValueError:
-            rot = 0.0
-        out.append(
-            CplEntry(
-                designator=des,
-                mid_x=mx,
-                mid_y=my,
-                layer=layer,
-                rotation=rot,
-            )
-        )
+            rot = None
+        out.append(CplEntry(designator=des, mid_x=mx, mid_y=my, layer=layer, rotation=rot))
     return out
 
 

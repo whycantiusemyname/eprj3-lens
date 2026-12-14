@@ -62,8 +62,11 @@ def create_mcp_server():
         at_xy_mm: Optional[List[float]] = None,
         radius_mm: float = 1.5,
         layer_id: Optional[int] = None,
+        detail: str = "spatial",
+        bom_path: Optional[str] = None,
+        cpl_path: Optional[str] = None,
     ) -> str:
-        """Extract a compact spatial semantic JSON slice around a component, batch refs, net, mm bounding box, or radial (x, y) neighborhood with optional layer filter."""
+        """Slice a spatial neighborhood, use detail=component or pads for refs, or detail=net for only the named net. Optional BOM/CPL CSV joins preserve duplicate rows."""
         board = parse_eprj3(project_path)
         bb = tuple(bbox_mm) if (bbox_mm and len(bbox_mm) == 4) else None
         at_xy = (float(at_xy_mm[0]), float(at_xy_mm[1])) if (at_xy_mm and len(at_xy_mm) == 2) else None
@@ -77,8 +80,9 @@ def create_mcp_server():
             at_xy_mm=at_xy,
             radius_mm=radius_mm,
             layer_id=layer_id,
+            detail=detail, bom_path=bom_path, cpl_path=cpl_path,
         )
-        return json.dumps(res, ensure_ascii=False, indent=2)
+        return json.dumps(res, ensure_ascii=False, indent=2 if detail == "spatial" else None)
 
     @mcp.tool()
     def render_view(
@@ -206,12 +210,7 @@ def create_mcp_server():
         )
         return json.dumps(
             {
-                "output_path": res.output_path,
-                "size_px": [res.width_px, res.height_px],
-                "scale_px_per_mm": res.scale_px_per_mm,
-                "render_time_ms": res.render_time_ms,
-                "focus": res.focus_label,
-                "preset": res.preset,
+                **res.view_metadata(opts),
                 "island_report": res.island_report,
                 "diff_stats": res.diff_stats,
                 "physics_report": res.physics_report,
@@ -257,7 +256,7 @@ def create_mcp_server():
             out_dir=out_dir,
         )
         payload = report if full_json else summarize_check_report(report)
-        return json.dumps(payload, ensure_ascii=False, indent=2)
+        return json.dumps(payload, ensure_ascii=False, indent=2 if full_json else None)
 
     @mcp.tool()
     def generate_workbench(
@@ -315,7 +314,7 @@ def create_mcp_server():
         sink_port: Optional[str] = None,
         signal_net: Optional[str] = None,
         ref_net: str = "GND",
-        include_decoupling: bool = True,
+        include_decoupling: Optional[bool] = None,
         decoupling_all_pairs: bool = False,
         decoupling_nets: Optional[List[str]] = None,
         include_signal_nets: bool = False,
@@ -324,7 +323,7 @@ def create_mcp_server():
         output_path: Optional[str] = None,
         out_dir: Optional[str] = None,
     ) -> str:
-        """Run 100% read-only 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis."""
+        """Run 100% read-only 2D DC IR-Drop + IPC-2152 thermal + copper sweep + 8-neighbor return-path geodesic + decoupling loop analysis. Power/signal queries omit decoupling unless explicitly requested (include_decoupling, decoupling options or output_path)."""
         board = parse_eprj3(project_path)
         profile_is_fpc = bool(profile and "fpc" in profile.lower())
         eff_substrate = substrate if substrate is not None else ("FPC_PI" if profile_is_fpc else "FR4")
@@ -369,7 +368,13 @@ def create_mcp_server():
                 render_board_view(board, RenderOptions(overlay="return_path", margin_mm=1.8), output_path=png, return_path_result=rp_res)
                 out["return_path"]["overlay_png"] = str(png)
 
+        if include_decoupling is None:
+            include_decoupling = bool(
+                not (power_net or signal_net) or decoupling_all_pairs or decoupling_nets
+                or include_signal_nets or output_path
+            )
         if include_decoupling:
+            out["ownership_mode"] = "all_pairs" if decoupling_all_pairs else "nearest_ic"
             dcs = evaluate_all_decoupling_loops(
                 board,
                 stackup,
@@ -428,7 +433,7 @@ def create_mcp_server():
             check_b=check_b,
         )
         payload = report if full_json else summarize_diff_report(report)
-        return json.dumps(payload, ensure_ascii=False, indent=2)
+        return json.dumps(payload, ensure_ascii=False, indent=2 if full_json else None)
 
     return mcp
 

@@ -23,9 +23,12 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+from shapely.geometry import box
+from shapely.strtree import STRtree
 
 from .models import (
     BBox,
@@ -310,7 +313,44 @@ def _opt_diff(a: Optional[float], b: Optional[float], tol: float = 1e-3) -> bool
     return abs(float(a) - float(b)) > tol
 
 
-def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
+_LayerBoxes = Dict[str, Set[BBox]]
+
+
+def _local_changes(source: _LayerBoxes, gerber: _LayerBoxes) -> List[Dict[str, Any]]:
+    """Compare unclustered bounds. No proximity margin or implied one-to-one pairing."""
+    def describe(items: Set[BBox], other: Set[BBox]) -> List[Dict[str, Any]]:
+        tree = STRtree([box(*bb) for bb in other])
+        rows = [
+            {"bbox_mm": list(bb), "overlap": bool(tree.query(box(*bb)).size)}
+            for bb in sorted(items)
+        ]
+        return sorted(rows, key=lambda row: row["overlap"])
+
+    rows = []
+    for layer in sorted(source.keys() & gerber.keys()):
+        if source[layer] and gerber[layer]:
+            src = describe(source[layer], gerber[layer])
+            fab = describe(gerber[layer], source[layer])
+            rows.append({
+                "layer": layer, "overlap": any(row["overlap"] for row in src),
+                "source_count": len(src), "gerber_count": len(fab), "source": src, "gerber": fab,
+            })
+    return rows
+
+
+def _record_pad_bounds(local: _LayerBoxes, pad: Pad, roles: Set[str], bb: BBox) -> None:
+    sides = {1: {"GTL", "GTS", "GTP"}, 2: {"GBL", "GBS", "GBP"},
+             12: {"GTL", "GBL", "GTS", "GBS", "DRL"}}
+    for role in roles & sides.get(pad.layer_id, set()):
+        if role == "DRL":
+            r = pad.hole_diameter / 2
+            if r > 0:
+                local[role].add((pad.cx - r, pad.cy - r, pad.cx + r, pad.cy + r))
+        else:
+            local[role].add(bb)
+
+
+def _diff_pads(board_a: BoardModel, board_b: BoardModel, local: _LayerBoxes) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
     pa_map = _group_pads(board_a)
     pb_map = _group_pads(board_b)
     owners = sorted(set(pa_map.keys()) | set(pb_map.keys()), key=_natural_ref_key)
@@ -340,6 +380,7 @@ def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
             roles = {"GTL", "GBL", "GTS", "GBS", "DRL"} if p.layer_id == 12 else ({"GTL", "GTS", "GTP"} if p.layer_id == 1 else {"GBL", "GBS", "GBP"})
             comp_roles |= roles
             touched_gerber_roles |= roles
+            _record_pad_bounds(local, p, roles, pb_bb)
             comp_added.append({"pin": p.pin_num, "net": p.net, "layer_id": p.layer_id, "xy_mm": [round(p.cx, 3), round(p.cy, 3)], "w_mm": round(p.width, 3), "h_mm": round(p.height, 3)})
 
         for key in sorted(set(ma.keys()) - set(mb.keys())):
@@ -352,6 +393,7 @@ def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
             roles = {"GTL", "GBL", "GTS", "GBS", "DRL"} if p.layer_id == 12 else ({"GTL", "GTS", "GTP"} if p.layer_id == 1 else {"GBL", "GBS", "GBP"})
             comp_roles |= roles
             touched_gerber_roles |= roles
+            _record_pad_bounds(local, p, roles, pa_bb)
             comp_removed.append({"pin": p.pin_num, "net": p.net, "layer_id": p.layer_id, "xy_mm": [round(p.cx, 3), round(p.cy, 3)], "w_mm": round(p.width, 3), "h_mm": round(p.height, 3)})
 
         for key in sorted(set(ma.keys()) & set(mb.keys())):
@@ -394,19 +436,24 @@ def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
                 or _opt_diff(pa.top_paste_expansion, pb.top_paste_expansion)
                 or _opt_diff(pa.bot_paste_expansion, pb.bot_paste_expansion)
             )
+            local_roles: Set[str] = set()
             if exp_changed:
                 counts["expansion_changed"] += 1
                 changes.append("expansion_changed")
                 if _opt_diff(pa.top_paste_expansion, pb.top_paste_expansion):
+                    local_roles.add("GTP")
                     comp_roles.add("GTP")
                     touched_gerber_roles.add("GTP")
                 if _opt_diff(pa.bot_paste_expansion, pb.bot_paste_expansion):
+                    local_roles.add("GBP")
                     comp_roles.add("GBP")
                     touched_gerber_roles.add("GBP")
                 if _opt_diff(pa.top_solder_expansion, pb.top_solder_expansion):
+                    local_roles.add("GTS")
                     comp_roles.add("GTS")
                     touched_gerber_roles.add("GTS")
                 if _opt_diff(pa.bot_solder_expansion, pb.bot_solder_expansion):
+                    local_roles.add("GBS")
                     comp_roles.add("GBS")
                     touched_gerber_roles.add("GBS")
             if changes:
@@ -426,6 +473,10 @@ def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
                         r_set = {"GBL", "GBS", "GBP"}
                     comp_roles |= r_set
                     touched_gerber_roles |= r_set
+                    local_roles.update(r_set)
+                if local_roles:
+                    for pad in (pa, pb):
+                        _record_pad_bounds(local, pad, local_roles, pad_to_polygon(pad).bounds)
 
         if comp_added or comp_removed or comp_mod:
             by_comp[owner] = {
@@ -452,7 +503,12 @@ def _diff_pads(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
 # 3. Via Diff (annotated with nearest component <= 3 mm)
 # ---------------------------------------------------------------------------
 
-def _diff_vias(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+def _diff_vias(board_a: BoardModel, board_b: BoardModel, local: _LayerBoxes) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    def record_via(via: Via) -> None:
+        for role in ("DRL", "GTL", "GBL"):
+            r = (via.hole_diameter if role == "DRL" else via.outer_diameter) / 2
+            local[role].add((via.cx - r, via.cy - r, via.cx + r, via.cy + r))
+
     vias_a = list(board_a.vias)
     vias_b = list(board_b.vias)
     matched_a: Set[int] = set()
@@ -487,6 +543,8 @@ def _diff_vias(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
                 near_c, near_d = _nearest_component(board_b, vb.cx, vb.cy, max_dist_mm=3.0)
                 r = max(0.3, vb.outer_diameter / 2.0)
                 bb = (vb.cx - r, vb.cy - r, vb.cx + r, vb.cy + r)
+                record_via(va)
+                record_via(vb)
                 modified.append(
                     {
                         "xy_mm": [round(vb.cx, 3), round(vb.cy, 3)],
@@ -540,6 +598,8 @@ def _diff_vias(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
                 max(va.cx, vb.cx) + r,
                 max(va.cy, vb.cy) + r,
             )
+            record_via(va)
+            record_via(vb)
             moved.append(
                 {
                     "net": vb.net,
@@ -573,6 +633,7 @@ def _diff_vias(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
         near_c, near_d = _nearest_component(board_b, vb.cx, vb.cy, max_dist_mm=3.0)
         r = max(0.3, vb.outer_diameter / 2.0)
         bb = (vb.cx - r, vb.cy - r, vb.cx + r, vb.cy + r)
+        record_via(vb)
         added.append(
             {
                 "net": vb.net,
@@ -601,6 +662,7 @@ def _diff_vias(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any]
         near_c, near_d = _nearest_component(board_a, va.cx, va.cy, max_dist_mm=3.0)
         r = max(0.3, va.outer_diameter / 2.0)
         bb = (va.cx - r, va.cy - r, va.cx + r, va.cy + r)
+        record_via(va)
         removed.append(
             {
                 "net": va.net,
@@ -676,7 +738,7 @@ def _silk_fill_bbox_centroid(fill: FillPolygon) -> Tuple[BBox, Tuple[float, floa
     return bb, ((bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0)
 
 
-def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
+def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel, local: _LayerBoxes) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
     events: List[Dict[str, Any]] = []
     touched_roles: Set[str] = set()
 
@@ -705,6 +767,7 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
             role = "GTO" if tb.layer_id == 3 else "GBO"
             touched_roles.add(role)
             bb = text_approx_bbox(tb)
+            local[role].add(bb)
             des_changes.append({"designator": des, "change": "added", "side": side, "text_b": tb.text, "xy_b_mm": [round(tb.x, 3), round(tb.y, 3)], "angle_b_deg": round(tb.angle, 2)})
             events.append({"bbox": bb, "side": side, "components": {des}, "change_type": "silk.designator_added", "gerber_roles": {role}, "priority": 4})
         elif tb is None and ta is not None:
@@ -712,6 +775,7 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
             role = "GTO" if ta.layer_id == 3 else "GBO"
             touched_roles.add(role)
             bb = text_approx_bbox(ta)
+            local[role].add(bb)
             des_changes.append({"designator": des, "change": "removed", "side": side, "text_a": ta.text, "xy_a_mm": [round(ta.x, 3), round(ta.y, 3)], "angle_a_deg": round(ta.angle, 2)})
             events.append({"bbox": bb, "side": side, "components": {des}, "change_type": "silk.designator_removed", "gerber_roles": {role}, "priority": 4})
         elif ta is not None and tb is not None:
@@ -721,6 +785,8 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
                 side = "TOP" if tb.layer_id == 3 else "BOT"
                 roles = {"GTO" if ta.layer_id == 3 else "GBO", "GTO" if tb.layer_id == 3 else "GBO"}
                 touched_roles |= roles
+                for text in (ta, tb):
+                    local["GTO" if text.layer_id == 3 else "GBO"].add(text_approx_bbox(text))
                 bb = _bbox_union([text_approx_bbox(ta), text_approx_bbox(tb)])
                 if des in board_b.components:
                     bb = _bbox_union([bb, board_b.components[des].bbox])
@@ -792,6 +858,7 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
         role = "GTO" if lid == 3 else "GBO"
         touched_roles.add(role)
         all_bbs = [x[1] for x in rem_a] + [x[1] for x in rem_b]
+        local[role].update(all_bbs)
         if des in board_b.components:
             all_bbs.append(board_b.components[des].bbox)
         union_bb = _bbox_union(all_bbs)
@@ -850,6 +917,7 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
         role = "GTO" if lid == 3 else "GBO"
         touched_roles.add(role)
         near_c, _ = _nearest_component(board_b, (bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0, max_dist_mm=3.0)
+        local[role].add(bb)
         standalone_diffs.append({"change": "added", "side": side, "item": desc, "bbox_mm": [round(v, 3) for v in bb], "nearest_component": near_c})
         events.append({"bbox": bb, "side": side, "components": {near_c} if near_c else set(), "change_type": "silk.standalone_changed", "gerber_roles": {role}, "priority": 3})
     for sig in (sa_cnt - sb_cnt).elements():
@@ -858,6 +926,7 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
         role = "GTO" if lid == 3 else "GBO"
         touched_roles.add(role)
         near_c, _ = _nearest_component(board_a, (bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0, max_dist_mm=3.0)
+        local[role].add(bb)
         standalone_diffs.append({"change": "removed", "side": side, "item": desc, "bbox_mm": [round(v, 3) for v in bb], "nearest_component": near_c})
         events.append({"bbox": bb, "side": side, "components": {near_c} if near_c else set(), "change_type": "silk.standalone_changed", "gerber_roles": {role}, "priority": 3})
 
@@ -881,8 +950,10 @@ def _diff_silkscreen(board_a: BoardModel, board_b: BoardModel) -> Tuple[Dict[str
 # 5. CPL & BOM Diff
 # ---------------------------------------------------------------------------
 
-def _norm_cpl_side(raw: str) -> str:
-    s = (raw or "").strip().upper()
+def _norm_cpl_side(raw: Optional[str]) -> Optional[str]:
+    if not raw:
+        return None
+    s = raw.strip().upper()
     if s.startswith("B"):
         return "BOT"
     return "TOP"
@@ -922,28 +993,35 @@ def _diff_cpl(
     side_changed: List[Dict[str, Any]] = []
     events: List[Dict[str, Any]] = []
 
-    for key in sorted(set(mb.keys()) - set(ma.keys()), key=_natural_ref_key):
-        e = mb[key]
-        side = _norm_cpl_side(e.layer)
-        added.append({"designator": e.designator, "side": side, "xy_mm": [round(e.mid_x, 3), round(e.mid_y, 3)], "rotation_deg": round(_norm_angle(e.rotation), 2)})
-        c = comp_b_upper.get(key)
-        bb = c.bbox if c else (e.mid_x - 1.0, e.mid_y - 1.0, e.mid_x + 1.0, e.mid_y + 1.0)
-        events.append({"bbox": bb, "side": side, "components": {e.designator}, "change_type": "cpl.added", "gerber_roles": set(), "priority": 4})
+    def add_event(entry: CplEntry, change: str, priority: int) -> None:
+        comp = comp_b_upper.get(entry.designator.strip().upper())
+        if comp is not None and change != "removed":
+            bb = comp.bbox
+        elif entry.xy is not None:
+            x, y = entry.xy
+            bb = (x - 1.0, y - 1.0, x + 1.0, y + 1.0)
+        else:
+            return  # No known location. Never create a hotspot at the origin.
+        side = "BOTH" if change == "side_changed" else _norm_cpl_side(entry.layer)
+        events.append({"bbox": bb, "side": side or "BOTH", "components": {entry.designator},
+                       "change_type": f"cpl.{change}", "gerber_roles": set(), "priority": priority})
 
-    for key in sorted(set(ma.keys()) - set(mb.keys()), key=_natural_ref_key):
-        e = ma[key]
-        side = _norm_cpl_side(e.layer)
-        removed.append({"designator": e.designator, "side": side, "xy_mm": [round(e.mid_x, 3), round(e.mid_y, 3)], "rotation_deg": round(_norm_angle(e.rotation), 2)})
-        bb = (e.mid_x - 1.0, e.mid_y - 1.0, e.mid_x + 1.0, e.mid_y + 1.0)
-        events.append({"bbox": bb, "side": side, "components": {e.designator}, "change_type": "cpl.removed", "gerber_roles": set(), "priority": 4})
+    for old, new, rows, change in ((ma, mb, added, "added"), (mb, ma, removed, "removed")):
+        for key in sorted(new.keys() - old.keys(), key=_natural_ref_key):
+            e = new[key]
+            rows.append({
+                "designator": e.designator, "side": _norm_cpl_side(e.layer),
+                "xy_mm": [round(v, 3) for v in e.xy] if e.xy else None,
+                "rotation_deg": round(_norm_angle(e.rotation), 2) if e.rotation is not None else None,
+            })
+            add_event(e, change, 4)
 
     for key in sorted(set(ma.keys()) & set(mb.keys()), key=_natural_ref_key):
         ea, eb = ma[key], mb[key]
         side_a, side_b = _norm_cpl_side(ea.layer), _norm_cpl_side(eb.layer)
         c = comp_b_upper.get(key)
-        bb = c.bbox if c else (eb.mid_x - 1.0, eb.mid_y - 1.0, eb.mid_x + 1.0, eb.mid_y + 1.0)
-        dist = math.hypot(eb.mid_x - ea.mid_x, eb.mid_y - ea.mid_y)
-        if dist > 0.02:
+        dist = math.dist(ea.xy, eb.xy) if ea.xy and eb.xy else None
+        if dist is not None and dist > 0.02:
             moved.append(
                 {
                     "designator": eb.designator,
@@ -955,10 +1033,10 @@ def _diff_cpl(
                     "dist_mm": round(dist, 3),
                 }
             )
-            events.append({"bbox": bb, "side": side_b, "components": {eb.designator}, "change_type": "cpl.moved", "gerber_roles": set(), "priority": 5})
+            add_event(eb, "moved", 5)
 
-        d_rot = _angle_delta(ea.rotation, eb.rotation)
-        if abs(d_rot) > 0.1:
+        d_rot = _angle_delta(ea.rotation, eb.rotation) if ea.rotation is not None and eb.rotation is not None else None
+        if d_rot is not None and abs(d_rot) > 0.1:
             rotated.append(
                 {
                     "designator": eb.designator,
@@ -967,14 +1045,14 @@ def _diff_cpl(
                     "rotation_b_deg": round(_norm_angle(eb.rotation), 2),
                     "delta_deg": round(d_rot, 2),
                     "pcb_angle_b_deg": round(_norm_angle(c.angle), 2) if c is not None else None,
-                    "xy_mm": [round(eb.mid_x, 3), round(eb.mid_y, 3)],
+                    "xy_mm": [round(v, 3) for v in eb.xy] if eb.xy else None,
                 }
             )
-            events.append({"bbox": bb, "side": side_b, "components": {eb.designator}, "change_type": "cpl.rotated", "gerber_roles": set(), "priority": 6})
+            add_event(eb, "rotated", 6)
 
-        if side_a != side_b:
+        if side_a and side_b and side_a != side_b:
             side_changed.append({"designator": eb.designator, "side_a": side_a, "side_b": side_b})
-            events.append({"bbox": bb, "side": "BOTH", "components": {eb.designator}, "change_type": "cpl.side_changed", "gerber_roles": set(), "priority": 5})
+            add_event(eb, "side_changed", 5)
 
     return (
         {
@@ -1074,14 +1152,14 @@ def _gerber_prim_sig_and_bbox(p: GerberPrimitive, q: float = 0.005) -> Tuple[Tup
 
     if p.kind == "circle":
         sig: Tuple[Any, ...] = ("C", p.polarity, _q(p.cx), _q(p.cy), _q(p.radius))
-        r = max(0.05, p.radius)
+        r = p.radius
         return sig, (p.cx - r, p.cy - r, p.cx + r, p.cy + r)
     pts_q = tuple((_q(x), _q(y)) for x, y in p.points)
     sig = (p.kind[0].upper(), p.polarity, _q(p.width), pts_q)
     if p.points:
         xs = [pt[0] for pt in p.points]
         ys = [pt[1] for pt in p.points]
-        hw = max(0.05, p.width / 2.0)
+        hw = p.width / 2.0
         return sig, (min(xs) - hw, min(ys) - hw, max(xs) + hw, max(ys) + hw)
     return sig, (0.0, 0.0, 0.0, 0.0)
 
@@ -1152,6 +1230,7 @@ def _ring_sig(ring: Sequence[Tuple[float, float]], digits: int = 2) -> Tuple[Tup
 def _diff_copper(
     board_a: BoardModel,
     board_b: BoardModel,
+    local: _LayerBoxes,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
     """Detect track/fill/pour copper/paste/mask changes per Gerber role and emit spatial events."""
     changed_roles: Set[str] = set()
@@ -1174,7 +1253,7 @@ def _diff_copper(
             pts = (p1, p2) if p1 <= p2 else (p2, p1)
             sig = (pts[0], pts[1], round(t.width, 2))
             cnt[sig] += 1
-            hw = max(0.1, t.width / 2.0)
+            hw = t.width / 2.0
             bbs[sig] = (
                 min(t.x1, t.x2) - hw,
                 min(t.y1, t.y2) - hw,
@@ -1280,6 +1359,7 @@ def _diff_copper(
                 diff_bbs.append(pbba[s])
 
         side = role_side.get(role, "TOP")
+        local[role].update(diff_bbs)
         for bb, _ in _cluster_bboxes(diff_bbs, gap_mm=2.5)[:8]:
             comps = set(_components_near_bbox(board_b, bb))
             events.append(
@@ -1313,6 +1393,7 @@ def _diff_copper(
 def _diff_outlines(
     board_a: BoardModel,
     board_b: BoardModel,
+    local: _LayerBoxes,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[str]]:
     """Compare Layer 11 board_outline (GKO) and Layer 14/58/59 stiffener_outlines (GME)."""
     allowed_roles: Set[str] = set()
@@ -1367,6 +1448,7 @@ def _diff_outlines(
         summary[add_key] = len(added)
         summary[rem_key] = len(removed)
         diff_bbs = [bbb[s] for s in added if s in bbb] + [bba[s] for s in removed if s in bba]
+        local[role].update(diff_bbs)
         for bb, _ in _cluster_bboxes(diff_bbs, gap_mm=2.5)[:6]:
             events.append(
                 {
@@ -1416,6 +1498,7 @@ def _diff_gerbers(
     fab_b: Optional[FabPack],
     board_b: BoardModel,
     expected_changed_roles: Set[str],
+    local: _LayerBoxes,
     allowed_changed_roles: Optional[Set[str]] = None,
     board_a: Optional[BoardModel] = None,
 ) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -1464,6 +1547,13 @@ def _diff_gerbers(
             added_h = list((hits_b - hits_a).elements())
             removed_h = list((hits_a - hits_b).elements())
             changed_bbs = [(x - max(0.2, d / 2), y - max(0.2, d / 2), x + max(0.2, d / 2), y + max(0.2, d / 2)) for x, y, d, _ in (added_h + removed_h)]
+            if fab_a and fab_b and fab_a.drill_files and fab_b.drill_files:
+                for pack, changes in ((fab_a, set(removed_h)), (fab_b, set(added_h))):
+                    for drill in pack.drill_files:
+                        for h in drill.hits:
+                            if (round(h.x, 3), round(h.y, 3), round(h.diameter, 3), bool(h.plated)) in changes:
+                                r = h.diameter / 2
+                                local[role].add((h.x - r, h.y - r, h.x + r, h.y + r))
             clusters = _cluster_bboxes(changed_bbs, gap_mm=2.0)
             gerber_changed = bool(added_h or removed_h)
             src_expected = "DRL" in expected_changed_roles
@@ -1524,6 +1614,8 @@ def _diff_gerbers(
         added_sigs = list((cnt_b - cnt_a).elements())
         removed_sigs = list((cnt_a - cnt_b).elements())
         diff_bbs = [bb_map_b[s] for s in added_sigs] + [bb_map_a[s] for s in removed_sigs]
+        if gla is not None and glb is not None:
+            local[role].update(diff_bbs)
         clusters = _cluster_bboxes(diff_bbs, gap_mm=2.0)
         gerber_changed = bool(added_sigs or removed_sigs) or ((gla is None) != (glb is None))
         src_expected = role in expected_changed_roles
@@ -1646,6 +1738,7 @@ def _cluster_events_to_hotspots(events: List[Dict[str, Any]], gap_mm: float = 2.
                 "change_types": ctypes,
                 "gerber_layers": groles,
                 "is_gerber_only": is_gerber_only,
+                "render_source": "gerber" if all(ct.startswith("gerber.") for ct in ctypes) else "eprj3",
                 "bbox_mm": [round(v, 3) for v in bb],
                 "event_count": len(evs),
                 "rank_score": score,
@@ -1667,6 +1760,8 @@ def _pick_onion_layer(hotspot: Dict[str, Any]) -> str:
     for pref in ("GTP", "GBP", "GTO", "GBO", "DRL", "GTS", "GBS", "GBL", "GTL", "G1", "G2"):
         if pref in groles:
             return pref
+    if hotspot.get("render_source") == "gerber" and groles:
+        return sorted(groles)[0]
     if any(ct.startswith("silk.") for ct in ctypes):
         return "GBO" if side == "BOT" else "GTO"
     if any(ct.startswith("via.") for ct in ctypes):
@@ -1702,7 +1797,7 @@ def _render_diff_hotspots(
         # Ensure readable minimum window span
         span = max(bb[2] - bb[0], bb[3] - bb[1])
         margin = 1.8 if span < 8.0 else 2.2
-        is_gerber_only = bool(hs.get("is_gerber_only", False)) and (fab_a is not None and fab_b is not None)
+        render_gerber = (hs.get("render_source") == "gerber") and (fab_a is not None and fab_b is not None)
         preset = "bottom_check" if side == "BOT" else ("top_check" if side == "TOP" else "all")
         comp_tag = "_".join(hs["components"][:2]) if hs["components"] else "region"
         safe_tag = re.sub(r"[^A-Za-z0-9_.-]+", "_", comp_tag)
@@ -1712,11 +1807,11 @@ def _render_diff_hotspots(
             opts = RenderOptions(
                 preset=preset,
                 flip_x=flip_x,
-                source_mode="gerber" if is_gerber_only else "eprj3",
+                source_mode="gerber" if render_gerber else "eprj3",
                 compare_mode="side_by_side",
                 focus_bbox=bb,
                 margin_mm=margin,
-                annotate_spec=None if is_gerber_only else "pin1,pin_num,cpl_arrow",
+                annotate_spec=None if render_gerber else "pin1,pin_num,cpl_arrow",
                 show_grid=True,
                 show_legend=True,
             )
@@ -1734,15 +1829,17 @@ def _render_diff_hotspots(
 
         if want_onion:
             layer_role = _pick_onion_layer(hs)
-            # Check if Gerber onion diff is possible when gerber-only
-            use_gerber_onion = is_gerber_only and fab_a is not None and fab_b is not None and (
-                layer_role == "DRL" or (layer_role in fab_a.gerbers and layer_role in fab_b.gerbers)
-            )
+            if render_gerber and not all(
+                pack and (pack.drill_files if layer_role == "DRL" else layer_role in pack.gerbers)
+                for pack in (fab_a, fab_b)
+            ):
+                hs["onion_skipped"] = f"Missing {layer_role} in one or both manufacturing packs"
+                continue
             onion_path = hs_dir / f"{hid}_{safe_tag}_onion_{layer_role}.png"
             opts_o = RenderOptions(
                 preset=preset,
                 flip_x=flip_x,
-                source_mode="gerber" if use_gerber_onion else "eprj3",
+                source_mode="gerber" if render_gerber else "eprj3",
                 compare_mode="onion_diff",
                 compare_layer=layer_role,
                 focus_bbox=bb,
@@ -1756,7 +1853,7 @@ def _render_diff_hotspots(
                 output_path=onion_path,
                 fab_pack=fab_a,
                 compare_board=board_b,
-                compare_fab=fab_b if use_gerber_onion else None,
+                compare_fab=fab_b if render_gerber else None,
             )
             if res_o.output_path:
                 hs["rendered_images"].append(res_o.output_path)
@@ -1902,11 +1999,13 @@ def diff_boards(
 ) -> Dict[str, Any]:
     """Compute a 100% read-only deterministic cross-revision diff report."""
     comp_diff, comp_events = _diff_components(board_a, board_b)
-    pad_diff, pad_events, pad_roles = _diff_pads(board_a, board_b)
-    via_diff, via_events = _diff_vias(board_a, board_b)
-    silk_diff, silk_events, silk_roles = _diff_silkscreen(board_a, board_b)
-    copper_diff, copper_events, copper_roles = _diff_copper(board_a, board_b)
-    outline_diff, outline_events, outline_allowed_roles = _diff_outlines(board_a, board_b)
+    source_boxes: _LayerBoxes = defaultdict(set)
+    gerber_boxes: _LayerBoxes = defaultdict(set)
+    pad_diff, pad_events, pad_roles = _diff_pads(board_a, board_b, source_boxes)
+    via_diff, via_events = _diff_vias(board_a, board_b, source_boxes)
+    silk_diff, silk_events, silk_roles = _diff_silkscreen(board_a, board_b, source_boxes)
+    copper_diff, copper_events, copper_roles = _diff_copper(board_a, board_b, source_boxes)
+    outline_diff, outline_events, outline_allowed_roles = _diff_outlines(board_a, board_b, source_boxes)
     cpl_diff, cpl_events = _diff_cpl(fab_a, fab_b, board_b)
     bom_diff = _diff_bom(fab_a, fab_b)
 
@@ -1945,6 +2044,7 @@ def diff_boards(
         fab_b,
         board_b,
         expected_changed_roles,
+        local=gerber_boxes,
         allowed_changed_roles=allowed_changed_roles,
         board_a=board_a,
     )
@@ -2016,6 +2116,7 @@ def diff_boards(
         "bom": bom_diff,
         "gerber": gerber_diff,
         "source_vs_gerber_desyncs": desyncs,
+        "local_changes": _local_changes(source_boxes, gerber_boxes),
         "hotspots": hotspots,
         "generated_images": generated_images,
         "report_path": None,
@@ -2131,9 +2232,23 @@ def summarize_diff_report(report: Dict[str, Any], *, max_items: int = 10) -> Dic
             ),
             "gerber_changed_layers": compact_gerber,
         },
+        "local_changes": [
+            {**row, "source": row["source"][:min(3, max_items)], "gerber": row["gerber"][:min(3, max_items)]}
+            for row in report.get("local_changes", [])
+        ],
         "hotspots": _clip(report.get("hotspots") or []),
         "generated_images": report.get("generated_images") or [],
     }
     if "gate" in report:
-        out["gate"] = report["gate"]
+        gate = dict(report["gate"])
+        omitted = {}
+        for key in ("regressed", "resolved", "persisted"):
+            findings = gate.get(key) or []
+            if len(findings) > max_items:
+                ordered = sorted(findings, key=lambda f: f.get("severity") != "ERROR")
+                gate[key] = _clip(ordered)
+                omitted[key] = len(findings) - len(gate[key])
+        if omitted:
+            gate["truncated"] = omitted
+        out["gate"] = gate
     return out

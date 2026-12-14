@@ -321,8 +321,9 @@ def _serialize_board_for_workbench(
         if pin1_xy is not None:
             entry["p1"] = pin1_xy
         ce = cpl_by_des.get(c.designator)
-        if ce is not None:
-            entry["cpl"] = [round(ce.mid_x, 3), round(ce.mid_y, 3), round(ce.rotation, 2), ce.layer]
+        if ce is not None and ce.rotation is not None:
+            x, y = ce.xy or (c.x, c.y)
+            entry["cpl"] = [round(x, 3), round(y, 3), round(ce.rotation, 2), ce.layer]
         comps_js.append(entry)
 
     # Pre-compute GND bottom & top islands for instant toggle

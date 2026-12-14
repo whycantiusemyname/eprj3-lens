@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+from .parsers import parse_bom_csv, parse_cpl_csv
 from .models import (
     LAYER_ID_TO_NAME,
     BBox,
@@ -371,6 +374,78 @@ def _lookup_component(board: BoardModel, designator: str) -> Optional[Component]
     return None
 
 
+def _component_rows(
+    comps: Sequence[Component],
+    bom_path: Optional[str | Path],
+    cpl_path: Optional[str | Path],
+) -> List[Dict[str, Any]]:
+    bom_rows: Dict[str, List[Dict[str, Any]]] = {}
+    cpl_rows: Dict[str, List[Dict[str, Any]]] = {}
+    if bom_path is not None:
+        for entry in parse_bom_csv(bom_path):
+            row = asdict(entry)
+            for ref in dict.fromkeys(d.upper() for d in entry.designators):
+                bom_rows.setdefault(ref, []).append(row)
+    if cpl_path is not None:
+        for placement in parse_cpl_csv(cpl_path):
+            cpl_rows.setdefault(placement.designator.upper(), []).append(asdict(placement))
+
+    comp_rows: List[Dict[str, Any]] = []
+    for c in sorted(comps, key=lambda c: c.designator):
+        cd: Dict[str, Any] = {
+            "designator": c.designator,
+            "device": c.device_name,
+            "footprint": c.footprint_name,
+            "footprint_uuid": c.footprint_uuid,
+            "layer": "TOP" if c.layer_id == 1 else "BOT",
+            "x_mm": round(c.x, 3),
+            "y_mm": round(c.y, 3),
+            "angle": c.angle,
+            "pad_count": len(c.pads),
+            "bbox_mm": [round(v, 3) for v in c.bbox],
+        }
+        if c.value:
+            cd["value"] = c.value
+        if c.mpn:
+            cd["mpn"] = c.mpn
+        if bom_path is not None or cpl_path is not None:
+            ref = c.designator.upper()
+            cd["bom"] = bom_rows.get(ref, []) if bom_path is not None else None
+            cd["cpl"] = cpl_rows.get(ref, []) if cpl_path is not None else None
+        comp_rows.append(cd)
+    return comp_rows
+
+
+def _pad_rows(pads: Sequence[Pad]) -> List[Dict[str, Any]]:
+    pad_rows: List[Dict[str, Any]] = []
+    for p in pads:
+        p_bounds = pad_to_polygon(p).bounds
+        solder_exp = p.bot_solder_expansion if p.layer_id == 2 else p.top_solder_expansion
+        paste_exp = p.bot_paste_expansion if p.layer_id == 2 else p.top_paste_expansion
+        pd: Dict[str, Any] = {
+            "designator": p.designator,
+            "pin": p.pin_num,
+            "net": p.net,
+            "layer_id": p.layer_id,
+            "cx_mm": round(p.cx, 3),
+            "cy_mm": round(p.cy, 3),
+            "shape": p.shape,
+            "w_mm": round(p.width, 3),
+            "h_mm": round(p.height, 3),
+            "angle": round(p.angle, 1),
+            "bbox_mm": [round(v, 3) for v in p_bounds],
+            "hole_mm": round(p.hole_diameter, 3),
+            "solder_exp_mm": round(solder_exp, 4) if solder_exp is not None else None,
+            "paste_exp_mm": round(paste_exp, 4) if paste_exp is not None else None,
+            "paste_disabled": p.paste_disabled,
+            "is_epad": p.is_epad,
+        }
+        if p.pin_name:
+            pd["pin_name"] = p.pin_name
+        pad_rows.append(pd)
+    return pad_rows
+
+
 def slice_board(
     board: BoardModel,
     component: Optional[str] = None,
@@ -382,13 +457,26 @@ def slice_board(
     at_xy_mm: Optional[Tuple[float, float]] = None,
     radius_mm: float = 1.5,
     layer_id: Optional[int] = None,
+    detail: str = "spatial",
+    bom_path: Optional[str | Path] = None,
+    cpl_path: Optional[str | Path] = None,
 ) -> Dict[str, Any]:
     """Extract a compact, semantic spatial slice of the board for LLM reasoning.
 
     Supports single focus (`component` / `net` / `bbox`), batch designator lookup (`refs`),
     radial coordinate neighborhood (`at_xy_mm` + `radius_mm`), and optional `layer_id` filtering.
     """
-    idx = index or SpatialIndex(board)
+    if detail not in ("component", "pads", "net", "spatial"):
+        raise ValueError("detail must be spatial, component, pads or net")
+    by_ref = detail in ("component", "pads")
+    if by_ref and (not (component or refs) or net or bbox is not None or at_xy_mm is not None):
+        raise ValueError(f"detail={detail} requires component or refs only")
+    if detail == "net" and (not net or component or refs or bbox is not None or at_xy_mm is not None):
+        raise ValueError("detail=net requires a net name as the only focus")
+    if detail == "spatial":
+        idx = index or SpatialIndex(board)
+    if by_ref and component:
+        refs = [*(refs or []), component]
 
     normalized_refs: List[str] = []
     if refs:
@@ -398,8 +486,30 @@ def slice_board(
                 if t:
                     normalized_refs.append(t)
 
+    if by_ref and not normalized_refs:
+        raise ValueError("Expected at least one non-empty designator")
     missing_refs: List[str] = []
     radial_circle = None
+
+    def header(win: BBox, focus: str) -> Dict[str, Any]:
+        result: Dict[str, Any] = {
+            "focus": focus,
+            "window_bbox_mm": [round(x, 3) for x in win],
+            "window_size_mm": [round(win[2] - win[0], 3), round(win[3] - win[1], 3)],
+        }
+        if layer_id is not None:
+            result["layer_filter"] = layer_id
+        if detail != "spatial":
+            result["detail"] = detail
+        if missing_refs:
+            result["missing_refs"] = missing_refs
+        return result
+
+    def filter_pads(items: List[Pad]) -> List[Pad]:
+        if layer_id is None:
+            return items
+        copper = _is_copper_layer(board, layer_id)
+        return [p for p in items if p.layer_id == layer_id or (copper and p.layer_id == 12)]
 
     if normalized_refs:
         matched_comps: List[Component] = []
@@ -424,7 +534,15 @@ def slice_board(
         )
         focus_label = "refs:" + ",".join(c.designator for c in matched_comps)
         comps = matched_comps
-        pads = [p for c in matched_comps for p in c.pads]
+        pads = [] if detail == "component" else [p for c in matched_comps for p in c.pads]
+        if by_ref:
+            result = header(win, focus_label)
+            result["components"] = _component_rows(comps, bom_path, cpl_path)
+            result["counts"] = {"components": len(comps)}
+            if detail == "pads":
+                result["pads"] = _pad_rows(filter_pads(pads))
+                result["counts"]["pads"] = len(result["pads"])
+            return result
 
         seen_t: set[int] = set()
         tracks: List[Track] = []
@@ -450,6 +568,23 @@ def slice_board(
             for t in board.texts
             if t.visible and any(bbox_intersects(text_approx_bbox(t), sw) for sw in sub_wins)
         ]
+    elif detail == "net":
+        # A named pour or fill can be the only geometry, or extend past every pin.
+        pads = [p for p in board.pads if p.net == net]
+        tracks = [t for t in board.tracks if t.net == net]
+        vias = [v for v in board.vias if v.net == net]
+        fills = [f for f in board.fills if f.net == net]
+        texts = []
+        bounds = [pad_to_polygon(p).bounds for p in pads]
+        bounds.extend(track_to_polygon(t).bounds for t in tracks)
+        bounds.extend(via_to_polygon(v).bounds for v in vias)
+        bounds.extend(g.bounds for f in fills if (g := fill_to_polygon(f)) is not None)
+        bounds.extend(g.bounds for r in board.pours if r.net == net for g in pour_to_polygons(r))
+        if not bounds:
+            raise ValueError(f"Net '{net}' has no geometry on board.")
+        win = expand_bbox((min(b[0] for b in bounds), min(b[1] for b in bounds),
+                           max(b[2] for b in bounds), max(b[3] for b in bounds)), margin_mm)
+        focus_label = f"net:{net}"
     elif at_xy_mm is not None:
         ax, ay = float(at_xy_mm[0]), float(at_xy_mm[1])
         rad = max(0.01, float(radius_mm))
@@ -497,6 +632,8 @@ def slice_board(
     win_geom = radial_circle if radial_circle is not None else box(*win)
     pours_in_win: List[Dict[str, Any]] = []
     for pour in board.pours:
+        if detail == "net" and pour.net != net:
+            continue
         if layer_id is not None and pour.layer_id != layer_id:
             continue
         ppolys = pour_to_polygons(pour)
@@ -519,9 +656,13 @@ def slice_board(
         tracks = [t for t in tracks if t.layer_id == layer_id]
         fills = [f for f in fills if f.layer_id == layer_id]
         texts = [t for t in texts if t.layer_id == layer_id]
-        pads = [p for p in pads if p.layer_id == layer_id or (is_cu and p.layer_id == 12)]
+        pads = filter_pads(pads)
         if not is_cu:
             vias = []
+
+    if detail == "net":
+        owners = {p.designator for p in pads} | {f.source_component for f in fills if f.source_component}
+        comps = [c for c in board.components.values() if c.designator in owners]
 
     # Compact tracks grouped by net & layer
     tracks_summary: Dict[str, Dict[str, Any]] = {}
@@ -554,7 +695,7 @@ def slice_board(
 
     # Distance to nearest stiffener outline edge if present
     stiffener_edge_dist: Optional[float] = None
-    if board.stiffener_outlines:
+    if detail == "spatial" and board.stiffener_outlines:
         win_center = Point((win[0] + win[2]) / 2.0, (win[1] + win[3]) / 2.0)
         dists = []
         for ring in board.stiffener_outlines:
@@ -563,57 +704,8 @@ def slice_board(
         if dists:
             stiffener_edge_dist = round(min(dists), 3)
 
-    comp_rows: List[Dict[str, Any]] = []
-    for c in sorted(comps, key=lambda c: c.designator):
-        cd: Dict[str, Any] = {
-            "designator": c.designator,
-            "device": c.device_name,
-            "footprint": c.footprint_name,
-            "footprint_uuid": c.footprint_uuid,
-            "layer": "TOP" if c.layer_id == 1 else "BOT",
-            "x_mm": round(c.x, 3),
-            "y_mm": round(c.y, 3),
-            "angle": c.angle,
-            "pad_count": len(c.pads),
-            "bbox_mm": [round(v, 3) for v in c.bbox],
-        }
-        if c.value:
-            cd["value"] = c.value
-        if c.mpn:
-            cd["mpn"] = c.mpn
-        comp_rows.append(cd)
-
-    pad_rows: List[Dict[str, Any]] = []
-    for p in pads:
-        p_bounds = pad_to_polygon(p).bounds
-        solder_exp = p.bot_solder_expansion if p.layer_id == 2 else p.top_solder_expansion
-        paste_exp = p.bot_paste_expansion if p.layer_id == 2 else p.top_paste_expansion
-        pd: Dict[str, Any] = {
-            "designator": p.designator,
-            "pin": p.pin_num,
-            "net": p.net,
-            "layer_id": p.layer_id,
-            "cx_mm": round(p.cx, 3),
-            "cy_mm": round(p.cy, 3),
-            "shape": p.shape,
-            "w_mm": round(p.width, 3),
-            "h_mm": round(p.height, 3),
-            "angle": round(p.angle, 1),
-            "bbox_mm": [round(v, 3) for v in p_bounds],
-            "hole_mm": round(p.hole_diameter, 3),
-            "solder_exp_mm": round(solder_exp, 4) if solder_exp is not None else None,
-            "paste_exp_mm": round(paste_exp, 4) if paste_exp is not None else None,
-            "paste_disabled": p.paste_disabled,
-            "is_epad": p.is_epad,
-        }
-        if p.pin_name:
-            pd["pin_name"] = p.pin_name
-        pad_rows.append(pd)
-
     out: Dict[str, Any] = {
-        "focus": focus_label,
-        "window_bbox_mm": [round(x, 3) for x in win],
-        "window_size_mm": [round(win[2] - win[0], 3), round(win[3] - win[1], 3)],
+        **header(win, focus_label),
         "counts": {
             "components": len(comps),
             "pads": len(pads),
@@ -623,8 +715,8 @@ def slice_board(
             "pours": len(pours_in_win),
             "texts": len(texts),
         },
-        "components": comp_rows,
-        "pads": pad_rows,
+        "components": _component_rows(comps, bom_path, cpl_path),
+        "pads": _pad_rows(pads),
         "tracks_by_net_layer": list(tracks_summary.values()),
         "vias": [
             {
@@ -651,10 +743,7 @@ def slice_board(
             }
             for t in texts
         ],
-        "nearest_stiffener_edge_mm": stiffener_edge_dist,
     }
-    if layer_id is not None:
-        out["layer_filter"] = layer_id
-    if missing_refs:
-        out["missing_refs"] = missing_refs
+    if detail == "spatial":
+        out["nearest_stiffener_edge_mm"] = stiffener_edge_dist
     return out
