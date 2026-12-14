@@ -404,7 +404,7 @@ def test_case1_and_case3_end_to_end(tmp_path: Path):
     assert "gerber.paste_coverage" in rids1
     assert "gerber.duplicate_drill" in rids1
 
-    # Case 3: clean production ready -> 0 errors, 0 warnings!
+    # Case 3 is the public jlc-fpc positive control, with all geometry checks enabled.
     r3 = EXAMPLES_DIR / "case3_clean_production_ready"
     b3 = parse_eprj3(r3 / "case3_clean_production_ready")
     f3 = load_fab_pack(
@@ -412,18 +412,7 @@ def test_case1_and_case3_end_to_end(tmp_path: Path):
         bom_path=r3 / "fab" / "BOM_case3_clean_production_ready.csv",
         cpl_path=r3 / "fab" / "CPL_case3_clean_production_ready.csv",
     )
-    # Legacy synthetic case3 fixture uses unrouted point-to-point tracks crossing intermediate pads;
-    # opt out of Check B (min_trace_to_mask_mm=-1.0) while verifying all other universal checks stay 0/0.
-    rep3 = run_checks(
-        b3,
-        fab=f3,
-        profile="universal",
-        run_format_validate=False,
-        param_overrides={
-            "gerber.solder_mask_top": {"min_trace_to_mask_mm": -1.0},
-            "gerber.solder_mask_bottom": {"min_trace_to_mask_mm": -1.0},
-        },
-    )
+    rep3 = run_checks(b3, fab=f3, profile="jlc-fpc", run_format_validate=False)
     assert rep3["status"] == "PASS", f"Unexpected findings on clean board: {rep3['findings']}"
     assert rep3["summary"]["errors"] == 0
     assert rep3["summary"]["warnings"] == 0

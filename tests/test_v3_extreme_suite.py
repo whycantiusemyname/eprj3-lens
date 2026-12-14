@@ -590,11 +590,17 @@ def test_v3_post_audit_hardening_param_block_angle_redact_and_clean_layers(tmp_p
     assert parse_annotate_spec("none") == set()
     assert parse_annotate_spec("off") == set()
 
+    # These proxy checks need one populated board, even on a checkout without
+    # OSHWHub exports. Real multi-board isolation is covered separately above.
+    public_task = json.loads((BENCH_ROOT / "tasks" / "tasks.json").read_text(encoding="utf-8"))["tasks"][0]
+    tasks_file = tmp_path / "proxy_tasks.json"
+    tasks_file.write_text(json.dumps({"tasks": [public_task]}), encoding="utf-8")
     sb_root = tmp_path / "sb"
     maps_dir = tmp_path / "maps"
     vault_dir = tmp_path / "vault"
     info = prepare_v3_sandboxes(
         run_id="audit_harden_test",
+        tasks_file=tasks_file,
         sandbox_root=sb_root,
         maps_dir=maps_dir,
         vault_dir=vault_dir,
@@ -602,8 +608,8 @@ def test_v3_post_audit_hardening_param_block_angle_redact_and_clean_layers(tmp_p
     )
     bmap_g1 = json.loads(Path(info["G1"]["blind_map"]).read_text(encoding="utf-8"))
     bmap_g2 = json.loads(Path(info["G2"]["blind_map"]).read_text(encoding="utf-8"))
-    c_g1 = sb_root / "G1" / bmap_g1["real_to_blind"]["X-01"]
-    c_g2 = sb_root / "G2" / bmap_g2["real_to_blind"]["X-05"]
+    c_g1 = sb_root / "G1" / bmap_g1["real_to_blind"][public_task["task_id"]]
+    c_g2 = sb_root / "G2" / bmap_g2["real_to_blind"][public_task["task_id"]]
     reg_g1 = Path(info["G1"]["vault_registry"])
     reg_g2 = Path(info["G2"]["vault_registry"])
 
@@ -618,7 +624,7 @@ def test_v3_post_audit_hardening_param_block_angle_redact_and_clean_layers(tmp_p
     # 2. G2 contact-sheet JSON stdout MUST NOT leak tiles[].pcb_angle_deg
     r_cs = _run_proxy(
         c_g2,
-        ["view", "-o", "work/cs.png", "--contact-sheet", "--focus-grid", "U4", "--layers", "GTL,GTS"],
+        ["view", "-o", "work/cs.png", "--contact-sheet", "--focus-grid", "U1", "--layers", "GTL,GTS"],
         registry_path=reg_g2,
     )
     assert r_cs.returncode == 0, r_cs.stderr

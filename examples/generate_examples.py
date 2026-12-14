@@ -1,4 +1,4 @@
-"""Generator for 3 100% original, self-contained open-source eprj3-lens example boards.
+"""Generator for four self-contained, synthetic eprj3-lens examples.
 
 Every generated .epcb2 and .esch2 passes `lceda-pro format validate` with 0 ERRORs,
 and every example includes a real RS-274X Gerber.zip + Excellon DRL + BOM/CPL CSVs.
@@ -17,8 +17,10 @@ Examples created:
      - FPC mechanical stiffener (L14 GME) edge straddled by C3 and crowded by R2
      - Clean multi-net routing (VBUS, SPI_CLK, SPI_MOSI, GND) for net-highlight & 6-view showcase
   3. case3_clean_production_ready
-     - 100% .esch2/.epcb2 synced, 100% Source-vs-Gerber equivalent, single unified GND plane,
-       clean 4-quadrant EPAD paste (~52%), clean stiffener setback >= 1.5mm -> 0 errors, 0 warnings!
+     - Matching footprint paste, four EPAD windows and a continuous GND plane.
+       Exercises the full jlc-fpc profile without trace-to-mask exceptions.
+  4. case4_physics_ir_thermal_return_path
+     - Paired layouts for comparing voltage drop and signal return paths.
 """
 
 from __future__ import annotations
@@ -1092,7 +1094,7 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
     )
 
     # =========================================================================
-    # CASE 3: Clean Production-Ready Board (0 errors, 0 warnings, 100% PASS)
+    # CASE 3: Positive control for the jlc-fpc profile
     # =========================================================================
     fp_c3_u1 = "fp_qfn16_clean_c3"
     fp_c3_0603 = "fp_0603_clean_c3"
@@ -1111,23 +1113,39 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
         {"designator": "C2", "device": "1uF_0603", "fp_uuid": fp_c3_0603, "fp_name": "R0603_CLEAN", "x": 22.0, "y": 7.0, "angle": 0, "des_dy": 1.4, "pin_nets": {"1": "V3V3", "2": "GND"}},
         {"designator": "J1", "device": "HDR_1x4", "fp_uuid": fp_c3_hdr, "fp_name": "HDR_1x4_CLEAN", "x": 4.2, "y": 11.0, "angle": 0, "des_dy": 5.8, "pin_nets": {"1": "VBUS", "2": "SPI_CLK", "3": "SPI_MOSI", "4": "GND"}},
     ]
-    c3_tracks = [
-        {"net": "VBUS", "layer_id": 1, "x1": 4.2, "y1": 7.19, "x2": 12.4, "y2": 11.75, "w": 0.35},
-        {"net": "VBUS", "layer_id": 1, "x1": 12.4, "y1": 11.75, "x2": 13.25, "y2": 5.2, "w": 0.30},
-        {"net": "SPI_CLK", "layer_id": 1, "x1": 4.2, "y1": 9.73, "x2": 12.4, "y2": 11.25, "w": 0.20},
-        {"net": "SPI_CLK", "layer_id": 1, "x1": 15.6, "y1": 11.25, "x2": 22.75, "y2": 15.0, "w": 0.20},
-        {"net": "SPI_MOSI", "layer_id": 1, "x1": 4.2, "y1": 12.27, "x2": 12.4, "y2": 10.75, "w": 0.20},
-        {"net": "V3V3", "layer_id": 1, "x1": 14.0, "y1": 12.6, "x2": 21.25, "y2": 15.0, "w": 0.25},
-        {"net": "V3V3", "layer_id": 1, "x1": 21.25, "y1": 15.0, "x2": 21.25, "y2": 7.0, "w": 0.25},
-    ]
+    c3_tracks = []
+
+    def route(net: str, layer: int, width: float, *points: Tuple[float, float]) -> None:
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            c3_tracks.append({"net": net, "layer_id": layer, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": width})
+
+    # J1 and U1 have opposite pin orders. Escape J1 on both layers, keeping
+    # the bottom plane clear of the three non-ground through holes and fanout.
+    route("VBUS", 1, 0.25, (4.2, 7.19), (6.19, 5.2), (13.25, 5.2))
+    route("VBUS", 2, 0.25, (4.2, 7.19), (2.8, 7.19), (2, 7.99), (2, 12.75), (2.8, 13.55), (7.2, 13.55))
+    route("VBUS", 1, 0.25, (7.2, 13.55), (9.4, 13.55), (11.2, 11.75), (12.4, 11.75))
+    route("SPI_CLK", 1, 0.15, (4.2, 9.73), (5.25, 9.73), (6.77, 11.25), (12.4, 11.25))
+    route("SPI_CLK", 1, 0.15, (4.2, 9.73), (2.8, 9.73), (2, 10.53), (2, 16), (3, 17), (20.75, 17), (22.75, 15))
+    route("SPI_MOSI", 2, 0.15, (4.2, 12.27), (5.58, 12.27), (7.3, 10.55))
+    route("SPI_MOSI", 1, 0.15, (7.3, 10.55), (7.5, 10.75), (12.4, 10.75))
+    route("V3V3", 1, 0.25, (15.6, 10.25), (21.25, 10.25))
+    route("V3V3", 1, 0.25, (21.25, 15), (21.25, 10.25), (21.25, 7))
+    route("GND", 1, 0.25, (4.2, 14.81), (10.5, 14.81))
+    route("GND", 1, 0.25, (14.75, 5.2), (16.5, 5.2))
+    route("GND", 1, 0.25, (22.75, 7), (24.5, 7))
+    route("GND", 1, 0.25, (10.7, 9.65), (11.3, 10.25), (12.4, 10.25), (13.25, 10.25), (14, 11))
+    route("GND", 1, 0.25, (13.25, 12.6), (13.25, 11.75), (14, 11))
     c3_vias = [
-        {"net": "GND", "x": 14.0, "y": 11.0, "od": 0.50, "hd": 0.25},  # EPAD thermal via
+        {"net": "VBUS", "x": 7.2, "y": 13.55, "od": 0.55, "hd": 0.25},
+        {"net": "SPI_MOSI", "x": 7.3, "y": 10.55, "od": 0.55, "hd": 0.25},
+        {"net": "GND", "x": 10.7, "y": 9.65, "od": 0.55, "hd": 0.25},
         {"net": "GND", "x": 16.5, "y": 5.2, "od": 0.55, "hd": 0.25},
         {"net": "GND", "x": 24.5, "y": 7.0, "od": 0.55, "hd": 0.25},
-        {"net": "GND", "x": 6.8, "y": 15.0, "od": 0.55, "hd": 0.25},
+        {"net": "GND", "x": 10.5, "y": 14.81, "od": 0.55, "hd": 0.25},
     ]
+    c3_plane = [(8, 0.75), (31.25, 0.75), (31.25, 21.25), (0.75, 21.25), (0.75, 14.1), (8, 14.1)]
     c3_pours = [
-        {"name": "BOT_GND_UNIFIED", "net": "GND", "layer_id": 2, "boundary": _rect_pts(16.0, 11.0, 30.5, 20.5), "islands": [_rect_pts(16.0, 11.0, 30.5, 20.5)]}
+        {"name": "BOT_GND_UNIFIED", "net": "GND", "layer_id": 2, "boundary": c3_plane, "islands": [c3_plane]}
     ]
     # Clean stiffener covering [0.5 .. 31.5] x [0.5 .. 21.5] -> all components setback >= 2.0 mm!
     c3_stiff = [(0.5, 0.5), (31.5, 0.5), (31.5, 21.5), (0.5, 21.5), (0.5, 0.5)]
@@ -1143,7 +1161,7 @@ def generate_all(base_dir: Path) -> Dict[str, Path]:
         vias=c3_vias,
         pours=c3_pours,
         extra_polys=[{"layer_id": 14, "width_mm": 0.20, "pts": c3_stiff}],
-        extra_texts=[{"x": 10.0, "y": 19.6, "text": "CASE3: CLEAN PROD READY", "size_mm": 0.9}],
+        extra_texts=[{"x": 10.0, "y": 19.6, "text": "CASE3: FPC CHECK", "size_mm": 0.9}],
     )
 
     # =========================================================================

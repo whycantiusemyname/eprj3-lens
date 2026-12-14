@@ -107,17 +107,7 @@ def test_external_eprj3_fault_injector_on_independent_project(tmp_path: Path):
     assert pol_res["ground_truth_finding"]["rule_id"] == "visual.polarity_cpl_mismatch"
     b = parse_eprj3(pol_res["output_project"])
     f = load_fab_pack(pol_res["gerber_zip"], bom_path=pol_res["bom_csv"], cpl_path=pol_res["cpl_csv"])
-    # Legacy synthetic case3 fixture uses unrouted straight tracks crossing intermediate pads
-    rep = run_checks(
-        b,
-        fab=f,
-        profile="universal",
-        ignore=["file.format_validate"],
-        param_overrides={
-            "gerber.solder_mask_top": {"min_trace_to_mask_mm": -1.0},
-            "gerber.solder_mask_bottom": {"min_trace_to_mask_mm": -1.0},
-        },
-    )
+    rep = run_checks(b, fab=f, profile="jlc-fpc", ignore=["file.format_validate"])
     assert rep["summary"]["errors"] == 0
 
 
