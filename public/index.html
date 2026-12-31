@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f4">
+  <title>eprj3-lens · 给 AI Agent 的只读 PCB 显微镜</title>
+  <meta name="description" content="给出一个位号，让 Agent 看清嘉立创 EDA 专业版工程的焊盘、走线和丝印。在线查看 2 分 30 秒实操演示，逐一定位测试板上的五处差异。">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="canonical" href="https://lens.madoka.site/">
+  <meta property="og:title" content="eprj3-lens · 给 AI Agent 的只读 PCB 显微镜">
+  <meta property="og:description" content="从一个位号到整块板。观看 2 分 30 秒演示，核对工程和生产文件之间的差异。">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lens.madoka.site/">
+  <meta property="og:image" content="https://lens.madoka.site/assets/poster.jpg">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="810">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="image" href="assets/board.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="lens.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M3.5 12h17M13 4.5l7.5 7.5-7.5 7.5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.55a1.55 1.55 0 0 1 2.34-1.34l13.19 7.45a1.53 1.53 0 0 1 0 2.68L7.34 20.8A1.55 1.55 0 0 1 5 19.46Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="copy-glyph" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3h11v2"/></symbol>
+    <symbol id="git" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .85a11.45 11.45 0 0 0-3.62 22.32c.58.1.78-.25.78-.55v-2.15c-3.18.69-3.85-1.36-3.85-1.36-.52-1.33-1.27-1.68-1.27-1.68-1.04-.7.08-.69.08-.69 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.73-1.53-2.53-.29-5.2-1.27-5.2-5.66 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .96-.3 3.15 1.17a10.85 10.85 0 0 1 5.73 0c2.18-1.48 3.14-1.17 3.14-1.17.62 1.58.23 2.74.11 3.03.74.8 1.18 1.82 1.18 3.07 0 4.4-2.68 5.37-5.22 5.65.41.35.77 1.05.77 2.12v3.15c0 .31.2.66.79.55A11.45 11.45 0 0 0 12 .85Z"/></symbol>
+  </svg>
+  <header id="top">
+    <div class="shell mast">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="28" height="28" alt="">eprj3-lens</a>
+      <nav aria-label="主导航">
+        <a href="#examples">功能示例</a>
+        <a href="#start">快速开始</a>
+        <a class="gh" href="https://github.com/whycantiusemyname/eprj3-lens" target="_blank" rel="noopener"><svg><use href="#git"/></svg>GitHub<svg class="out"><use href="#out"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="main-title">
+      <div class="stage">
+        <div class="shell spread">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="hair"></span> 嘉立创 EDA 专业版 <span class="slash">/</span> CLI + MCP</div>
+            <h1 id="main-title">给 AI Agent 的<br><em>只读</em> PCB 显微镜</h1>
+            <p>给出一个位号，让 Agent 看清引脚和焊盘。<br>把工程与生产文件对齐，逐处核对差异。</p>
+            <div class="actions">
+              <a class="watch" href="#video" data-watch="0"><svg><use href="#play"/></svg>播放演示 <span>02:30</span></a>
+              <a class="plain" href="https://github.com/whycantiusemyname/eprj3-lens/blob/main/docs/CLI_AND_MCP.md" target="_blank" rel="noopener">查看文档<svg class="out"><use href="#out"/></svg></a>
+            </div>
+          </div>
+          <div class="board-frame">
+            <div class="plate" role="group" aria-label="X-09 测试副本，点选 5 个红色标记查看差异">
+              <img class="pcb" src="assets/board.webp" alt="测试副本 X-09 的 PCB 俯视图" width="1943" height="2088" fetchpriority="high" draggable="false">
+              <button class="reticle" style="--x:58.66%;--y:53.10%;--w:11%" aria-label="C10 丝印位置" aria-pressed="true" data-ref="C10" data-label="丝印错位" data-note="丝印向下偏移 1.732 mm，正对着 C9。"><i></i></button>
+              <button class="reticle" style="--x:44.15%;--y:49.68%;--w:11%" aria-label="U1 引脚开窗" aria-pressed="false" data-ref="U1" data-label="开窗相连" data-note="22 至 24 脚的阻焊开窗连成一片。"><i></i></button>
+              <button class="reticle" style="--x:33.54%;--y:67.02%;--w:12%" aria-label="U2 首脚标记" aria-pressed="false" data-ref="U2" data-label="圆点错位" data-note="丝印上的 1 脚圆点偏离了实际的 1 脚。"><i></i></button>
+              <button class="reticle" style="--x:82.82%;--y:73.35%;--w:16%" aria-label="U3 贴片角度" aria-pressed="false" data-ref="U3" data-label="角度偏差" data-note="贴片坐标表里的旋转角度与工程相差 90°。"><i></i></button>
+              <button class="reticle" style="--x:79.29%;--y:24.52%;--w:17%" aria-label="U4 钢网开口" aria-pressed="false" data-ref="U4" data-label="钢网漏开" data-note="工程中有 8 处锡膏开口，导出的钢网里却找不到。"><i></i></button>
+            </div>
+            <div class="pointer-label" aria-hidden="true"><b>C10</b><span>丝印错位</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="readout">
+        <div class="shell results">
+          <div class="sample-name"><svg viewBox="0 0 24 24"><path d="M2 8V2h6m8 0h6v6m0 8v6h-6m-8 0H2v-6"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg><b>X-09</b> 测试副本<span class="slash">/</span>5 处预置差异</div>
+          <div class="issue" aria-live="polite" aria-atomic="true"><b>C10</b><span>丝印向下偏移 1.732 mm，正对着 C9。</span></div>
+          <div class="arrows">
+            <button type="button" id="prev" aria-label="上一处差异"><svg><use href="#next"/></svg></button>
+            <span class="count"><b>01</b> / 05</span>
+            <button type="button" id="next-issue" aria-label="下一处差异"><svg><use href="#next"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="examples" class="shell section" aria-labelledby="examples-title">
+      <h2 id="examples-title">从一个位号开始</h2>
+      <div class="showcase">
+        <div class="choices">
+          <div class="example active">
+            <h3><button aria-controls="example-0" aria-expanded="true"><span>01</span>看清一颗器件<svg><use href="#next"/></svg></button></h3>
+            <div class="explain" id="example-0">
+              <p>给出位号，Lens 从 115 颗器件中找到 U1，显示引脚、焊盘和附近的走线。</p>
+              <a href="#video=3" data-watch="3"><svg><use href="#play"/></svg>从 00:03 观看</a>
+            </div>
+          </div>
+          <div class="example">
+            <h3><button aria-controls="example-1" aria-expanded="false"><span>02</span>一次查看整组<svg><use href="#next"/></svg></button></h3>
+            <div class="explain" id="example-1" hidden>
+              <p>把 U1 换成器件组，同一条命令就能返回九张特写。遇到底面器件，视图自动水平镜像。</p>
+              <a href="#video=33" data-watch="33"><svg><use href="#play"/></svg>从 00:33 观看</a>
+            </div>
+          </div>
+          <div class="example">
+            <h3><button aria-controls="example-2" aria-expanded="false"><span>03</span>从报错回到焊盘<svg><use href="#next"/></svg></button></h3>
+            <div class="explain" id="example-2" hidden>
+              <p>报告指向 U1 的散热焊盘。工程里开了四个小窗，钢网里却连成一片，锡膏多开了 1.2286 mm²。</p>
+              <a href="#video=55" data-watch="55"><svg><use href="#play"/></svg>从 00:55 观看</a>
+            </div>
+          </div>
+          <div class="example">
+            <h3><button aria-controls="example-3" aria-expanded="false"><span>04</span>比较两次改版<svg><use href="#next"/></svg></button></h3>
+            <div class="explain" id="example-3" hidden>
+              <p>对齐两版顶层铜，找出加宽的电源走线。相同的 2 A 负载下，最大压降估算从 75.0 mV 降至 21.5 mV，仍需上板实测。</p>
+              <a href="#video=104" data-watch="104"><svg><use href="#play"/></svg>从 01:44 观看</a>
+            </div>
+          </div>
+        </div>
+        <div class="show-window">
+          <figure class="scene">
+            <div class="specimen"><img class="micro" src="assets/u1.webp" alt="U1 的焊盘、过孔和扇出走线" width="736" height="736" loading="lazy"></div>
+            <figcaption>view <em>--focus U1</em></figcaption>
+          </figure>
+          <figure class="scene" hidden>
+            <div class="specimen"><img class="micro" src="assets/group.webp" alt="九颗器件按三行三列排成一张图" width="1320" height="1324" loading="lazy"></div>
+            <figcaption>view <em>--focus-group active_ics</em></figcaption>
+          </figure>
+          <figure class="scene" hidden>
+            <div class="specimen pair">
+              <div><img src="assets/paste0.png" alt="工程四格开口" width="1156" height="1156" loading="lazy"><span>工程　51.8%</span></div>
+              <div><img src="assets/paste1.png" alt="光绘整片开口" width="1156" height="1156" loading="lazy"><span>钢网　<em>100%</em></span></div>
+            </div>
+            <figcaption>check <em>--select gerber.paste_coverage</em></figcaption>
+          </figure>
+          <figure class="scene" hidden>
+            <div class="specimen rails"><img src="assets/rails1.png" alt="红色表示新版电源线增加的铜" width="3432" height="2252" loading="lazy"></div>
+            <figcaption>view <em>--compare-mode onion_diff</em></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section id="start" aria-labelledby="start-title">
+      <div class="shell section start-grid">
+        <div class="start-copy">
+          <h2 id="start-title">把 Lens 接给 Agent</h2>
+          <p>用 Python 3.10+ 在本地运行。CLI 和 MCP 共用同一套只读工具，修改和原生 DRC 留在嘉立创 EDA。</p>
+          <div class="more"><a class="plain" href="https://github.com/whycantiusemyname/eprj3-lens/blob/main/skills/eprj3-lens/SKILL.md">审板 Skill<svg class="out"><use href="#out"/></svg></a><a class="plain" href="https://github.com/whycantiusemyname/eprj3-lens#目标验收表">目标验收表<svg class="out"><use href="#out"/></svg></a></div>
+        </div>
+        <div class="terminal">
+          <div class="tool-row">
+            <div class="tabs" role="group" aria-label="配置说明">
+              <button type="button" aria-pressed="true">安装</button>
+              <button type="button" aria-pressed="false">MCP 配置</button>
+              <button type="button" aria-pressed="false">跑示例</button>
+            </div>
+            <button type="button" id="copy" aria-label="复制代码"><svg><use href="#copy-glyph"/></svg><span aria-live="polite">复制</span></button>
+          </div>
+          <div class="instructions"><pre><code>git clone --single-branch https://github.com/whycantiusemyname/eprj3-lens.git
+cd eprj3-lens
+python -m pip install -e ".[dev]"</code></pre><p>安装完成后，运行 <code>eprj3-lens --help</code> 查看命令。</p></div>
+          <div class="instructions" hidden><pre><code>{
+  "mcpServers": {
+    "eprj3-lens": {
+      "command": "eprj3-lens",
+      "args": ["--mcp", "stdio"]
+    }
+  }
+}</code></pre><p>将配置加入 MCP 客户端，确保客户端能找到 <code>eprj3-lens</code>。</p></div>
+          <div class="instructions" hidden><pre><code>python -m pytest -q tests/test_readme_examples.py</code></pre><p>在仓库根目录运行。预期 <code>1 passed</code>，覆盖四组示例、六条命令，无需模型密钥。</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell">
+    <div class="foot-top"><a class="brand" href="#top"><img src="assets/mark.svg" width="24" height="24" alt="">eprj3-lens</a>
+      <div><a href="https://github.com/whycantiusemyname/eprj3-lens/releases/tag/demo-iris">原片与复现包</a><a href="https://github.com/whycantiusemyname/eprj3-lens/blob/main/LICENSE">MIT License</a></div>
+    </div>
+    <div class="credits"><span>样板 X-09 改编自 <a href="https://oshwhub.com/q2h2/project_bszkxrnf">q2h2 的 USB 3.0 逻辑分析仪</a>（GPL-3.0）。五处差异均为<a href="https://github.com/whycantiusemyname/eprj3-lens/blob/main/benchmarks/README.md#真实板复现">测试副本</a>预置。</span><span>#嘉立创EDA AI生态热身赛</span></div>
+  </footer>
+  <dialog id="video" aria-labelledby="player-title">
+    <div class="player">
+      <div class="screen-bar">
+        <h2 id="player-title"><img src="assets/mark.svg" alt="" width="19" height="19">eprj3-lens <span>实操演示</span></h2>
+        <select id="quality" aria-label="清晰度">
+          <option value="hd">1080p 60</option>
+          <option value="small">720p</option>
+        </select>
+        <button id="dismiss" aria-label="关闭视频" type="button" autofocus><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="screen">
+        <video controls playsinline preload="none" poster="assets/poster.jpg" width="1920" height="1080" aria-label="eprj3-lens 在线演示，2 分 30 秒，内嵌中文字幕"></video>
+        <button class="start-video" type="button" aria-label="开始播放" hidden><svg><use href="#play"/></svg></button>
+        <div class="play-error" hidden>暂时无法加载视频。<button type="button" id="retry">重新加载</button> 或 <a href="https://github.com/whycantiusemyname/eprj3-lens/releases/tag/demo-iris">下载原片</a></div>
+      </div>
+      <div class="chapters" aria-label="视频章节">
+        <button data-at="0"><time>00:00</time>整板定位</button>
+        <button data-at="18"><time>00:18</time>丝印错位</button>
+        <button data-at="33"><time>00:33</time>成组取图</button>
+        <button data-at="55"><time>00:55</time>报错与重试</button>
+        <button data-at="81"><time>01:21</time>核对物料</button>
+        <button data-at="89"><time>01:29</time>盲测复评</button>
+        <button data-at="104"><time>01:44</time>改版对比</button>
+        <button data-at="123"><time>02:03</time>接入与复现</button>
+      </div>
+      <div class="player-footer"><span>#嘉立创EDA AI生态热身赛</span><a href="media/iris-hd.mp4" target="_blank" rel="noopener">单独打开视频<svg class="out"><use href="#out"/></svg></a></div>
+    </div>
+  </dialog>
+  <noscript><a class="no-js" href="media/iris-hd.mp4">直接播放视频（02:30）</a></noscript>
+</body>
+</html>

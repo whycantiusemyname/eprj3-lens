@@ -1,0 +1,4 @@
+/public/media/
+*.tmp
+.DS_Store
+Thumbs.db
