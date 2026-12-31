@@ -103,7 +103,7 @@ copy.onclick = async () => {
   clearCopy = setTimeout(() => $('span',copy).textContent = '复制', 2100);
 };
 
-const modal = $('#video');
+const modal = $('#screening');
 const video = $('video');
 const quality = $('#quality');
 const play = $('.start-video');
@@ -131,12 +131,15 @@ function jump(time) {
   } else {
     pendingSeek = time;
   }
-  highlightChapter(time);
+  setTime(time);
 }
 video.addEventListener('loadedmetadata', () => {
-  if (pendingSeek !== undefined) jump(pendingSeek);
+  if (pendingSeek !== undefined) {
+    if (pendingSeek > 0) jump(pendingSeek);
+    else pendingSeek = undefined;
+  }
 });
-video.addEventListener('timeupdate', () => highlightChapter(pendingSeek ?? video.currentTime));
+video.addEventListener('timeupdate', () => setTime(pendingSeek ?? video.currentTime));
 video.addEventListener('play', () => play.hidden = true);
 video.addEventListener('ended', () => play.hidden = false);
 video.addEventListener('error', () => {
@@ -160,14 +163,94 @@ function loadVideo(time, shouldPlay) {
   play.hidden = true;
   if (currentSource !== quality.value || video.error) {
     currentSource = quality.value;
-    video.preload = 'metadata';
+    video.preload = !shouldPlay && time === 0 ? 'none' : 'metadata';
     video.src = 'media/iris-' + currentSource + '.mp4';
-    video.load();
+    if (shouldPlay || time > 0) video.load();
   }
   jump(time);
   if (shouldPlay) playVideo();
-  else play.hidden = false;
+  else play.hidden = time > 0;
 }
+const area = $('.play-area');
+const toggle = $('#toggle');
+const seek = $('#seek');
+const sound = $('#sound');
+const expand = $('#expand');
+const elapsed = $('#elapsed');
+
+function setControl(button, labelText, glyph) {
+  button.setAttribute('aria-label', labelText);
+  $('use', button).setAttribute('href','#' + glyph);
+}
+function clock(t) {
+  const seconds = Math.min(150, Math.max(0, Math.floor(t)));
+  return [Math.floor(seconds / 60), seconds % 60].map(x => String(x).padStart(2, '0')).join(':');
+}
+function setTime(t) {
+  seek.value = t;
+  elapsed.textContent = clock(t);
+  seek.setAttribute('aria-valuetext', clock(t) + ' / 02:30');
+  seek.style.setProperty('--progress', (Math.min(t, 150) / 1.5) + '%');
+  highlightChapter(t);
+}
+function togglePlayback() {
+  if (!video.paused) video.pause();
+  else if (video.ended) loadVideo(0, true);
+  else playVideo();
+}
+toggle.onclick = video.onclick = togglePlayback;
+video.addEventListener('playing', () => setControl(toggle, '暂停', 'pause'));
+video.addEventListener('pause', () => setControl(toggle, '播放', 'play'));
+video.addEventListener('volumechange', () => {
+  if (video.muted) setControl(sound, '取消静音', 'muted');
+  else setControl(sound, '静音', 'speaker');
+});
+sound.onclick = () => { video.muted = !video.muted; };
+seek.oninput = () => {
+  if (!video.readyState) {
+    video.preload = 'auto';
+    video.load();
+  }
+  jump(Number(seek.value));
+};
+function stepTime(amount) {
+  seek.value = Math.max(0, Math.min(150, Number(seek.value) + amount));
+  seek.oninput();
+}
+seek.onkeydown = e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    stepTime(e.key === 'ArrowRight' ? 5 : -5);
+  }
+};
+expand.hidden = !document.fullscreenEnabled && !video.webkitEnterFullscreen;
+expand.onclick = async () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  try {
+    if (document.fullscreenEnabled) await area.requestFullscreen();
+    else video.webkitEnterFullscreen();
+  } catch {
+    if (video.webkitEnterFullscreen && video.readyState) video.webkitEnterFullscreen();
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement) setControl(expand, '退出全屏', 'shrink');
+  else setControl(expand, '全屏', 'fullscreen');
+});
+area.addEventListener('dblclick', e => { if (e.target === video && !expand.hidden) expand.click(); });
+modal.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('select')) return;
+  if (e.key === ' ' && !e.target.closest('button,a')) {
+    e.preventDefault();
+    togglePlayback();
+  } else if (e.key === 'm') sound.click();
+  else if (e.key === 'f' && !expand.hidden) expand.click();
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    stepTime(e.key === 'ArrowRight' ? 5 : -5);
+  }
+});
+
 function showVideo(time, userAction) {
   if (!modal.open) modal.showModal();
   loadVideo(time, userAction);
@@ -181,6 +264,10 @@ function openFromPage(time) {
 function dismiss() {
   video.pause();
   if (modal.open) modal.close();
+  currentSource = pendingSeek = undefined;
+  video.removeAttribute('src');
+  video.load();
+  setControl(toggle, '播放', 'play');
   if (hashTime() !== null) {
     if (openingHash && history.state?.player) history.back();
     else history.replaceState(null,'',previousLocation || location.pathname + location.search);

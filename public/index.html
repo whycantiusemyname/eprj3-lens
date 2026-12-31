@@ -18,13 +18,18 @@
   <meta property="og:image:height" content="810">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" as="image" href="assets/board.webp">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="lens.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="lens.js?v=2"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path d="M3.5 12h17M13 4.5l7.5 7.5-7.5 7.5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7M18 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="fullscreen" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.55a1.55 1.55 0 0 1 2.34-1.34l13.19 7.45a1.53 1.53 0 0 1 0 2.68L7.34 20.8A1.55 1.55 0 0 1 5 19.46Z"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="copy-glyph" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3h11v2"/></symbol>
@@ -172,20 +177,29 @@ python -m pip install -e ".[dev]"</code></pre><p>安装完成后，运行 <code>
     </div>
     <div class="credits"><span>样板 X-09 改编自 <a href="https://oshwhub.com/q2h2/project_bszkxrnf">q2h2 的 USB 3.0 逻辑分析仪</a>（GPL-3.0）。五处差异均为<a href="https://github.com/whycantiusemyname/eprj3-lens/blob/main/benchmarks/README.md#真实板复现">测试副本</a>预置。</span><span>#嘉立创EDA AI生态热身赛</span></div>
   </footer>
-  <dialog id="video" aria-labelledby="player-title">
-    <div class="player">
+  <dialog id="screening" aria-labelledby="player-title">
+    <div class="player" tabindex="-1" autofocus>
       <div class="screen-bar">
         <h2 id="player-title"><img src="assets/mark.svg" alt="" width="19" height="19">eprj3-lens <span>实操演示</span></h2>
         <select id="quality" aria-label="清晰度">
-          <option value="hd">1080p 60</option>
+          <option value="hd">1080p60</option>
           <option value="small">720p</option>
         </select>
-        <button id="dismiss" aria-label="关闭视频" type="button" autofocus><svg><use href="#close"/></svg></button>
+        <button id="dismiss" aria-label="关闭视频" type="button"><svg><use href="#close"/></svg></button>
       </div>
-      <div class="screen">
-        <video controls playsinline preload="none" poster="assets/poster.jpg" width="1920" height="1080" aria-label="eprj3-lens 在线演示，2 分 30 秒，内嵌中文字幕"></video>
-        <button class="start-video" type="button" aria-label="开始播放" hidden><svg><use href="#play"/></svg></button>
-        <div class="play-error" hidden>暂时无法加载视频。<button type="button" id="retry">重新加载</button> 或 <a href="https://github.com/whycantiusemyname/eprj3-lens/releases/tag/demo-iris">下载原片</a></div>
+      <div class="play-area">
+        <div class="screen">
+          <video playsinline preload="none" poster="assets/poster.jpg" width="1920" height="1080" aria-label="eprj3-lens 在线演示，2 分 30 秒，内嵌中文字幕"></video>
+          <button class="start-video" type="button" aria-label="开始播放" hidden><svg><use href="#play"/></svg></button>
+          <div class="play-error" hidden>暂时无法加载视频。<button type="button" id="retry">重新加载</button> 或 <a href="https://github.com/whycantiusemyname/eprj3-lens/releases/tag/demo-iris">下载原片</a></div>
+        </div>
+        <div class="controls" role="group" aria-label="播放控制">
+          <button type="button" id="toggle" aria-label="播放" title="播放 / 暂停"><svg><use href="#play"/></svg></button>
+          <span class="clock"><time id="elapsed">00:00</time><span> / 02:30</span></span>
+          <input id="seek" type="range" aria-label="播放进度" min="0" max="150" step="0.1" value="0">
+          <button type="button" id="sound" aria-label="静音" title="静音 / 恢复声音"><svg><use href="#speaker"/></svg></button>
+          <button type="button" id="expand" aria-label="全屏" title="全屏 / 退出全屏"><svg><use href="#fullscreen"/></svg></button>
+        </div>
       </div>
       <div class="chapters" aria-label="视频章节">
         <button data-at="0"><time>00:00</time>整板定位</button>
