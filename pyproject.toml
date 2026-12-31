@@ -15,7 +15,7 @@ dependencies = [
     "shapely>=2.0.0",
     "scipy>=1.11.0",
     "PyYAML>=6.0",
-    "mcp>=1.0.0",
+    "mcp>=1.0.0,<2",  # The server uses mcp.server.fastmcp from the v1 SDK.
 ]
 
 [project.optional-dependencies]
