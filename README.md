@@ -14,7 +14,7 @@ python prepare_media.py
 node --check public/lens.js
 ```
 
-已有同一份原片时可将其本地路径作为 `prepare_media.py` 的唯一参数。将 `public/` 作为静态站点根目录，启用字节范围请求。网页首屏不请求视频数据，打开播放器后才选流。链接后缀 `#video=55` 可直接定位到第 55 秒。
+已有同一份原片时可将其本地路径作为 `prepare_media.py` 的唯一参数。将 `public/` 作为静态站点根目录，启用字节范围请求。网页首屏不请求视频数据，打开播放器后才选流。例如，[`#video=57`](https://lens.madoka.site/#video=57) 可直接定位到「报错与重试」。
 
 ## 素材
 
