@@ -1244,7 +1244,7 @@ def _draw_pure_fact_annotations(
     visible_sides: Optional[set] = None,
     arrow_sources: Optional[Dict[str, List[str]]] = None,
 ) -> Image.Image:
-    """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow, gto_strokes.
+    """Render pure deterministic factual annotations: pin1, pin_num, net, refdes, cpl_arrow.
 
     When `visible_sides` is provided (e.g. `{2}` for bottom-only / mirrored views or `{1}` for top-only views),
     only components and pads belonging to the visible board side are annotated so opposite-side pad numbers
@@ -1253,23 +1253,6 @@ def _draw_pure_fact_annotations(
     if not annotate_set:
         return canvas
     win = vp.bbox
-
-    # 1. Real Gerber silkscreen vector strokes overlay (GTO on top/all, GBO on bottom-only views)
-    if "gto_strokes" in annotate_set and fab_pack is not None:
-        if visible_sides == {2}:
-            if "GBO" in fab_pack.gerbers:
-                canvas = _draw_gerber_primitives_rgba(
-                    canvas, vp, fab_pack.gerbers["GBO"], (110, 245, 155, 245), opacity=1.0
-                )
-                if legend_items is not None:
-                    legend_items.append(("Real Gerber GBO Strokes", (110, 245, 155, 255)))
-        else:
-            if "GTO" in fab_pack.gerbers:
-                canvas = _draw_gerber_primitives_rgba(
-                    canvas, vp, fab_pack.gerbers["GTO"], (255, 232, 92, 245), opacity=1.0
-                )
-                if legend_items is not None:
-                    legend_items.append(("Real Gerber GTO Strokes", (255, 232, 92, 255)))
 
     alayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
     ad = ImageDraw.Draw(alayer, "RGBA")
@@ -1306,7 +1289,7 @@ def _draw_pure_fact_annotations(
     comps_in_view = [c for c in board.components.values() if bbox_intersects(c.bbox, win) and _comp_visible(c)]
     comps_in_view.sort(key=lambda c: len(c.pads), reverse=True)
 
-    # 2. Pin-1 gold indicator dots/markers
+    # 1. Pin-1 gold indicator dots/markers
     if "pin1" in annotate_set:
         for comp in comps_in_view:
             p1 = None
@@ -1327,7 +1310,7 @@ def _draw_pure_fact_annotations(
         if legend_items is not None:
             legend_items.append(("Pin-1 Marker (P1)", (255, 214, 0, 255)))
 
-    # 3. CPL 0° / Rotation orientation arrows
+    # 2. CPL 0° / Rotation orientation arrows
     if "cpl_arrow" in annotate_set:
         colors = {"cpl": (0, 240, 255, 245), "pcb_fallback": (255, 180, 70, 245)}
         sources: Dict[str, List[str]] = {"cpl": [], "pcb_fallback": []}
@@ -1373,7 +1356,7 @@ def _draw_pure_fact_annotations(
         if arrow_sources is not None:
             arrow_sources.update(sources)
 
-    # 4. Component designator badges (refdes)
+    # 3. Component designator badges (refdes)
     if "refdes" in annotate_set:
         for comp in comps_in_view[:60]:
             cx, cy = vp.to_px(comp.x, comp.y)
@@ -1386,7 +1369,7 @@ def _draw_pure_fact_annotations(
                 ad.rounded_rectangle([x1, y1, x2, y2], radius=3, fill=(14, 22, 34, 215), outline=(110, 175, 230, 210), width=1)
                 ad.text((x1 + 4, y1 + 1), tag, fill=(235, 246, 255, 255), font=font_comp)
 
-    # 5. Pad pin_num and/or net labels
+    # 4. Pad pin_num and/or net labels
     if "pin_num" in annotate_set or "net" in annotate_set:
         want_pin = "pin_num" in annotate_set
         want_net = "net" in annotate_set
@@ -1444,6 +1427,30 @@ def _render_single_panel(
         if options.layers_spec
         else preset.to_layer_opacity_map()
     )
+
+    has_top_layers = any(
+        layer_opacities.get(k, 0.0) > 0.0
+        for k in ("TOP_COPPER", "TOP_POUR", "PADS_TOP", "TOP_SOLDER_MASK", "TOP_PASTE_MASK", "TOP_SILK")
+    )
+    has_bot_layers = any(
+        layer_opacities.get(k, 0.0) > 0.0
+        for k in ("BOT_COPPER", "BOT_POUR", "PADS_BOT", "BOT_SOLDER_MASK", "BOT_PASTE_MASK", "BOT_SILK")
+    )
+    visible_sides: Optional[set] = None
+    if has_bot_layers and not has_top_layers:
+        visible_sides = {2}
+    elif has_top_layers and not has_bot_layers:
+        visible_sides = {1}
+    elif options.flip_x and has_bot_layers:
+        visible_sides = {2}
+
+    # Resolve the side before substituting its artwork, even for silk-only views.
+    ann_set = parse_annotate_spec(options.annotate_spec)
+    silk_token, silk_role = ("BOT_SILK", "GBO") if visible_sides == {2} else ("TOP_SILK", "GTO")
+    silk_overlay = None
+    if "gto_strokes" in ann_set and fab_pack is not None:
+        silk_overlay = fab_pack.gerbers.get(silk_role)
+    silk_opacity = layer_opacities.get(silk_token, 1.0)
 
     if forced_win is not None:
         win = forced_win
@@ -1613,6 +1620,8 @@ def _render_single_panel(
         if fab_pack is None or not (fab_pack.gerbers or fab_pack.drill_files):
             raise ValueError("--source gerber requires --gerber with Gerber or drill data")
         canvas = _render_gerber_stackup(canvas, vp, fab_pack, layer_opacities, legend_items)
+        if silk_token in layer_opacities:
+            silk_overlay = None  # Already composited at the requested opacity.
         title = options.title_override or f"Manufacturing Gerber View — {board.title}"
         inputs = " + ".join(name for name, present in (("RS-274X Gerber", fab_pack.gerbers), ("Excellon DRL", fab_pack.drill_files)) if present)
         subtitle = f"Source: {inputs} | Focus: {focus_label} | Layers: {options.layers_spec or preset.name}"
@@ -2433,6 +2442,9 @@ def _render_single_panel(
             canvas = Image.alpha_composite(canvas, vlayer)
 
         # --- Layer: Silkscreen (GTO / GBO) ---
+        if silk_overlay is not None:
+            # The plot replaces all source artwork on this face, including text and pin-1 dots.
+            layer_opacities.pop(silk_token, None)
         if lop("TOP_SILK") > 0 or lop("BOT_SILK") > 0:
             slayer = Image.new("RGBA", (vp.width, vp.height), (0, 0, 0, 0))
             sd = ImageDraw.Draw(slayer, "RGBA")
@@ -2517,22 +2529,6 @@ def _render_single_panel(
         )
         subtitle = f"Board: {board.title} | Focus: {focus_label} | Layers: {layer_desc}" + (" | MIRRORED" if options.flip_x else "")
 
-    has_top_layers = any(
-        layer_opacities.get(k, 0.0) > 0.0
-        for k in ("TOP_COPPER", "TOP_POUR", "PADS_TOP", "TOP_SOLDER_MASK", "TOP_PASTE_MASK", "TOP_SILK")
-    )
-    has_bot_layers = any(
-        layer_opacities.get(k, 0.0) > 0.0
-        for k in ("BOT_COPPER", "BOT_POUR", "PADS_BOT", "BOT_SOLDER_MASK", "BOT_PASTE_MASK", "BOT_SILK")
-    )
-    visible_sides: Optional[set] = None
-    if has_bot_layers and not has_top_layers:
-        visible_sides = {2}
-    elif has_top_layers and not has_bot_layers:
-        visible_sides = {1}
-    elif options.flip_x and has_bot_layers:
-        visible_sides = {2}
-
     # =========================================================================
     # Pure-Fact Geometric Offset Halos (--halo pad:0.15,mask:0.15,outline:0.35,stiffener:0.80)
     # =========================================================================
@@ -2552,8 +2548,12 @@ def _render_single_panel(
     # Pure-Fact Annotations (--annotate or default smart labels, filtered by visible board side)
     # =========================================================================
 
+    if silk_overlay is not None:
+        color = LAYER_COLORS[silk_token]
+        canvas = _draw_gerber_primitives_rgba(canvas, vp, silk_overlay, color, opacity=silk_opacity)
+        legend_items.append((f"Real Gerber {silk_role} Strokes", _scale_alpha(color, silk_opacity)))
+
     if options.annotate_spec:
-        ann_set = parse_annotate_spec(options.annotate_spec)
         canvas = _draw_pure_fact_annotations(
             canvas, vp, board, ann_set, placer, fab_pack=fab_pack, legend_items=legend_items, visible_sides=visible_sides,
             arrow_sources=arrow_sources,

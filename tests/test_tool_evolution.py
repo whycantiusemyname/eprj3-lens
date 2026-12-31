@@ -570,6 +570,47 @@ def test_skill_cli_mcp_contract_sync_and_examples_parse():
     assert parsed_cmd_count >= 12
 
 
+@pytest.mark.parametrize(("ref", "role"), [("U1", "GTO"), ("U2", "GBO")])
+def test_contact_sheet_uses_one_silk_source_per_side(tmp_path: Path, ref: str, role: str):
+    board, fab = _make_mixed_board()
+    no_silk = copy.deepcopy(board)
+    no_silk.texts.clear()
+    no_silk.fills.clear()
+    opts = ContactSheetOptions(focus_grid=[ref], cols=1, tile_size=400)
+
+    def sheet(model, pack):
+        path = tmp_path / "tile.png"
+        render_contact_sheet(model, opts, output_path=path, fab_pack=pack)
+        with Image.open(path) as im:
+            return im.tobytes()
+
+    # Neither the engineering font nor the source pin-1 dot should bleed through.
+    plotted = sheet(board, fab)
+    assert plotted == sheet(no_silk, fab)
+    del fab.gerbers[role]  # The opposite side's Gerber is still present.
+    blank = sheet(no_silk, fab)
+    assert plotted != blank
+    assert sheet(board, fab) != blank
+    assert sheet(board, None) != sheet(no_silk, None)
+
+
+@pytest.mark.parametrize(("ref", "role"), [("U1", "GTO"), ("U2", "GBO")])
+def test_silk_strokes_respect_gerber_layer_opacity(tmp_path: Path, ref: str, role: str):
+    board, fab = _make_mixed_board()
+
+    def render(annotations):
+        path = tmp_path / "silk.png"
+        opts = RenderOptions(
+            source_mode="gerber", layers_spec=f"{role}:0.35", annotate_spec=annotations,
+            focus_component=ref, flip_x=role == "GBO", scale_px_per_mm=60,
+        )
+        render_board_view(board, opts, output_path=path, fab_pack=fab)
+        with Image.open(path) as im:
+            return im.tobytes()
+
+    assert render("gto_strokes") == render("none")
+
+
 def test_renderer_bottom_side_layer_tokens_and_gbo_overlay(tmp_path: Path):
     """Regression: --layers 'GBS:0.8,GBP:0.8' must restrict visible_sides={2} and use GBO (not GTO) for gto_strokes."""
     board, fab = _make_mixed_board()

@@ -43,6 +43,8 @@ eprj3-lens slice board.epcb2 --refs U1,U3 --detail component --bom BOM.csv --cpl
 | **辅助叠加** | `--grid 0.5` / `--minimap`<br>`--halo "pad:+0.15,mask:+0.15:#00e5ff,outline:-0.5:#ff5252,stiffener:0.80"`<br>`--annotate "pin1,pin_num,net,refdes,cpl_arrow,gto_strokes"` | `pad` 根据铜焊盘计算，`mask` 根据源工程的阻焊开窗计算。核实导出文件时加载 Gerber 的 GTS / GBS 层 |
 | **单网/孤岛/物理叠加** | `--highlight-nets VBUS,SPI_CLK --dim-others 0.15`<br>`--color-by-island GND --island-layer 2`<br>`--overlay {ir_drop,return_path,decoupling}` | 单网高亮、地平面连通域荧光分色与 2D 物理场热像/路径叠加 |
 
+默认接触表会启用 `gto_strokes`。在工程视图中，它用当前面的 Gerber 丝印（顶面 `GTO`、底面 `GBO`）替代该面的工程丝印。缺少对应光绘层时保留已选的工程丝印。要单独看工程丝印，可用 `--source eprj3 --layers GTO --annotate none`。
+
 CLI 与 MCP 单图结果中的 `window_bbox_mm` 是视野框，`flipped` 是水平镜像状态，`source_mode` 标明主图来源。请求贴片方向箭头时，`cpl_arrow_sources` 区分来自贴片表的角度与回退到 PCB 的角度。对比两个 Gerber 时，`--source gerber --gerber A.zip --compare B.zip` 要同时给出两包。
 
 ### 1.3 规则体检（`check` / `verify`）

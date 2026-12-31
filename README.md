@@ -17,9 +17,9 @@
 
 </div>
 
-![原生批量显微接触表：4 层 USB3.0 PDHUB 11 颗正反混合器件 683 ms 一键渲染](docs/images/contact_sheet_b1_active_ics.png)
+![4 层 USB3.0 PDHUB 的 11 颗器件特写，顶面正视，底面镜像](docs/images/contact_sheet_b1_active_ics.png)
 
-*原生批量显微接触表（`view --contact-sheet --focus-group active_ics`）：4 层实板 11 颗正反混合有源器件 **683 ms** 一键拼接，顶面自动正视 `TOP`、底面自动水平镜像 `BOT (MIRRORED)`，叠加 `GBO` 真光绘丝印、`Pin-1` 标记、`CPL` 旋转箭头与统一毫米比例尺。*
+*`view --contact-sheet --focus-group active_ics` 一次查看 11 颗器件。顶面正视，底面自动镜像。图里的丝印来自 Gerber，1 脚标记和贴片方向箭头帮助核对极性。*
 
 ---
 

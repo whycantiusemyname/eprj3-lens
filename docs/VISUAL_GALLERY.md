@@ -2,7 +2,7 @@
 
 > 返回主文档：[README.md](../README.md) · 完整命令参数：[CLI_AND_MCP.md](CLI_AND_MCP.md) · 规则与 Profile：[RULES_AND_PROFILES.md](RULES_AND_PROFILES.md)
 
-`eprj3-lens` 的全部视图均由本地 Python 纯离线渲染（单张局部显微镜通常 **50–160 ms**，11 器件批量接触表约 **680 ms**），无需启动桌面 GUI，也不修改任何源文件。以下全部样张均基于仓库公开示例工程或开源 OSHWHub 参考板直接生成。
+`eprj3-lens` 的全部视图均由本地 Python 纯离线渲染，无需启动桌面 GUI，也不修改任何源文件。以下全部样张均基于仓库公开示例工程或开源 OSHWHub 参考板直接生成。
 
 ---
 
@@ -10,11 +10,11 @@
 
 ### 1.1 原生批量显微接触表（`view --contact-sheet`）
 
-按器件分组（`--focus-group active_ics|all_ics|polarized|top_ics|bottom_ics|connectors|passives|top_all|bottom_all`）或指定位号列表（`--focus-grid U1,U2,...`）一键拼接多器件高清网格图：顶面器件自动正视（`TOP`），底面器件自动水平镜像（`BOT (MIRRORED)`）并叠加右向 `GBO` 丝印、`Pin-1` 标记、`CPL` 旋转箭头与统一毫米比例尺，将 15–20 次串行看图压缩为 1–2 次调用。
+按器件分组（`--focus-group active_ics|all_ics|polarized|top_ics|bottom_ics|connectors|passives|top_all|bottom_all`）或指定位号列表（`--focus-grid U1,U2,...`）即可生成多器件特写。顶面器件自动正视（`TOP`），底面器件自动水平镜像（`BOT (MIRRORED)`）。每格都有毫米比例尺、1 脚标记和方向箭头。提供 Gerber 时，顶面取 `GTO`、底面取 `GBO`。缺少对应层时保留工程丝印。
 
 ![B1 active_ics 批量显微接触表](images/contact_sheet_b1_active_ics.png)
 
-*4 层 USB3.0 PDHUB 开源板 `active_ics` 11 颗正反混合器件 683 ms 一键渲染，自动区分 `TOP` 正视与 `BOT (MIRRORED)` 镜像。*
+*4 层 USB3.0 PDHUB 开源板的 11 颗有源器件。第一排的 U1 在顶面，U2 在底面。*
 
 ```bash
 eprj3-lens view <project> -o active_ics_sheet.png \
