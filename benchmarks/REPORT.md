@@ -148,36 +148,17 @@ All 9 top models scored **`100.0%` across every tier** (`T1`, `T2`, `T3-V Pure`,
 
 ---
 
-## 7. Reproducibility & Adding Future Models (e.g., DeepSeek API Harness)
+## 7. Reproducing the published results
 
-The benchmark grading pipeline is fully decoupled from model runners. To evaluate any OpenAI-compatible or DeepSeek model via the API harness and merge it into the exact same leaderboard without re-running existing models:
+Run from the repository root after installing the development dependencies. This offline check replays all 408 v1 answers against the real-board key and the [frozen ID map](results/blind_maps/v1.json). It also checks the four vendor examples in the [reproduction guide](README.md#模型验收与离线复核).
 
 ```bash
-# 1. Export isolated blind sandboxes (G0 / G1 / G2) + external blind maps
-python -m benchmarks.export_blind_sandbox \
-  --suite-dir benchmarks/real_suite_cache \
-  --out-dir /tmp/eprj3_lens_real_bench \
-  --map-dir /tmp/eprj3_lens_real_bench_maps
-
-# 2. Run any OpenAI-compatible / DeepSeek model via tool-only API harness
-python -m benchmarks.run_api \
-  --sandbox /tmp/eprj3_lens_real_bench/G2 \
-  --group G2 \
-  --vendor deepseek \
-  --model deepseek-reasoner \
-  --base-url https://api.deepseek.com/v1 \
-  --api-key "$DEEPSEEK_API_KEY" \
-  --out-dir benchmarks/results/deepseek/deepseek-reasoner/G2
-
-# 3. One-line deterministic re-grading & leaderboard regeneration across ALL models
-python -m benchmarks.grade \
-  --scan-results benchmarks/results \
-  --ground-truth benchmarks/answer_key/real_ground_truth.json \
-  --blind-map /tmp/eprj3_lens_real_bench_maps/G2_blind_id_map.json \
-  --leaderboard benchmarks/results/leaderboard.md
+python -m pytest -q tests/test_published_benchmarks.py
 ```
 
----
+The original leaderboard at `da89074` reports verdict accuracy for T3-V Pure. From `17d48b7` onward the leaderboard uses exact board match, which also requires correct localization and no false positives. The Claude Opus 5.5 G0 result is 2/3 by verdict and 1/3 by exact match on the same answers. Both fields remain available in the JSON report. Historical scores above use the original definition.
+
+For a new model run, follow the [real-board export and host instructions](README.md#真实板复现). Use the ID map from that run when grading a subset or a different task order.
 
 ## 8. Artifact Index
 

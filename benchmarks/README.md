@@ -2,15 +2,33 @@
 
 面向嘉立创 EDA 专业版（`.eprj3` / `.epcb2` / `.esch2`）与 Gerber 生产包审查任务的跨模型盲测评测框架。
 
-本评测套件支持两种完全等价的运行方式，共享同一套盲测沙箱、统一 JSON 提交格式和 100% 确定性 Python 评分器：
+## 模型验收与离线复核
 
-1. **Agent 宿主直测**：直接把导出的盲测沙箱派发给本地/云端 Agent（如 Codex、Claude Code、Antigravity 等）。
-2. **OpenAI 兼容 API 直连跑测**：通过 [`run_api.py`](run_api.py) 驱动同一份 `eprj3-lens --mcp stdio` 服务，原生适配 DeepSeek、OpenAI、Qwen、GLM、Kimi 等接口。
+在仓库根目录按 [安装步骤](../README.md#快速上手) 安装，运行下面的测试即可核对历史记录。无需模型密钥、嘉立创 CLI 或本地真实板缓存。测试会按原评分字段复核第一代 17 组、408 份答卷，并执行表下的四条复核命令。
 
-> **关于合成自检语料与正式真板评测的边界**：
-> `benchmarks/boards/` 内置的 4 块基础板与 24 道题用于验证评测框架本身的格式合法性、真值自洽性、防作弊隔离与评分精度。进行正式跨模型榜单评测时，应接入经过真实打样验证的公开开源 `.eprj3` 工程，使用 `lceda-pro` 导出真实光绘并运行原生 DRC 建立基线，再使用 `mutate_board.py inject` 注入可控局部故障。
+```bash
+python -m pytest -q tests/test_published_benchmarks.py
+```
 
----
+第一代保留全部 408 份原始文件，其中 6 份 Luna 答卷缺少题号，按原规则计为未提交。下表各取一份答卷，模型标识沿用实测时的 Agent 宿主记录。G2 允许使用显微图。第一代与第二代的题目、工具版本和评分协议不同，四行不能合并为同一版本、同一组样例的四厂商对比。完整的同组对照见 [第一代](REPORT.md)、[第二代](REPORT_V2.md) 和 [第三代](REPORT_V3.md)。
+
+| 厂商和模型 | 题目与原始答卷 | 预期结果 | 整组复核结果 |
+|---|---|---|---|
+| Anthropic · `claude-opus-5-5` | v1 [CASE-01](results/anthropic/claude-opus-5-5/G2/CASE-01.json) | 65 个器件，其中底面 6 个。U1 有 61 个焊盘，旋转 90° | 24 份，缺陷 F1 为 1.0 |
+| Google · `gemini-4-neon` | v1 [CASE-01](results/google/gemini-4-neon/G2/CASE-01.json) | 同上 | 24 份，缺陷 F1 为 1.0 |
+| OpenAI · `gpt-6.2-sol` | v1 [CASE-01](results/openai/gpt-6.2-sol/G2/CASE-01.json) | 同上 | 24 份，缺陷 F1 为 1.0 |
+| DeepSeek · `deepseek-v4.1-flash` | v2 [HCASE-02](results_v2/deepseek/deepseek-v4.1-flash/G2/HCASE-02.json) | U3 的 1 脚丝印反向，C12 的位号归属有歧义 | 8 份，缺陷 F1 为 0.9231 |
+
+以下命令逐组读取已提交的答案和对应版本的标准答案。检查输出中的 `overall.submitted_count` 和 `overall.defect_f1`，单题详情在 `per_task`。离线复核不调用模型。
+
+```bash
+python -m benchmarks.grade --submissions benchmarks/results/anthropic/claude-opus-5-5/G2 --group G2 --ground-truth benchmarks/answer_key/real_ground_truth.json --blind-map benchmarks/results/blind_maps/v1.json
+python -m benchmarks.grade --submissions benchmarks/results/google/gemini-4-neon/G2 --group G2 --ground-truth benchmarks/answer_key/real_ground_truth.json --blind-map benchmarks/results/blind_maps/v1.json
+python -m benchmarks.grade --submissions benchmarks/results/openai/gpt-6.2-sol/G2 --group G2 --ground-truth benchmarks/answer_key/real_ground_truth.json --blind-map benchmarks/results/blind_maps/v1.json
+python -m benchmarks.grade --submissions benchmarks/results_v2/deepseek/deepseek-v4.1-flash/G2 --group G2 --ground-truth benchmarks/answer_key/v2_hard_ground_truth.json --blind-map benchmarks/results_v2/blind_maps/blind_map_G2.json
+```
+
+第一代三组共用[冻结题号表](results/blind_maps/v1.json)，按当时 [24 题的顺序](tasks/real_tasks.json) 还原。历史榜单（`da89074`）的纯视觉列统计整板通过或失败的判断准确率。从 `17d48b7` 起，该列要求所有缺陷都定位正确且没有误报。以 Claude Opus 5.5 的 G0 为例，原始判断正确 2/3，严格全对 1/3。当前 JSON 同时给出 `by_tier["T3-V (Pure)"]` 中的 `verdict_accuracy` 和 `exact_board_match_rate`，可核对两种口径。
 
 ## 真实板复现
 
@@ -92,38 +110,37 @@ python -m benchmarks.mutate_board inject \
 
 支持的局部突变类型：`via_in_non_epad_pad`、`via_biting_pad`、`rule_zero_solder_mask`、`cpl_rotation_mismatch`、`cpl_centroid_drift`、`duplicate_drill`、`gbs_clear_bottom_mask`、`gto_protrude_outline`。
 
-### 2. 导出防作弊盲测沙箱
+### 2. 重新运行真实板任务
 
-导出目录仅包含中性化命名的板卡文件、任务提示词与输出 Schema，绝不复制 `answer_key/`：
+完成上面的真实板复现后，按需运行下列命令。第一行导出第一代真实板 G2 的 24 道题并在沙箱外保存编号表，第二行准备第二代的独立盲测目录。每次导出会重建对应目录，请把答卷单独保存。
 
 ```bash
-python -m benchmarks.prepare_sandbox --group ALL --out-dir benchmarks/.sandbox_out
+python -m benchmarks.prepare_sandbox --group G2 --tasks-file benchmarks/tasks/real_tasks.json --out-dir benchmarks/.sandbox_out/real_G2 --blind-map-out benchmarks/.sandbox_out/real_G2_map.json
+python -m benchmarks.prepare_v2_sandbox --seed 20261207
 ```
 
-### 3. 运行 API 评测（含 `--dry-run` 自检）
+在对应 Agent 宿主中选择表中模型，每题使用独立会话，只提供该题的目录、`task_prompt.md` 和输出格式，按提示使用该组允许的工具。第一代首题在 `benchmarks/.sandbox_out/real_G2/tasks/CASE-01`。第二代使用命令返回的 G2 目录与题号表。不要给模型提供标准答案或盲测映射。把答卷按盲测题号保存为 JSON，复用上面的评分命令时，将 `--submissions` 和 `--blind-map` 换成本次答卷目录和本次题号表。重跑模型可能得到不同答案。
+
+### 3. 检查 MCP 与 API 运行器
+
+以下命令使用仓库自带的合成题，无需真实板。自检只检查沙箱、MCP 握手与工具过滤，预期 `dry_run=true`、`task_count=24`。输出单独存放，不计入模型成绩。
 
 ```bash
-# 零外部调用自检（验证沙箱、MCP stdio 启动与 G0/G1/G2 工具过滤）
-python -m benchmarks.run_api --vendor deepseek --model deepseek-reasoner --group G1 --dry-run
-
-# 正式跑测（示例：DeepSeek OpenAI 兼容接口）
-python -m benchmarks.run_api \
-  --vendor deepseek \
-  --model deepseek-reasoner \
-  --group G1 \
-  --base-url https://api.deepseek.com/v1 \
-  --api-key-env DEEPSEEK_API_KEY \
-  --no-vision
+python -m benchmarks.run_api --vendor deepseek --model deepseek-reasoner --group G1 --dry-run --out-dir benchmarks/.sandbox_out/dry_run
 ```
 
-### 4. 确定性评分与榜单生成
+如需调用 OpenAI 兼容接口，先在环境中设置对应的密钥。下例会向服务商发送公开合成题和工具输出，可能产生费用。请以账号实际可用的模型 ID 为准。
 
 ```bash
-# 对单次提交打分
-python -m benchmarks.grade --submissions benchmarks/results/deepseek/deepseek-reasoner/G1 --group G1
+python -m benchmarks.run_api --vendor deepseek --model deepseek-reasoner --group G1 --base-url https://api.deepseek.com/v1 --api-key-env DEEPSEEK_API_KEY --no-vision --out-dir benchmarks/.sandbox_out/new_run
+```
 
-# 扫描全部结果目录并生成 Markdown 榜单（自动计算 G2 - G1 视觉净增益）
-python -m benchmarks.grade --scan-results benchmarks/results --leaderboard benchmarks/results/leaderboard.md
+### 4. 给新答卷评分
+
+以下命令与上面的合成题 G1 调用配套。请在下一次准备沙箱之前保存相应编号表，尤其是筛选部分题目时。
+
+```bash
+python -m benchmarks.grade --submissions benchmarks/.sandbox_out/new_run --group G1 --ground-truth benchmarks/answer_key/ground_truth.json --blind-map benchmarks/.sandbox_out/G1_blind_id_map.json
 ```
 
 ### 5. 运行完整自动化测试

@@ -142,7 +142,7 @@ eprj3-lens physics ir-drop examples/case4_physics_ir_thermal_return_path/redesig
 | **`v2-Hard`** | **112 场**（8 块 65–156 器件板统一零提示盲审） | OpenAI / Google / DeepSeek（11 模型） | 三厂商 `G1→G2` F1 **`+33.3 ~ +42.3 pp`**、整板全对 **`+62.5 ~ +75.0 pp`**；全员 **0% FPR** | [`REPORT_V2.md`](benchmarks/REPORT_V2.md) |
 | **`v3-Extreme`** | **196 场**（14 板 / 29 缺陷 / 15 纯视觉 / `N=4` 干净板，对称保险库） | Google / OpenAI / DeepSeek（11 模型） | 打破 100% 饱和（`14.3%–85.7%`）；开放 `view+diff` 纯视觉召回 **`+86.7 pp`**（`0%→86.7%`），`gemini-4-neon` 达 **96.4% F1 / 0% FPR** | [`REPORT_V3.md`](benchmarks/REPORT_V3.md) |
 
-> 完整三代天梯、三厂商消融明细与红队方法学披露见 [**`docs/BENCHMARKS.md`**](docs/BENCHMARKS.md)。
+> [四家厂商的样例、预期结果与离线复核命令](benchmarks/README.md#模型验收与离线复核) · 完整三代天梯、三厂商消融明细与红队方法学披露见 [**`docs/BENCHMARKS.md`**](docs/BENCHMARKS.md)。
 
 ---
 

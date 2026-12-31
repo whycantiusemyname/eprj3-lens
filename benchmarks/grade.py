@@ -13,7 +13,7 @@ Metrics computed (overall + stratified by T1 / T2 / T3-V / T3-N):
 
 Usage:
     python -m benchmarks.grade --submissions path/to/preds_dir_or_json --group G2
-    python -m benchmarks.grade --scan-results benchmarks/results --leaderboard benchmarks/results/leaderboard.md
+    python -m benchmarks.grade --scan-results benchmarks/results --ground-truth benchmarks/answer_key/real_ground_truth.json --blind-map benchmarks/results/blind_maps/v1.json
 """
 
 from __future__ import annotations
@@ -460,6 +460,8 @@ def grade_submissions(
     submissions = remap_blind_submissions(submissions, blind_map_path)
     gt_payload = json.loads(ground_truth_path.read_text(encoding="utf-8"))
     gt_map: Dict[str, Dict[str, Any]] = gt_payload["ground_truth"]
+    if submissions and submissions.keys().isdisjoint(gt_map):
+        raise ValueError("No submission IDs match this suite. Check --ground-truth and --blind-map.")
 
     per_task: List[Dict[str, Any]] = []
     for tid, gt in gt_map.items():

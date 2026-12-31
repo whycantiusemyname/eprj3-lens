@@ -120,6 +120,8 @@
 
 ## 4. 确定性复核命令与深读链接
 
+[四家模型的实测答卷和分组复核命令](../benchmarks/README.md#模型验收与离线复核) 包含第一代的题号映射、原始判定准确率和后续严格全对率的定义。第一代表格保留发布时的判定准确率。以下命令用于第三代复核。
+
 ```bash
 python -m benchmarks.grade_v3 \
   --scan-results benchmarks/results_v3 \

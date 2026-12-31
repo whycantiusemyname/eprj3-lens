@@ -1,0 +1,30 @@
+{
+  "benchmark": "eprj3-lens-bench-real",
+  "version": "1.0",
+  "blind_to_real": {
+    "CASE-01": "R-T1-01",
+    "CASE-02": "R-T1-02",
+    "CASE-03": "R-T1-03",
+    "CASE-04": "R-T1-04",
+    "CASE-05": "R-T1-05",
+    "CASE-06": "R-T1-06",
+    "CASE-07": "R-T2-01",
+    "CASE-08": "R-T2-02",
+    "CASE-09": "R-T2-03",
+    "CASE-10": "R-T2-04",
+    "CASE-11": "R-T2-05",
+    "CASE-12": "R-T2-06",
+    "CASE-13": "R-T3V-01",
+    "CASE-14": "R-T3V-02",
+    "CASE-15": "R-T3V-03",
+    "CASE-16": "R-T3V-04",
+    "CASE-17": "R-T3V-05",
+    "CASE-18": "R-T3V-06",
+    "CASE-19": "R-T3V-07",
+    "CASE-20": "R-T3N-01",
+    "CASE-21": "R-T3N-02",
+    "CASE-22": "R-T3N-03",
+    "CASE-23": "R-T3N-04",
+    "CASE-24": "R-T3N-05"
+  }
+}
