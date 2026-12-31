@@ -4,7 +4,7 @@
 
 **给 AI Agent 的只读 PCB 显微镜，把嘉立创 EDA 专业版工程、Gerber、钻孔和贴片资料放在同一个毫米坐标系里核对。**
 
-> `#嘉立创EDA AI生态热身赛`
+> `#嘉立创EDA AI生态热身赛` · [2 分 30 秒演示视频与复现包](https://github.com/whycantiusemyname/eprj3-lens/releases/tag/demo-iris)
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
